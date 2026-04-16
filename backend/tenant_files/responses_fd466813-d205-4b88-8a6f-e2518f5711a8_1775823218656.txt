@@ -1,0 +1,45 @@
+"What is Tech Vaseegrah?","Tech Vaseegrah is a technology company that provides web development, AI tools, SaaS solutions, and digital automation services to help businesses grow and scale efficiently."
+
+"What services do you offer?","We offer Web Development, SaaS Solutions, AI Automation tools, Mobile App Development, Digital Products, and Business Automation platforms."
+
+"What are your main products or platforms?","Our main platforms include GoWhats (WhatsApp automation), InstaxBot (Instagram chatbot), F3 Engine (workflow automation), Billzzy (billing software), and CipherGate (secure communication system)." :contentReference[oaicite:0]{index=0}
+
+"What is GoWhats?","GoWhats is a WhatsApp-based platform that automates orders, customer communication, and payment processes for businesses."
+
+"What is InstaxBot?","InstaxBot is an AI-powered Instagram chatbot used for automated customer engagement and lead generation." 
+
+"What is F3 Engine?","F3 Engine is a scalable system that automates workflows and manages business processes efficiently." 
+
+"What is Billzzy?","Billzzy is a billing and inventory software that supports both online and offline business operations with analytics features."
+
+"What industries do you serve?","We provide solutions for small businesses, startups, professionals, e-commerce platforms, and enterprises looking for digital transformation."
+
+"What is your business goal?","Our goal is to empower small businesses by providing smart, scalable, and automated digital solutions to improve efficiency and growth."
+
+"Where are you located?","Our office is located at 9, Vijaya Nagar, Reddypalayam Road, Thanjavur - 613009, Tamil Nadu, India."
+
+"What is your contact number?","You can contact us at +91 90474 84484 for any inquiries or support."
+
+"What is your WhatsApp  or phone number?","You can connect with us directly on WhatsApp using the number +91 90474 84484."
+
+"What is your email address?","Our official email address is techvaseegrah@gmail.com."
+
+"What are your working hours?","Our team typically responds during business hours. You can contact us anytime, and we will respond as soon as possible."
+
+"How can I start a project with you?","You can start by contacting us via phone, email, or WhatsApp, or by filling out the form on our website to schedule a consultation."
+
+"Do you provide website development services?","Yes, we provide high-performance, responsive, and SEO-optimized website development services tailored to business needs."
+
+"Do you provide AI solutions?","Yes, we provide AI-powered tools and automation solutions to streamline business operations and improve efficiency."
+
+"Do you offer SaaS products?","Yes, we build scalable SaaS platforms with cloud architecture, dashboards, and custom integrations."
+
+"Do you offer internships?","Yes, we provide internship opportunities with real-time project exposure and mentorship for students and developers."
+
+"Do you provide portfolio website services?","Yes, we design professional portfolio websites for students, freelancers, and professionals to showcase their work and skills."
+
+"What is the cost of a portfolio website?","Portfolio website pricing typically starts from ₹15,000 depending on project requirements and features."
+
+"How long does it take to build a website?","Website development usually takes around 2 to 4 weeks depending on project complexity and requirements."
+
+"Do you provide customer support?","Yes, we provide dedicated support to ensure smooth operation of your digital products and services."

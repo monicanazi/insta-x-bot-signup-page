@@ -140,7 +140,7 @@ router.use('/profileroute', profileRoutes);
 router.use('/protectedroute', protectedRoutes);
 router.use('/templatesroute', templatesRoutes);
 router.use('/usernameroute', usernameRoutes);
-router.use('/uploadmediaRoutes', uploadmediaRoutes);
+router.use('/uploadmedia', uploadmediaRoutes);
 router.use('/urlconfigurationroute', urlconfigurationRoutes);
 router.use('/imageproxyroutes', imageProxyRoutes);
 router.use('/commentAutomationroute', commentAutomationRoutes);

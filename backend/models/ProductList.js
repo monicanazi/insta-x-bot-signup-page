@@ -16,7 +16,12 @@ const productListSchema = new mongoose.Schema({
   payload: {
     type: String,
     required: true
+  },
+  productPhotoUrl: {
+    type: String,
+    default: ''
   }
 }, { timestamps: true });
+
 const ProductList = mongoose.model('ProductList', productListSchema);
 module.exports = ProductList;

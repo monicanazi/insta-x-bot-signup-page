@@ -63,9 +63,11 @@ const productDetailSchema = new mongoose.Schema({
     required: false,
     default: ''
   },
+  // Field for locally uploaded photos
   productPhoto: {
     type: String,
   },
+  // Field for Cloudinary Generated Links (THIS IS THE ONE WE NEED)
   productPhotoUrl: {
     type: String,
   },

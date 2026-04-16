@@ -225,6 +225,7 @@ router.post('/login', async (req, res) => {
     const wstoken = jwt.sign({ email, password, tenentId: logindata.tenentId,isAdmin}, WS_SECRET_KEY);
     res.status(200).json({ 
       message: 'Login successful', 
+      userId: String(logindata._id),
       tenentId: logindata.tenentId, 
       token ,
       wstoken,

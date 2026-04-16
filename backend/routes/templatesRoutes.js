@@ -1,97 +1,102 @@
 require("dotenv").config();
 
-const Welcomemessage = require('../models/Welcomemessage');
-const ProductType= require('../models/ProductType');
-const ProductList= require('../models/ProductList');
-const Icebreaker= require('../models/Icebreaker');
-const path = require('path');
-const axios = require('axios');
-const express = require('express');
+const Welcomemessage = require("../models/Welcomemessage");
+const ProductType = require("../models/ProductType");
+const ProductList = require("../models/ProductList");
+const Icebreaker = require("../models/Icebreaker");
+const path = require("path");
+const axios = require("axios");
+const express = require("express");
 const { json } = express;
 const router = express.Router();
 
-const fs = require('fs');
-const ProductDetail = require('../models/ProductDetail');
-const multer = require('multer');
-const cors = require('cors');
+const fs = require("fs");
+const ProductDetail = require("../models/ProductDetail");
+const multer = require("multer");
+const cors = require("cors");
 
-router.use(cors({
-  origin: '*' // Replace with your client URL
-}));
+router.use(
+  cors({
+    origin: "*",
+  }),
+);
 
+// --- MULTER CONFIG (KEPT AS PER YOUR ORIGINAL) ---
 const storage = multer.diskStorage({
   destination: function(req, file, cb) {
-    const uploadDir = 'uploads/products';
+    const uploadDir = "uploads/products";
     if (!fs.existsSync(uploadDir)) {
       fs.mkdirSync(uploadDir, { recursive: true });
     }
     cb(null, uploadDir);
   },
   filename: function(req, file, cb) {
-    const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
+    const uniqueSuffix = Date.now() + "-" + Math.round(Math.random() * 1e9);
     cb(null, uniqueSuffix + path.extname(file.originalname));
-  }
+  },
 });
 
-// Update the multer configuration to handle array of files with specific field name
 const upload = multer({
   storage: storage,
   limits: {
-    fileSize: 5 * 1024 * 1024 // 5MB limit
-  }
+    fileSize: 5 * 1024 * 1024,
+  },
 }).fields([
-  { name: 'products[0][productPhoto]', maxCount: 1 },
-  { name: 'products[1][productPhoto]', maxCount: 1 },
-  { name: 'products[2][productPhoto]', maxCount: 1 },
-  { name: 'products[3][productPhoto]', maxCount: 1 },
-  { name: 'products[4][productPhoto]', maxCount: 1 }
-  // Add more fields if needed
+  { name: "products[0][productPhoto]", maxCount: 1 },
+  { name: "products[1][productPhoto]", maxCount: 1 },
+  { name: "products[2][productPhoto]", maxCount: 1 },
+  { name: "products[3][productPhoto]", maxCount: 1 },
+  { name: "products[4][productPhoto]", maxCount: 1 },
 ]);
 
-// [Keep all your existing routes: welcome, Product-type, Product-type-list, etc.]
-
+// --- WELCOME MESSAGE ROUTE ---
 router.post("/welcome", async (req, res) => {
-    try {
-      const { message,tenentId } = req.body;
-      const welcome = await Welcomemessage.findOneAndUpdate(
-        { tenentId: tenentId },
-        { $set: { welcomemessage: message } },
-        { new: true, upsert: true }
-      );
-      res.json({
-          success: true,
-          message: 'Message sent successfully',
-          data: welcome
-      });
-    } catch (error) {
-        console.error('Error sending message:', error);
-        res.status(500).json({
-            success: false,
-            error: error.message
-        });
-    }
+  try {
+    const { message, tenentId } = req.body;
+    const welcome = await Welcomemessage.findOneAndUpdate(
+      { tenentId: tenentId },
+      { $set: { welcomemessage: message } },
+      { new: true, upsert: true },
+    );
+    res.json({
+      success: true,
+      message: "Message sent successfully",
+      data: welcome,
+    });
+  } catch (error) {
+    console.error("Error sending message:", error);
+    res.status(500).json({
+      success: false,
+      error: error.message,
+    });
+  }
 });
 
+// --- PRODUCT TYPE ROUTES ---
 router.post("/Product-type", async (req, res) => {
   try {
     const { tenentId, productTypes } = req.body;
     if (!tenentId || !productTypes || !Array.isArray(productTypes)) {
-      return res.status(400).json({ success: false, message: 'Invalid request data' });
-    }
-    if (productTypes.length > 8) {
-      return res.status(400).json({ success: false, message: 'Maximum 8 product types allowed' });
-    }
-    for (const type of productTypes) {
-      if (!type.title || !type.payload) {
-        return res.status(400).json({ success: false, message: 'Each product type must have title and payload' });
-      }
+      return res
+        .status(400)
+        .json({ success: false, message: "Invalid request data" });
     }
     const newProductTypes = new ProductType({ tenentId, productTypes });
     await newProductTypes.save();
-    res.json({ success: true, message: 'Product types saved successfully', data: newProductTypes });
+    res.json({
+      success: true,
+      message: "Product types saved successfully",
+      data: newProductTypes,
+    });
   } catch (error) {
-    console.error('Error saving product types:', error);
-    res.status(500).json({ success: false, message: 'Failed to save product types', error: error.message });
+    console.error("Error saving product types:", error);
+    res
+      .status(500)
+      .json({
+        success: false,
+        message: "Failed to save product types",
+        error: error.message,
+      });
   }
 });
 
@@ -99,11 +104,18 @@ router.post("/Product-type-list", async (req, res) => {
   try {
     const { tenentId } = req.body;
     if (!tenentId) {
-      return res.status(400).json({ success: false, message: 'Invalid request: tenant ID is required' });
+      return res
+        .status(400)
+        .json({
+          success: false,
+          message: "Invalid request: tenant ID is required",
+        });
     }
     const productTypeList = await ProductType.find({ tenentId });
     if (!productTypeList || productTypeList.length === 0) {
-      return res.status(404).json({ success: false, message: 'No product types found for this tenant' });
+      return res
+        .status(404)
+        .json({ success: false, message: "No product types found" });
     }
     const allProductTypes = productTypeList.reduce((allTypes, doc) => {
       if (doc.productTypes && Array.isArray(doc.productTypes)) {
@@ -111,302 +123,190 @@ router.post("/Product-type-list", async (req, res) => {
       }
       return allTypes;
     }, []);
-    res.json({ success: true, message: 'Product types retrieved successfully', data: allProductTypes, count: allProductTypes.length });
+    res.json({
+      success: true,
+      message: "Product types retrieved successfully",
+      data: allProductTypes,
+    });
   } catch (error) {
-    console.error('Error retrieving product types:', error);
-    res.status(500).json({ success: false, message: 'Failed to retrieve product types', error: error.message });
+    console.error("Error retrieving product types:", error);
+    res
+      .status(500)
+      .json({
+        success: false,
+        message: "Failed to retrieve product types",
+        error: error.message,
+      });
   }
 });
-const generateUnitSKU = (baseSku, unit) => {
-  if (!baseSku || !unit) return null;
 
-  // Clean the unit string - remove spaces, special characters, convert to uppercase
+// --- HELPERS ---
+const generateUnitSKU = (baseSku, unit, index) => {
+  if (!unit) return `SKU-${Date.now()}-${index}`;
   const cleanUnit = unit
     .toUpperCase()
-    .replace(/[^A-Z0-9]/g, '')
+    .replace(/[^A-Z0-9]/g, "")
     .trim();
-
-  return `${baseSku}-${cleanUnit}`;
+  return `${baseSku || 'PROD'}-${cleanUnit}`;
 };
 
-// Helper function to process units with auto-generated SKUs
 const processUnitsWithSKU = (units, baseSku) => {
   if (!units || !Array.isArray(units)) return [];
-
-  return units.map(unitItem => {
-    // If unit already has SKU, keep it; otherwise generate one
-    if (!unitItem.sku && baseSku && unitItem.unit) {
-      return {
-        ...unitItem,
-        sku: generateUnitSKU(baseSku, unitItem.unit)
-      };
+  return units.map((unitItem, index) => {
+    if (!unitItem.sku) {
+      return { ...unitItem, sku: generateUnitSKU(baseSku, unitItem.unit, index) };
     }
     return unitItem;
   });
 };
 
-// Updated generatePayload function to handle colors
-const generatePayload = (productName, units) => {
-    let nameToProcess = productName;
-    let finalUnitPart = '';
-
-    // Handle units (existing logic)
-
-
-    let cleanProductName = nameToProcess
-      .toUpperCase()
-      .replace(/[^A-Z0-9\s]/g, '')
-      .replace(/\s+/g, '_')
-      .trim()
-      .replace(/_+$/, '');
-
-    if (finalUnitPart) {
-      if (!cleanProductName) return `${finalUnitPart}_PRODUCT`;
-      return `${cleanProductName}_${finalUnitPart}_PRODUCT`;
-    }
-
-    return `${cleanProductName}_PRODUCT`;
+const generatePayload = (productName) => {
+  let clean = productName
+    .toUpperCase()
+    .replace(/[^A-Z0-9\s]/g, "")
+    .replace(/\s+/g, "_")
+    .trim();
+  return `${clean}_PRODUCT`;
 };
 
-// UPDATED: Product Details Save Route
-router.post('/product-details', upload, async (req, res) => {
+// --- SAVE ROUTE ---
+router.post("/product-details", async (req, res) => {
   try {
+    console.log("📦 [product-details] Save request received");
     const { tenentId, products } = req.body;
+
     if (!tenentId || !products) {
-      return res.status(400).json({ error: 'Missing required fields' });
+      return res.status(400).json({ success: false, error: "Missing tenentId or products" });
     }
 
-    const parsedProducts = typeof products === 'string' ? JSON.parse(products) : products;
-    const savedProductDetails = [];
-    const savedProductList = [];
+    const parsedProducts = typeof products === "string" ? JSON.parse(products) : products;
 
     for (let i = 0; i < parsedProducts.length; i++) {
-      const product = parsedProducts[i];
-      const fileKey = `products[${i}][productPhoto]`;
-      const file = req.files[fileKey]?.[0];
+      const p = parsedProducts[i];
+      
+      let photoUrl = p.productPhotoUrl || p.productPhotoPreview || "";
 
-      let productPhotoField = {};
-      if (product.productPhotoUrl) {
-        productPhotoField = { productPhotoUrl: product.productPhotoUrl };
-      } else if (file) {
-        productPhotoField = { productPhoto: `/uploads/products/${file.filename}` };
-      } else {
-        return res.status(400).json({ error: `Missing photo for product ${i + 1}` });
+      if (!photoUrl) {
+        return res.status(400).json({ success: false, error: `Photo missing for product ${p.productName}` });
       }
 
-      // Process units with SKU and weight
-      const processedUnits = processUnitsWithSKU(product.units || [], product.sku);
+      const validUnits = (p.units || []).filter((u) => u.unit && u.price);
+      const validColors = (p.colors || []).filter((c) => c.color && c.price);
+      const processedUnits = processUnitsWithSKU(validUnits, p.sku);
 
-      const productDetailData = {
-        tenentId,
-        productName: product.productName,
-        productDescription: product.productDescription || '',
-        units: processedUnits, // Now includes weight, imageUrl, and SKU
-        websiteLink: product.websiteLink ? product.websiteLink.trim() : '',
-        ...productPhotoField,
-        ...(product.sku && product.sku.trim() && { sku: product.sku.trim() })
-      };
-
-      // Only add colors if they exist and are not empty
-      if (product.colors && Array.isArray(product.colors) && product.colors.length > 0) {
-        productDetailData.colors = product.colors;
-      }
-
-      const productDetail = new ProductDetail(productDetailData);
-      const savedProductDetail = await productDetail.save();
-      savedProductDetails.push(savedProductDetail);
-
-      const payload = generatePayload(product.productName, product.units);
-      const productListData = {
-        tenentId,
-        productName: product.productName,
-        productType: product.productType,
-        payload: payload
-      };
-
-      const productListItem = new ProductList(productListData);
-      const savedProductListItem = await productListItem.save();
-      savedProductList.push(savedProductListItem);
-    }
-
-    res.status(201).json({
-      message: 'Products saved successfully to both collections',
-      productDetails: savedProductDetails,
-      productList: savedProductList
-    });
-  } catch (error) {
-    console.error('Error saving product details:', error);
-    res.status(500).json({ error: 'Failed to save product details' });
-  }
-});
-
-// UPDATED: Product Details Update Route with Weight Support
-router.post('/product-details/update', upload, async (req, res) => {
-  try {
-    const { tenentId, products } = req.body;
-    if (!tenentId || !products) {
-      return res.status(400).json({ error: 'Missing required fields' });
-    }
-
-    const parsedProducts = typeof products === 'string' ? JSON.parse(products) : products;
-    const savedProductDetails = [];
-    const savedProductList = [];
-
-    for (let i = 0; i < parsedProducts.length; i++) {
-      const product = parsedProducts[i];
-      const fileKey = `products[${i}][productPhoto]`;
-      const file = req.files[fileKey]?.[0];
-
-      let productPhotoField = {};
-      if (product.productPhotoUrl) {
-        productPhotoField = { productPhotoUrl: product.productPhotoUrl };
-      } else if (file) {
-        productPhotoField = { productPhoto: `/uploads/products/${file.filename}` };
-      }
-
-      // Process units with weight
-      const processedUnits = processUnitsWithSKU(product.units || [], product.sku);
-
-      const updateData = {
-        productDescription: product.productDescription || '',
-        units: processedUnits, // Now includes weight
-        ...productPhotoField,
-        ...(product.sku && product.sku.trim() && { sku: product.sku.trim() })
-      };
-
-      // Handle websiteLink
-      if (product.websiteLink && product.websiteLink.trim()) {
-        updateData.websiteLink = product.websiteLink.trim();
-      } else {
-        updateData.websiteLink = '';
-      }
-
-      // Only add colors if they exist and are not empty
-      if (product.colors && Array.isArray(product.colors) && product.colors.length > 0) {
-        updateData.colors = product.colors;
-      } else {
-        updateData.colors = [];
-      }
-
-      const savedProductDetail = await ProductDetail.findOneAndUpdate(
-        { productName: product.productName, tenentId: tenentId },
-        updateData,
-        { new: true, upsert: true }
-      );
-      savedProductDetails.push(savedProductDetail);
-
-      const payload = generatePayload(product.productName, product.units);
-      const savedProductListItem = await ProductList.findOneAndUpdate(
-        { productName: product.productName, tenentId: tenentId },
-        { productType: product.productType, payload: payload },
-        { new: true, upsert: true }
-      );
-      savedProductList.push(savedProductListItem);
-    }
-
-    res.status(200).json({
-      message: 'Products updated successfully in both collections',
-      productDetails: savedProductDetails,
-      productList: savedProductList
-    });
-  } catch (error) {
-    console.error('Error updating product details:', error);
-    res.status(500).json({ error: 'Failed to update product details' });
-  }
-});
-
-// [Keep all your other existing routes...]
-router.post('/product-list', async (req, res) => {
-  try {
-    const { tenentId, products } = req.body;
-    if (!tenentId || !products || !Array.isArray(products)) {
-      return res.status(400).json({ error: 'Invalid request data' });
-    }
-    const savedProducts = await Promise.all(
-      products.map(async (product) => {
-        const payload = product.payload || generatePayload(product.productName, []);
-        const newProduct = new ProductList({
+      await ProductDetail.findOneAndUpdate(
+        { tenentId, productName: p.productName },
+        {
           tenentId,
-          productName: product.productName,
-          productType: product.productType,
-          payload: payload
-        });
-        return await newProduct.save();
-      })
-    );
-    res.status(201).json({ message: 'Products saved successfully', products: savedProducts });
-  } catch (error) {
-    console.error('Error saving products:', error);
-    res.status(500).json({ error: 'Failed to save products' });
-  }
-});
+          productName: p.productName,
+          productDescription: p.productDescription || "",
+          units: processedUnits,
+          websiteLink: p.websiteLink || "",
+          productPhotoUrl: photoUrl,
+          sku: p.sku || `SKU-${Date.now()}`,
+          colors: validColors,
+          quantityInStock: p.quantityInStock || 0
+        },
+        { upsert: true, new: true, runValidators: true }
+      );
 
-router.get('/product-list/:tenentId', async (req, res) => {
-  try {
-    const { tenentId } = req.params;
-    const products = await ProductList.find({ tenentId }).sort({ createdAt: -1 });
-    res.status(200).json(products);
-  } catch (error) {
-    console.error('Error fetching products:', error);
-    res.status(500).json({ error: 'Failed to fetch products' });
-  }
-});
-
-router.put('/product-list/:productId', async (req, res) => {
-  try {
-    const { productId } = req.params;
-    const updatedProduct = await ProductList.findByIdAndUpdate(productId, req.body, { new: true });
-    if (!updatedProduct) {
-      return res.status(404).json({ error: 'Product not found' });
+      await ProductList.findOneAndUpdate(
+        { tenentId, productName: p.productName },
+        {
+          tenentId,
+          productName: p.productName,
+          productType: p.productType || "General",
+          payload: generatePayload(p.productName),
+          productPhotoUrl: photoUrl, // ADDED: Now saving link to ProductList
+        },
+        { upsert: true, new: true }
+      );
+      
+      console.log(`✅ Saved/Updated: ${p.productName}`);
     }
-    res.status(200).json(updatedProduct);
-  } catch (error) {
-    console.error('Error updating product:', error);
-    res.status(500).json({ error: 'Failed to update product' });
-  }
-});
 
-router.delete('/product-list/:productId', async (req, res) => {
-  try {
-    const deletedProduct = await ProductList.findByIdAndDelete(req.params.productId);
-    if (!deletedProduct) {
-      return res.status(404).json({ error: 'Product not found' });
-    }
-    res.status(200).json({ message: 'Product deleted successfully' });
+    res.status(201).json({ success: true, message: "Products saved successfully" });
   } catch (error) {
-    console.error('Error deleting product:', error);
-    res.status(500).json({ error: 'Failed to delete product' });
-  }
-});
-
-router.get('/product-details/:tenentId', async (req, res) => {
-  try {
-    const { tenentId } = req.params;
-    const products = await ProductDetail.find({ tenentId }).sort({ createdAt: -1 });
-    res.status(200).json(products);
-  } catch (error) {
-    console.error('Error fetching product details:', error);
-    res.status(500).json({ error: 'Failed to fetch product details' });
-  }
-});
-
-router.post("/Icebreaker", async (req, res) => {
-  try {
-    const { questions, tenentId } = req.body;
-    if (!questions || !Array.isArray(questions) || !tenentId) {
-      return res.status(400).json({ success: false, message: 'Invalid input' });
-    }
-    const cleanedQuestions = questions.filter(q => typeof q === 'string' && q.trim().length > 0);
-    const result = await Icebreaker.findOneAndUpdate(
-      { tenentId },
-      { questions: cleanedQuestions },
-      { new: true, upsert: true }
-    );
-    res.json({ success: true, message: 'Questions saved successfully', data: result });
-  } catch (error) {
-    console.error('Error saving/updating icebreaker questions:', error);
+    console.error("❌ [product-details] Save Error:", error);
     res.status(500).json({ success: false, error: error.message });
   }
 });
 
-module.exports = router;
+// --- UPDATE ROUTE ---
+router.post("/product-details/update", async (req, res) => {
+  try {
+    console.log("📦 [product-details/update] Update request received");
+    const { tenentId, products } = req.body;
+
+    if (!tenentId || !products) {
+      return res.status(400).json({ success: false, error: "Missing tenentId or products" });
+    }
+
+    const parsed = typeof products === "string" ? JSON.parse(products) : products;
+
+    for (let p of parsed) {
+      let photoUrl = p.productPhotoUrl || p.productPhotoPreview || "";
+      const validUnits = (p.units || []).filter((u) => u.unit && u.price);
+      const validColors = (p.colors || []).filter((c) => c.color && c.price);
+      const processedUnits = processUnitsWithSKU(validUnits, p.sku);
+
+      await ProductDetail.findOneAndUpdate(
+        { productName: p.productName, tenentId: tenentId },
+        {
+          productDescription: p.productDescription || "",
+          units: processedUnits,
+          productPhotoUrl: photoUrl,
+          websiteLink: p.websiteLink || "",
+          colors: validColors,
+          sku: p.sku || "",
+          quantityInStock: p.quantityInStock || 0
+        },
+        { new: true, upsert: true },
+      );
+
+      await ProductList.findOneAndUpdate(
+        { productName: p.productName, tenentId: tenentId },
+        {
+          productType: p.productType || "",
+          payload: generatePayload(p.productName),
+          productPhotoUrl: photoUrl, // ADDED: Now updating link in ProductList
+        },
+        { new: true, upsert: true },
+      );
+    }
+
+    res.status(200).json({ success: true, message: "Updated successfully" });
+  } catch (error) {
+    console.error("❌ [product-details/update] Error:", error.message);
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+// --- GET PRODUCTS ---
+router.get("/product-details/:tenentId", async (req, res) => {
+  try {
+    const products = await ProductDetail.find({
+      tenentId: req.params.tenentId,
+    }).sort({ createdAt: -1 });
+    res.status(200).json(products);
+  } catch (error) {
+    res.status(500).json({ error: "Failed to fetch product details" });
+  }
+});
+
+// --- ICEBREAKER ROUTE ---
+router.post("/Icebreaker", async (req, res) => {
+  try {
+    const { questions, tenentId } = req.body;
+    const result = await Icebreaker.findOneAndUpdate(
+      { tenentId },
+      { questions: questions.filter((q) => q && q.trim()) },
+      { new: true, upsert: true },
+    );
+    res.json({ success: true, data: result });
+  } catch (error) {
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+module.exports = router;  

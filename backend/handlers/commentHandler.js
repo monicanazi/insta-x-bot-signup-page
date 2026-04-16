@@ -325,6 +325,7 @@ async function handleCommentMessage(eventData) {
               tenentId, senderID, userName, commentText, timestamp, mediaId
             );
 
+  // Log failure
             if (commentReply && response_for_comment) {
               try {
                 await sendInstagramPublicReply(commentId, userAccessToken, commentReply, tenentId, igProAccountId);
@@ -445,6 +446,7 @@ function findMatchingRule(rules, commentText) {
   );
 
   if (specificMatch)        return specificMatch;
+  // Log failure
   if (wildcardRules.length) return wildcardRules[0];
   return null;
 }

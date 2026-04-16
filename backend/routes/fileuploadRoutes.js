@@ -197,5 +197,3 @@ const cleanupOldFiles = async (tenentId, tenantDir) => {
     }
   }
   module.exports = router;
-
-  
