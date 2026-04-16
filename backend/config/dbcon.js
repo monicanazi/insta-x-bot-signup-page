@@ -1,13 +1,16 @@
 const mongoose = require('mongoose');
 
 const connectWithRetry = async () => {
-  const mongoURI = "mongodb+srv://techvaseegrah:sangari4321*@cluster0.cv0v1.mongodb.net/?retryWrites=true&w=majority&appName=chatbot_messaging_testing_server";
+  const mongoURI = "mongodb+srv://techvaseegrah:sangari4321*@cluster0.wdewh.mongodb.net/?retryWrites=true&w=majority&appName=chatbot_websocket";
+
   try {
     await mongoose.connect(mongoURI, {
       useNewUrlParser: true,
       useUnifiedTopology: true,
-      serverSelectionTimeoutMS: 5000,
-      heartbeatFrequencyMS: 1000,
+      serverSelectionTimeoutMS: 10000, // Increase to 10s
+      socketTimeoutMS: 45000, // Increase socket timeout
+      heartbeatFrequencyMS: 5000, // Check every 5s
+      maxPoolSize: 20, // Increase max connections
       retryWrites: true,
       w: 'majority'
     });

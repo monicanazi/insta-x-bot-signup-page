@@ -1,465 +1,208 @@
-import { useState, FormEvent } from 'react';
-import { Plus, Minus, Save, Link as LinkIcon, Image } from 'lucide-react';
+import { useState, FormEvent, useEffect } from 'react';
+import { Plus, Minus, Save, Link as LinkIcon, Image, RefreshCw, AlertCircle } from 'lucide-react';
 import axios from 'axios';
 import Swal from 'sweetalert2';
-import { Link } from "react-router-dom";
+import ImageUploadField from '../components/ImageUploadField';
 
-interface ProductUnit {
-  unit: string;
-  price: string;
-}
+interface ProductType { title: string; payload: string; }
+interface ProductUnit { unit: string; price: string; weight?: string; imageUrl?: string; sku?: string; }
+interface ProductColor { color: string; price: string; imageUrl?: string; }
 
-interface ProductDetailsTemplateProps {
-  productName?: string;
-  initialData?: ProductDetail;
-}
+interface ProductDetailsTemplateProps { productName?: string; initialData?: ProductDetail; }
 
 interface ProductDetail {
-  productName: string;
-  units: ProductUnit[];
-  websiteLink: string;
-  sku?: string;  // Changed from productId to sku
-  productPhoto: File | null;
-  productPhotoUrl?: string;
-  productPhotoPreview: string;
-  isExternalImage?: boolean;
+  productName: string; productType: string; productDescription: string;
+  units: ProductUnit[]; colors: ProductColor[]; websiteLink: string;
+  sku?: string; productPhoto: File | null; productPhotoUrl?: string;
+  productPhotoPreview: string; isExternalImage?: boolean;
 }
 
-const ProductDetailsTemplate: React.FC<ProductDetailsTemplateProps> = ({
-  initialData
-}) => {
+const ProductDetailsTemplate: React.FC<ProductDetailsTemplateProps> = ({ initialData }) => {
   const [products, setProducts] = useState<ProductDetail[]>([
     initialData || {
-      productName: '',
-      sku: '',  // Changed from productId to sku
-      units: [{ unit: '', price: '' }],
-      websiteLink: '',
-      productPhoto: null,
-      productPhotoPreview: ''
+      productName: '', productType: '', productDescription: '', sku: '',
+      units: [{ unit: '', price: '', weight: '', imageUrl: '' }],
+      colors: [{ color: '', price: '', imageUrl: '' }],
+      websiteLink: '', productPhoto: null, productPhotoPreview: '', productPhotoUrl: '', isExternalImage: false
     }
   ]);
 
-  // Function to fetch existing products if needed
-  /*const fetchProducts = async () => {
+  const [productTypes, setProductTypes] = useState<ProductType[]>([]);
+  const [loadingTypes, setLoadingTypes] = useState(true);
+  const [typesFetchError, setTypesFetchError] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isUpdating, setIsUpdating] = useState(false);
+
+  const fetchProductTypes = async () => {
+    setLoadingTypes(true);
     try {
       const tenentId = localStorage.getItem('tenentid');
-      const response = await axios.get(`https://d0a7-117-247-96-193.ngrok-free.app/api/templatesroute/product-details/${tenentId}`);
-      
-      if (response.data && response.data.length > 0) {
-        // Map products from backend format to frontend format
-        const mappedProducts = response.data.map((product: any) => ({
-          productName: product.productName,
-          sku: product.sku || '',  // Map sku from backend
-          units: product.units || [{ unit: '', price: '' }],
-          websiteLink: product.websiteLink,
-          productPhoto: null,
-          productPhotoPreview: product.productPhoto || product.productPhotoUrl || '',
-          productPhotoUrl: product.productPhotoUrl || '',
-          isExternalImage: !!product.productPhotoUrl
-        }));
-        
-        setProducts(mappedProducts);
-      }
-    } catch (error) {
-      console.error("Error fetching products:", error);
-    }
-  };*/
-
-  const addProduct = () => {
-    setProducts([...products, {
-      productName: '',
-      sku: '',  // Changed from productId to sku
-      units: [{ unit: '', price: '' }],
-      websiteLink: '',
-      productPhoto: null,
-      productPhotoPreview: '',
-      isExternalImage: false
-    }]);
+      // ✅ FIXED: relative URL
+      const response = await axios.post('/api/templatesroute/Product-type-list', { tenentId });
+      if (response.data && response.data.success) setProductTypes(response.data.data);
+    } catch (error: any) { setTypesFetchError('Error loading types'); } finally { setLoadingTypes(false); }
   };
 
-  const removeProduct = (productIndex: number) => {
-    if (products.length > 1) {
-      const newProducts = products.filter((_, i) => i !== productIndex);
-      setProducts(newProducts);
-    }
-  };
+  useEffect(() => { fetchProductTypes(); }, []);
 
-  const addUnit = (productIndex: number) => {
-    const newProducts = [...products];
-    newProducts[productIndex].units.push({ unit: '', price: '' });
-    setProducts(newProducts);
-  };
+  const handleProductTypeClick = () => { if (productTypes.length === 0) fetchProductTypes(); };
+  const addProduct = () => setProducts([...products, { productName: '', productType: '', productDescription: '', sku: '', units: [{ unit: '', price: '', weight: '', imageUrl: '' }], colors: [{ color: '', price: '', imageUrl: '' }], websiteLink: '', productPhoto: null, productPhotoPreview: '', productPhotoUrl: '', isExternalImage: false }]);
+  const removeProduct = (idx: number) => { if (products.length > 1) setProducts(products.filter((_, i) => i !== idx)); };
+  const addUnit = (pIdx: number) => { const newP = [...products]; newP[pIdx].units.push({ unit: '', price: '', weight: '', imageUrl: '' }); setProducts(newP); };
+  const removeUnit = (pIdx: number, uIdx: number) => { if (products[pIdx].units.length > 1) { const newP = [...products]; newP[pIdx].units = newP[pIdx].units.filter((_, i) => i !== uIdx); setProducts(newP); } };
+  const addColor = (pIdx: number) => { const newP = [...products]; newP[pIdx].colors.push({ color: '', price: '', imageUrl: '' }); setProducts(newP); };
+  const removeColor = (pIdx: number, cIdx: number) => { if (products[pIdx].colors.length > 1) { const newP = [...products]; newP[pIdx].colors = newP[pIdx].colors.filter((_, i) => i !== cIdx); setProducts(newP); } };
+  
+  const updateProduct = (pIdx: number, field: keyof ProductDetail, val: any) => { const newP = [...products]; newP[pIdx] = { ...newP[pIdx], [field]: val }; setProducts(newP); };
+  const updateUnit = (pIdx: number, uIdx: number, field: keyof ProductUnit, val: string) => { const newP = [...products]; newP[pIdx].units[uIdx] = { ...newP[pIdx].units[uIdx], [field]: val }; setProducts(newP); };
+  const updateColor = (pIdx: number, cIdx: number, field: keyof ProductColor, val: string) => { const newP = [...products]; newP[pIdx].colors[cIdx] = { ...newP[pIdx].colors[cIdx], [field]: val }; setProducts(newP); };
 
-  const removeUnit = (productIndex: number, unitIndex: number) => {
-    if (products[productIndex].units.length > 1) {
-      const newProducts = [...products];
-      newProducts[productIndex].units = newProducts[productIndex].units.filter((_, i) => i !== unitIndex);
-      setProducts(newProducts);
-    }
-  };
-
-  const handlePhotoChange = (productIndex: number, event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
+  const handlePhotoChange = (pIdx: number, e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
     if (file) {
-      const newProducts = [...products];
-      newProducts[productIndex].productPhoto = file;
-      newProducts[productIndex].productPhotoUrl = undefined;
-      newProducts[productIndex].isExternalImage = false;
-      newProducts[productIndex].productPhotoPreview = URL.createObjectURL(file);
-      setProducts(newProducts);
+      const newP = [...products];
+      newP[pIdx].productPhoto = file;
+      newP[pIdx].productPhotoPreview = URL.createObjectURL(file);
+      setProducts(newP);
     }
   };
 
-  const handleImageUrlInput = (productIndex: number, url: string) => {
-    const newProducts = [...products];
-    newProducts[productIndex].productPhoto = null;
-    newProducts[productIndex].productPhotoUrl = url;
-    newProducts[productIndex].isExternalImage = true;
-    newProducts[productIndex].productPhotoPreview = url;
-    setProducts(newProducts);
-  };
-
-  const updateProduct = (productIndex: number, field: keyof ProductDetail, value: any) => {
-    const newProducts = [...products];
-    newProducts[productIndex] = { ...newProducts[productIndex], [field]: value };
-    setProducts(newProducts);
-  };
-
-  const updateUnit = (productIndex: number, unitIndex: number, field: keyof ProductUnit, value: string) => {
-    const newProducts = [...products];
-    newProducts[productIndex].units[unitIndex] = {
-      ...newProducts[productIndex].units[unitIndex],
-      [field]: value
-    };
-    setProducts(newProducts);
-  };
-
-  const prepareFormData = () => {
-    const formData = new FormData();
-    const tenentId = localStorage.getItem('tenentid');
-    formData.append('tenentId', tenentId || '');
-
-    // Convert products array to string to preserve structure
-    const productsData = products.map(product => ({
-      productName: product.productName,
-      ...(product.sku && { sku: product.sku }), // Use sku directly now
-      websiteLink: product.websiteLink,
-      units: product.units,
-      productPhotoUrl: product.isExternalImage ? product.productPhotoUrl : undefined
-    }));
-
-    formData.append('products', JSON.stringify(productsData));
-
-    // Append files separately
-    products.forEach((product, index) => {
-      if (!product.isExternalImage && product.productPhoto) {
-        formData.append(`products[${index}][productPhoto]`, product.productPhoto);
-      }
-    });
-
-    return formData;
+  const handleImageUrlInput = (pIdx: number, url: string) => {
+    const newP = [...products];
+    newP[pIdx].productPhotoUrl = url;
+    newP[pIdx].productPhotoPreview = url;
+    setProducts(newP);
   };
 
   const validateProducts = () => {
-    return products.some(product =>
-      !product.productName.trim() ||
-      !product.websiteLink.trim() ||
-      (!product.productPhoto && !product.productPhotoUrl) ||
-      product.units.some(unit => !unit.unit.trim() || !unit.price.trim())
-    );
+    const errs: string[] = [];
+    products.forEach((p, i) => {
+      if (!p.productName.trim()) errs.push(`Product ${i+1}: Name required`);
+      if (!p.productType) errs.push(`Product ${i+1}: Type required`);
+      if (!p.productPhotoUrl && !p.productPhotoPreview) errs.push(`Product ${i+1}: Photo required`);
+    });
+    return { isValid: errs.length === 0, errs };
+  };
+
+  const handleSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    const val = validateProducts();
+    if (!val.isValid) { Swal.fire("Error", val.errs.join('\n'), "error"); return; }
+    setIsSubmitting(true);
+    try {
+      const tenentId = localStorage.getItem('tenentid');
+      // ✅ FIXED: relative URL
+      const response = await axios.post('/api/templatesroute/product-details', 
+        { tenentId, products },
+        { headers: { 'Content-Type': 'application/json' } }
+      );
+      if (response.data.success) Swal.fire("Success", "Saved successfully!", "success");
+    } catch (err: any) { 
+      console.error(err);
+      Swal.fire("Error", "Server failed to save. Check inputs.", "error"); 
+    } finally { setIsSubmitting(false); }
   };
 
   const handleUpdate = async () => {
+    const val = validateProducts();
+    if (!val.isValid) return;
+    setIsUpdating(true);
     try {
-      // Validate required fields
-      if (validateProducts()) {
-        Swal.fire({
-          icon: "error",
-          title: "Empty Fields",
-          text: "Please fill in all required fields before updating.",
-        });
-        return;
-      }
-
-      const formData = prepareFormData();
-      const response = await axios.post(
-        'https://app.instaxbot.com/api/templatesroute/product-details/update',
-        formData,
-        {
-          headers: {
-            'Content-Type': 'multipart/form-data'
-          }
-        }
+      const tenentId = localStorage.getItem('tenentid');
+      // ✅ FIXED: relative URL
+      await axios.post('/api/templatesroute/product-details/update', 
+        { tenentId, products },
+        { headers: { 'Content-Type': 'application/json' } }
       );
-
-      if (response.data) {
-        Swal.fire({
-          icon: "success",
-          title: "Success",
-          text: "Product details updated successfully!",
-        });
-
-        // Reset the form after successful update
-        setProducts([{
-          productName: '',
-          sku: '',  // Changed from productId to sku
-          units: [{ unit: '', price: '' }],
-          websiteLink: '',
-          productPhoto: null,
-          productPhotoPreview: '',
-          productPhotoUrl: '',
-          isExternalImage: false
-        }]);
-      }
-    } catch (error) {
-      Swal.fire({
-        icon: "error",
-        title: "Update Failed",
-        text: "Failed to update product details. Please try again.",
-      });
-    }
-  };
-
-  const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-
-    if (validateProducts()) {
-      Swal.fire({
-        icon: "error",
-        title: "Empty Fields",
-        text: "Please fill in all required fields before saving.",
-      });
-      return;
-    }
-
-    try {
-      const formData = prepareFormData();
-      const response = await axios.post(
-        'https://app.instaxbot.com/api/templatesroute/product-details', 
-        formData, 
-        {
-          headers: {
-            'Content-Type': 'multipart/form-data'
-          }
-        }
-      );
-
-      if (response.data) {
-        Swal.fire({
-          icon: "success",
-          title: "Success",
-          text: "Product details saved successfully!",
-        });
-        setProducts([{
-          productName: '',
-          sku: '',  // Changed from productId to sku
-          units: [{ unit: '', price: '' }],
-          websiteLink: '',
-          productPhoto: null,
-          productPhotoPreview: '',
-          productPhotoUrl: '',
-          isExternalImage: false
-        }]);
-      }
-    } catch (error) {
-      Swal.fire({
-        icon: "error",
-        title: "Save Failed",
-        text: "Failed to save product details. Please try again.",
-      });
-    }
+      Swal.fire("Success", "Updated successfully!", "success");
+    } catch (err: any) { Swal.fire("Error", "Update failed.", "error"); } finally { setIsUpdating(false); }
   };
 
   return (
-    <div className="min-h-screen bg-gray-100 flex items-center justify-center py-8 px-4 w-full">
-      <Link
-        to="/ecommerce-product-template"
-        className="absolute top-24 left-4 md:top-20 md:left-[17rem] px-3 py-1.5 md:px-4 md:py-2 bg-white text-pink-600 rounded-md font-medium hover:bg-pink-50 shadow-sm transition-all duration-300 flex items-center gap-1 md:gap-2 border border-pink-200 text-sm md:text-base"
-      >
-        ← Back
-      </Link>
-      {/* Added top margin on mobile only */}
-      <div className="w-full max-w-4xl mt-20 md:mt-0">
-        <form onSubmit={handleSubmit} className="space-y-4 md:space-y-6">
-          <div className="bg-white rounded-lg shadow-md p-4 md:p-6 border border-pink-100">
-            <div className="flex flex-col md:flex-row md:justify-between md:items-center border-b border-pink-100 pb-4 mb-4 gap-3">
+    <div className="min-h-screen bg-gray-100 py-8 px-4 pb-36 w-full">
+      <div className="max-w-4xl mx-auto">
+        <form onSubmit={handleSubmit} className="space-y-6">
+          <div className="bg-white rounded-lg shadow-md p-6 border border-orange-100">
+            <div className="flex justify-between items-center border-b border-orange-100 pb-4 mb-4 gap-3">
               <h2 className="text-xl md:text-2xl font-bold text-gray-800">Product Details</h2>
-              <button
-                type="button"
-                onClick={addProduct}
-                className="flex items-center justify-center gap-1 md:gap-2 px-3 py-1.5 bg-pink-600 text-white rounded-md text-sm md:text-base shadow-md hover:bg-pink-700 transition-all duration-300 w-full md:w-auto"
-              >
-                <Plus size={16} />
-                Add Product
-              </button>
+              <button type="button" onClick={addProduct} className="px-3 py-1.5 bg-orange-600 text-white rounded-md flex items-center gap-2"><Plus size={16} /> Add Product</button>
             </div>
 
-            {products.map((product, productIndex) => (
-              <div key={productIndex} className="space-y-4 p-3 md:p-5 bg-white border border-pink-100 rounded-lg shadow-sm mb-4 md:mb-6">
+            {products.map((product, pIdx) => (
+              <div key={pIdx} className="space-y-4 p-5 bg-white border border-orange-100 rounded-lg mb-6 shadow-sm">
                 <div className="flex justify-between items-center">
-                  <h3 className="text-lg md:text-xl font-semibold text-gray-800">Product {productIndex + 1}</h3>
-                  {products.length > 1 && (
-                    <button
-                      type="button"
-                      onClick={() => removeProduct(productIndex)}
-                      className="text-gray-400 hover:text-pink-600 transition-colors p-1 rounded-full hover:bg-pink-50"
-                    >
-                      <Minus size={18} />
-                    </button>
-                  )}
+                  <h3 className="font-semibold text-gray-800 text-lg">Product {pIdx + 1}</h3>
+                  {products.length > 1 && <button type="button" onClick={() => removeProduct(pIdx)} className="text-gray-400 hover:text-orange-600 transition-colors"><Minus size={18} /></button>}
                 </div>
 
-                <div className="grid grid-cols-1 gap-3 md:gap-4">
+                <div className="grid grid-cols-1 gap-4">
+                  <input required value={product.productName} onChange={(e) => updateProduct(pIdx, 'productName', e.target.value)} placeholder="Product Name *" className="w-full px-3 py-2 border rounded-md outline-none focus:ring-2 focus:ring-orange-500" />
                   <div>
-                    <label className="block text-gray-700 text-sm md:text-base font-medium mb-1 md:mb-2">Product Name</label>
-                    <input
-                      required
-                      value={product.productName}
-                      onChange={(e) => updateProduct(productIndex, 'productName', e.target.value)}
-                      placeholder="e.g. Face Cream"
-                      className="w-full px-3 py-2 border border-gray-300 rounded-md bg-white text-gray-800 placeholder-gray-400 focus:ring-2 focus:border-pink-500 focus:outline-none focus:ring-pink-500 text-sm md:text-base"
-                    />
+                    <label className="block text-sm font-medium mb-1 text-gray-700">Product Type * {loadingTypes && <RefreshCw size={12} className="animate-spin inline ml-1 text-orange-500" />}</label>
+                    <select required value={product.productType} onChange={(e) => updateProduct(pIdx, 'productType', e.target.value)} onClick={handleProductTypeClick} className="w-full px-3 py-2 border rounded-md outline-none bg-white">
+                      <option value="">Select type</option>
+                      {productTypes.map((t, i) => <option key={i} value={t.title}>{t.title}</option>)}
+                    </select>
                   </div>
-
-                  <div>
-                    <label className="block text-gray-700 text-sm md:text-base font-medium mb-1 md:mb-2">SKU (Optional)</label>
-                    <input
-                      value={product.sku || ''}
-                      onChange={(e) => updateProduct(productIndex, 'sku', e.target.value)}
-                      placeholder="e.g. PROD-123"
-                      className="w-full px-3 py-2 border border-gray-300 rounded-md bg-white text-gray-800 placeholder-gray-400 focus:ring-2 focus:border-pink-500 focus:outline-none focus:ring-pink-500 text-sm md:text-base"
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block text-gray-700 text-sm md:text-base font-medium mb-1 md:mb-2">Website Link</label>
-                  <div className="relative">
-                    <input
-                      required
-                      value={product.websiteLink}
-                      onChange={(e) => updateProduct(productIndex, 'websiteLink', e.target.value)}
-                      placeholder="https://example.com/product"
-                      className="w-full pl-9 pr-3 py-2 border border-gray-300 rounded-md bg-white text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-pink-500 focus:border-pink-500 text-sm md:text-base"
-                    />
-                    <LinkIcon className="absolute left-3 top-2.5 text-pink-400" size={16} />
-                  </div>
+                  <textarea value={product.productDescription} onChange={(e) => updateProduct(pIdx, 'productDescription', e.target.value)} placeholder="Description" rows={3} className="w-full px-3 py-2 border rounded-md outline-none" />
+                  <input value={product.sku || ''} onChange={(e) => updateProduct(pIdx, 'sku', e.target.value)} placeholder="SKU" className="w-full px-3 py-2 border rounded-md outline-none" />
+                  <div className="relative"><input type="url" value={product.websiteLink} onChange={(e) => updateProduct(pIdx, 'websiteLink', e.target.value)} placeholder="Website Link" className="w-full pl-9 py-2 border rounded-md outline-none" /><LinkIcon className="absolute left-3 top-2.5 text-orange-400" size={16} /></div>
                 </div>
 
                 <div className="space-y-3">
-                  <div className="flex justify-between items-center">
-                    <label className="text-gray-700 text-sm md:text-base font-medium">Units & Prices</label>
-                    <button
-                      type="button"
-                      onClick={() => addUnit(productIndex)}
-                      className="text-gray-400 hover:text-pink-600 transition-colors p-1 rounded-full hover:bg-pink-50"
-                    >
-                      <Plus size={16} />
-                    </button>
-                  </div>
+                  <div className="flex justify-between items-center font-medium text-gray-700">Units & Prices * <button type="button" onClick={() => addUnit(pIdx)} className="text-orange-500 hover:bg-orange-50 p-1 rounded-full"><Plus size={16} /></button></div>
+                  {product.units.map((unit, uIdx) => (
+                    <div key={uIdx} className="p-3 border rounded-lg bg-gray-50 space-y-2">
+                      <div className="flex gap-2">
+                        <input required placeholder="Size" value={unit.unit} onChange={(e) => updateUnit(pIdx, uIdx, 'unit', e.target.value)} className="flex-1 p-2 border rounded text-sm bg-white" />
+                        <input required placeholder="Price" value={unit.price} onChange={(e) => updateUnit(pIdx, uIdx, 'price', e.target.value)} className="flex-1 p-2 border rounded text-sm bg-white" />
+                        {product.units.length > 1 && <button type="button" onClick={() => removeUnit(pIdx, uIdx)} className="text-red-400"><Minus size={16} /></button>}
+                      </div>
+                      <input placeholder="Weight (optional)" value={unit.weight || ''} onChange={(e) => updateUnit(pIdx, uIdx, 'weight', e.target.value)} className="w-full p-2 border rounded text-sm bg-white" />
+                      <ImageUploadField value={unit.imageUrl || ''} onChange={(url) => updateUnit(pIdx, uIdx, 'imageUrl', url)} placeholder="Unit Link" />
+                    </div>
+                  ))}
+                </div>
 
-                  {product.units.map((unit, unitIndex) => (
-                    <div key={unitIndex} className="flex flex-col md:flex-row gap-2 md:gap-3 mb-2 md:items-center">
-                      <input
-                        required
-                        value={unit.unit}
-                        onChange={(e) => updateUnit(productIndex, unitIndex, 'unit', e.target.value)}
-                        placeholder="e.g. 100ml"
-                        className="flex-1 px-3 py-2 border border-gray-300 rounded-md bg-white text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-pink-500 focus:border-pink-500 text-sm md:text-base"
-                      />
-                      <input
-                        required
-                        type="text"
-                        value={unit.price}
-                        onChange={(e) => {
-                          const inputValue = e.target.value;
-                          if (!inputValue) {
-                            updateUnit(productIndex, unitIndex, 'price', '');
-                            return;
-                          }
-                          // Remove any existing ₹ symbols first
-                          const valueWithoutSymbol = inputValue.replace(/₹/g, '');
-                          // Then add a single ₹ at the beginning
-                          const priceWithSymbol = `${valueWithoutSymbol}`;
-                          updateUnit(productIndex, unitIndex, 'price', priceWithSymbol);
-                        }}
-                        placeholder="₹0.00"
-                        className="flex-1 px-3 py-2 border border-gray-300 rounded-md bg-white text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-pink-500 focus:border-pink-500 text-sm md:text-base"
-                      />
-                      {product.units.length > 1 && (
-                        <button
-                          type="button"
-                          onClick={() => removeUnit(productIndex, unitIndex)}
-                          className="text-gray-400 hover:text-pink-600 transition-colors p-1 rounded-full hover:bg-pink-50 ml-auto md:ml-0"
-                        >
-                          <Minus size={16} />
-                        </button>
-                      )}
+                <div className="space-y-3">
+                  <div className="flex justify-between items-center font-medium text-gray-700">Colors (Optional) <button type="button" onClick={() => addColor(pIdx)} className="text-orange-500 hover:bg-orange-50 p-1 rounded-full"><Plus size={16} /></button></div>
+                  {product.colors.map((color, cIdx) => (
+                    <div key={cIdx} className="p-3 border rounded-lg bg-gray-50 space-y-2">
+                      <div className="flex gap-2">
+                        <input placeholder="Color" value={color.color} onChange={(e) => updateColor(pIdx, cIdx, 'color', e.target.value)} className="flex-1 p-2 border rounded text-sm bg-white" />
+                        <input placeholder="Price" value={color.price} onChange={(e) => updateColor(pIdx, cIdx, 'price', e.target.value)} className="flex-1 p-2 border rounded text-sm bg-white" />
+                        {product.colors.length > 1 && <button type="button" onClick={() => removeColor(pIdx, cIdx)} className="text-red-400"><Minus size={16} /></button>}
+                      </div>
+                      <ImageUploadField value={color.imageUrl || ''} onChange={(url) => updateColor(pIdx, cIdx, 'imageUrl', url)} placeholder="Color Link" />
                     </div>
                   ))}
                 </div>
 
                 <div>
-                  <label className="block text-sm md:text-base font-medium text-gray-700 mb-1 md:mb-2">Product Photo</label>
-                  <div className="flex flex-col md:flex-row md:items-start gap-3 md:gap-10">
-                    <label className="cursor-pointer mb-2 md:mb-0">
-                      <div className="relative">
-                        {product.productPhotoPreview ? (
-                          <img
-                            src={product.productPhotoPreview}
-                            alt="Product preview"
-                            className="w-24 h-24 md:w-32 md:h-32 object-cover rounded-lg"
-                          />
-                        ) : (
-                          <div className="w-24 h-24 md:w-32 md:h-32 border-2 border-dashed border-pink-200 rounded-md flex items-center justify-center bg-pink-50">
-                            <Image className="text-pink-400" size={24} />
-                          </div>
-                        )}
-                        <input
-                          type="file"
-                          accept="image/*"
-                          onChange={(e) => handlePhotoChange(productIndex, e)}
-                          className="hidden"
-                        />
-                      </div>
+                  <label className="block text-sm font-medium mb-2 text-gray-700">Main Product Photo *</label>
+                  <div className="flex flex-col md:flex-row gap-4">
+                    <label className="cursor-pointer group">
+                      {product.productPhotoPreview ? <img src={product.productPhotoPreview} className="w-24 h-24 object-cover rounded-lg border-2 border-orange-200 group-hover:border-orange-400" alt="Main" /> : <div className="w-24 h-24 border-2 border-dashed border-orange-200 rounded-md flex items-center justify-center bg-orange-50 text-orange-400 group-hover:bg-orange-100"><Image size={24} /></div>}
+                      <input type="file" accept="image/*" onChange={(e) => handlePhotoChange(pIdx, e)} className="hidden" />
                     </label>
-                    <div className="flex-1">
-                      <input
-                        type="text"
-                        placeholder="Or enter image URL"
-                        value={product.productPhotoUrl || ''}
-                        onChange={(e) => handleImageUrlInput(productIndex, e.target.value)}
-                        className="w-full px-3 py-2 border border-gray-300 rounded-md bg-white text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-pink-500 focus:border-pink-500 text-sm md:text-base"
-                      />
-                    </div>
+                    <ImageUploadField value={product.productPhotoUrl || ''} onChange={(url) => handleImageUrlInput(pIdx, url)} placeholder="Generate main link" />
                   </div>
                 </div>
               </div>
             ))}
-          </div>
 
-          <div className="bg-white rounded-lg shadow-md p-4 md:p-6 border border-pink-100">
-            <div className="flex flex-col gap-3">
-              <button
-                type="submit"
-                className="w-full px-4 py-2.5 bg-pink-600 text-white rounded-md font-medium hover:bg-pink-700 focus:outline-none focus:ring-2 focus:ring-pink-500 focus:ring-offset-2 transition-all duration-300 flex items-center justify-center gap-2 shadow-sm text-sm md:text-base"
-              >
-                <Save size={16} />
-                Save Product Details
+            <div className="flex flex-col gap-3 pt-4">
+              <button type="submit" disabled={isSubmitting || isUpdating} className="w-full py-3 bg-orange-600 text-white rounded-lg font-bold flex items-center justify-center gap-2 transition-all hover:bg-orange-700 shadow-md">
+                {isSubmitting ? <RefreshCw className="animate-spin" /> : <Save size={16} />} Save Product Details
               </button>
-
-              <button
-                type="button"
-                onClick={handleUpdate}
-                className="w-full px-4 py-2.5 bg-gray-200 text-gray-800 rounded-md font-medium hover:bg-gray-300 focus:outline-none focus:ring-2 focus:ring-gray-300 focus:ring-offset-2 transition-all duration-300 flex items-center justify-center gap-2 shadow-sm text-sm md:text-base"
-              >
-                <Save size={16} />
-                Update Product Details
+              <button type="button" onClick={handleUpdate} disabled={isSubmitting || isUpdating} className="w-full py-3 bg-gray-200 text-gray-800 rounded-lg font-bold flex items-center justify-center gap-2 transition-all hover:bg-gray-300 shadow-sm">
+                {isUpdating ? <RefreshCw className="animate-spin" /> : <Save size={16} />} Update Product Details
               </button>
             </div>
           </div>
         </form>
       </div>
+      {typesFetchError && <p className="text-red-500 text-center mt-4"><AlertCircle size={12} className="inline mr-1" />{typesFetchError}</p>}
     </div>
   );
 };

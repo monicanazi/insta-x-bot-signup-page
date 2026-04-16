@@ -48,13 +48,16 @@ const uploadmediaRoutes = require('./uploadmediaRoutes');
 const urlconfigurationRoutes = require('./urlconfigurationRoutes');
 const imageProxyRoutes = require('./imageProxyRoutes');
 const productinventoryRoutes = require('./productinventoryRoutes');
+const productinventorysizeRoutes = require('./productinventorysizeRoutes');
 const checkoutRoutes = require('./checkoutRoutes');
 const shippingmethodRoutes = require('./shippingmethodRoutes');
 const productRoutes = require('./productRoutes')
+const productsizeRoutes = require('./productsizeRoutes')
 const verifysecurityaccessTokenRoutes = require('./verifysecurityaccessTokenRoutes')
 const commentAutomationRoutes = require('./commentAutomationRoutes');
 const templatemessageRoutes = require('./templatemessageRoutes');
 const cartRoutes = require('./cartRoutes');
+const cartsizeRoutes = require('./cartsizeRoutes');
 const razorpayRoutes = require('./razorpayRoutes');
 const dashboardRoutes = require('./dashboardRoutes');
 const printingRoutes = require('./printingRoutes');
@@ -67,6 +70,15 @@ const welcomepageRoutes = require('./welcomepageRoutes');
 const pincodeRoutes = require('./pincodeRoutes');
 const orderdetailRoutes = require('./orderdetailRoutes');
 const systemmenusRoutes = require('./systemmenusRoutes');
+const headerRoutes = require('./headerRoutes');
+const storycommentsAutomationRoutes = require('./storycommentsAutomationRoutes');
+const accountprofileRoutes = require('./accountprofileRoutes');
+const chatflowwelcomeRoutes = require('./chatflowwelcomeRoutes');
+const apikeyRoutes = require('./apikeyRoutes');
+const f3engineapiRoutes = require('./f3engineapiRoutes');
+const dashboardnotificationRoutes = require('./dashboardnotificationRoutes');
+const commentmoderationRoutes = require('./commentmoderationRoutes');
+const analyticsRoutes = require('./analyticsRoutes');
 //const websocketRoutes = require('./websocketRoutes');
 //const franc = require('franc-min');
 //const WebSocket = require('ws');
@@ -133,13 +145,16 @@ router.use('/urlconfigurationroute', urlconfigurationRoutes);
 router.use('/imageproxyroutes', imageProxyRoutes);
 router.use('/commentAutomationroute', commentAutomationRoutes);
 router.use('/productinventoryroute',productinventoryRoutes);
+router.use('/productinventorysizeroute',productinventorysizeRoutes);
 router.use('/checkoutroute',checkoutRoutes);
 router.use('/shippingmethodroute',shippingmethodRoutes);
 router.use('/productroute',productRoutes);
+router.use('/productsizeroute',productsizeRoutes);
 router.use('/verifysecurityaccesstokenroute',verifysecurityaccessTokenRoutes);
 router.use('/webhookroute', webhookRoutes);
 router.use('/templatemessageroute', templatemessageRoutes);
 router.use('/cartroute', cartRoutes);
+router.use('/cartsizeroute', cartsizeRoutes);
 router.use('/razorpayroute', razorpayRoutes);
 router.use('/dashboardroute', dashboardRoutes);
 router.use('/printingroute', printingRoutes);
@@ -151,9 +166,15 @@ router.use('/welcomepageroute', welcomepageRoutes);
 router.use('/pincoderoute', pincodeRoutes);
 router.use('/orderdetailroute', orderdetailRoutes);
 router.use('/systemmenusroute', systemmenusRoutes);
-
-
-
+router.use('/headerroute', headerRoutes);
+router.use('/storycommentsAutomationroute', storycommentsAutomationRoutes);
+router.use('/accountprofileroute', accountprofileRoutes);
+router.use('/chatflowwelcomeroute', chatflowwelcomeRoutes);
+router.use('/apikeyroute', apikeyRoutes);
+router.use('/f3engineapiroute', f3engineapiRoutes);
+router.use('/dashboardnotificationroute', dashboardnotificationRoutes);
+router.use('/commentmoderationroute', commentmoderationRoutes);
+router.use('/analyticsroute', analyticsRoutes);
 
 const getJwtIdentity = (req, res, next) => {
   // Get token from Authorization header (Bearer token)
@@ -192,12 +213,12 @@ function authenticateJWT(req, res, next) {
 }
 router.all("*", function(req, res, next) {
   // Use `x-forwarded-proto` if available, otherwise use `req.protocol`
-  const reqProtocol = req.get("x-forwarded-proto") 
+  const reqProtocol = req.get("x-forwarded-proto")
     ? req.get("x-forwarded-proto").split(",")[0]
     : req.protocol;
-  
+
   const reqAppUrl = reqProtocol + "://" + req.get("host");
-  
+
   // Only update config.appUrl if it’s different
   if (config.appUrl !== reqAppUrl) {
     console.log(`requrl ${reqAppUrl}`);

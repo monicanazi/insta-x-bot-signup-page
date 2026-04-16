@@ -10,7 +10,7 @@ const axios = require('axios');
 const router = express.Router();
 const LongToken = require('../models/LongToken');
 const BASE_URL = 'https://app.instaxbot.com';
-
+const mongoose = require('mongoose');
 // SMS Configuration
 const SMS_CONFIG = {
   authkey: process.env.MSG91_AUTH_KEY || '',
@@ -22,7 +22,7 @@ const SMS_CONFIG = {
 
 // Enhanced Instagram message sending with better error handling
 async function sendInstagramMessage(igId, userAccessToken, recipientId, messageText1) {
-  const url = `https://graph.instagram.com/v21.0/${igId}/messages`; // ✅ Fixed typo: igIdd -> igId
+  const url = `https://graph.instagram.com/v23.0/${igId}/messages`; // ✅ Fixed typo: igIdd -> igId
   const messageTextWithEmoji = " 🤖:" + messageText1;
   const data = {
     recipient: { id: recipientId },
@@ -287,7 +287,8 @@ async function sendOrderConfirmation(order) {
       .limit(1);
 
     if (latestToken && latestToken.userAccessToken && latestToken.Instagramid) {
-      const messageText = `✅ Order & Payment Confirmation ✅\n\nThank you for your purchase!\n\n*Order ID:* ${orderDetails.orderId}\n*Amount Paid:* ₹${orderDetails.total}\n*Order Status:* Confirmed\n*Payment Status:* Completed\n\nYour order has been received and payment has been successfully processed. We're preparing your items for shipment.\n\nYou can track your order status using the Order ID above.`;
+      const messageText = `✅ Order & Payment Confirmation ✅\n\nThank you for your purchase!\n\nOrder ID: ${orderDetails.orderId}\nAmount Paid: ₹${orderDetails.total}\nOrder Status: Confirmed\nPayment Status: Completed\n\nYour order has been received and payment has been successfully processed.\n\nYou will receive updates about your order via Instagram DM or SMS.\n\nYou can track your order status using the Order ID above by typing your Order ID ending with $ in the Instagram DM (e.g., 78910$).`;
+
 
       await sendInstagramMessage(
         latestToken.Instagramid,
@@ -619,64 +620,154 @@ router.post('/webhook', async (req, res) => {
     console.log('Processing webhook event:', webhookData.event);
 
     switch (webhookData.event) {
-      case 'payment_link.paid': {
-        const billNo = webhookData.payload.payment_link?.entity.notes.bill_no;
-        if (!billNo) {
-          throw new Error('Invalid bill number in payment link notes');
-        }
+     case 'payment_link.paid': {
+  const billNo = webhookData.payload.payment_link?.entity.notes.bill_no;
+  if (!billNo) {
+    throw new Error('Invalid bill number in payment link notes');
+  }
 
-        const amount = webhookData.payload.payment_link.entity.amount / 100;
-        const paymentId = webhookData.payload.payment?.entity.id;
+  const amount = webhookData.payload.payment_link.entity.amount / 100;
+  const paymentId = webhookData.payload.payment?.entity.id;
 
-        // Update order in database
-        const order = await Order.findOneAndUpdate(
-          { bill_no: billNo },
-          {
-            amount: amount,
-            paymentStatus: 'PAID',
-            paymentMethod: 'razorpay_link',
-            razorpayPaymentId: paymentId,
-            status: 'PROCESSING'
-          },
-          { new: true }
-        );
+  // Start database transaction for atomic operations
+  const session = await mongoose.startSession();
+  session.startTransaction();
+
+  try {
+    // Step 1: Update order status
+    const order = await Order.findOneAndUpdate(
+      { bill_no: billNo },
+      {
+        amount: amount,
+        paymentStatus: 'PAID',
+        paymentMethod: 'razorpay_link',
+        razorpayPaymentId: paymentId,
+        status: 'PROCESSING'
+      },
+      { new: true, session }
+    );
+    
+    if (!order) {
+      throw new Error(`Order with bill_no ${billNo} not found`);
+    }
+
+    // Step 2: Reduce inventory
+    console.log('🔄 Starting inventory reduction...');
+    
+    for (const orderProduct of order.products) {
+      console.log(`\n📦 Processing: ${orderProduct.product_name}`);
+      console.log(`   Order SKU: ${orderProduct.sku}`);
+      console.log(`   Quantity: ${orderProduct.quantity}`);
+
+      let stockReduced = false;
+
+      // TYPE 1: Check if order SKU matches a unit SKU (unit-level stock)
+      const productWithUnit = await ProductDetail.findOne({ 
+        tenentId: order.tenentId, 
+        'units.sku': orderProduct.sku 
+      }).session(session);
+
+      if (productWithUnit) {
+        const unit = productWithUnit.units.find(u => u.sku === orderProduct.sku);
         
-        if (!order) {
-          throw new Error(`Order with bill_no ${billNo} not found`);
-        }
-
-        // Update inventory
-        for (const product of order.products) {
-          const productDetail = await ProductDetail.findOne({ 
-            tenentId: order.tenentId, 
-            sku: product.sku
-          });
+        if (unit) {
+          const currentStock = unit.quantityInStock || 0;
+          const newQuantity = Math.max(0, currentStock - orderProduct.quantity);
           
-          if (productDetail) {
-            const newQuantity = Math.max(0, productDetail.quantityInStock - product.quantity);
-            await ProductDetail.updateOne(
-              { tenentId: order.tenentId, sku: product.sku },
-              { $set: { quantityInStock: newQuantity } }
-            );
-            console.log(`Updated stock for product ${product.sku}, from ${productDetail.quantityInStock} to ${newQuantity}`);
-          } else {
-            console.warn(`Product ${product.sku} not found`);
+          await ProductDetail.updateOne(
+            { 
+              tenentId: order.tenentId, 
+              'units.sku': orderProduct.sku 
+            },
+            { 
+              $set: { 'units.$[elem].quantityInStock': newQuantity } 
+            },
+            { 
+              arrayFilters: [{ 'elem.sku': orderProduct.sku }],
+              session 
+            }
+          );
+          
+          console.log(`   ✅ Unit stock reduced: ${currentStock} → ${newQuantity} (unit: ${unit.unit})`);
+          
+          if (currentStock < orderProduct.quantity) {
+            console.warn(`   ⚠️  Overselling detected! Stock was ${currentStock}, tried to reduce by ${orderProduct.quantity}`);
           }
+          
+          stockReduced = true;
         }
-
-        // Clear cart
-        await Cart.findOneAndUpdate(
-          { senderId: order.senderId, tenentId: order.tenentId },
-          { $set: { items: [] } }
-        );
-
-        // ✅ Send notification with enhanced SMS fallback
-        const notificationResult = await sendOrderConfirmation(order);
-        console.log('Notification result:', notificationResult);
-        
-        console.log('Successfully processed payment, updated inventory, and sent notification');
-        break;
       }
+
+      // TYPE 2: Check if order SKU matches product SKU (product-level stock)
+      if (!stockReduced) {
+        const productDetail = await ProductDetail.findOne({ 
+          tenentId: order.tenentId, 
+          sku: orderProduct.sku 
+        }).session(session);
+
+        if (productDetail) {
+          const currentStock = productDetail.quantityInStock || 0;
+          const newQuantity = Math.max(0, currentStock - orderProduct.quantity);
+          
+          await ProductDetail.updateOne(
+            { tenentId: order.tenentId, sku: orderProduct.sku },
+            { $set: { quantityInStock: newQuantity } },
+            { session }
+          );
+          
+          console.log(`   ✅ Product stock reduced: ${currentStock} → ${newQuantity}`);
+          
+          if (currentStock < orderProduct.quantity) {
+            console.warn(`   ⚠️  Overselling detected! Stock was ${currentStock}, tried to reduce by ${orderProduct.quantity}`);
+          }
+          
+          stockReduced = true;
+        }
+      }
+
+      // Error if product not found in either type
+      if (!stockReduced) {
+        const errorMsg = `Product not found for SKU: ${orderProduct.sku}`;
+        console.error(`   ❌ ${errorMsg}`);
+        throw new Error(errorMsg);
+      }
+    }
+
+    // Step 3: Clear cart
+    await Cart.findOneAndUpdate(
+      { senderId: order.senderId, tenentId: order.tenentId },
+      { $set: { items: [] } },
+      { session }
+    );
+
+    // Commit transaction
+    await session.commitTransaction();
+    session.endSession();
+
+    console.log('\n✅ Transaction committed successfully');
+
+    // Step 4: Send notification (non-blocking)
+    sendOrderConfirmation(order)
+      .then(result => {
+        console.log('📧 Notification result:', result);
+      })
+      .catch(err => {
+        console.error('📧 Notification failed:', err.message);
+      });
+
+    break;
+
+  } catch (error) {
+    // Rollback transaction on any error
+    await session.abortTransaction();
+    session.endSession();
+    
+    console.error('\n❌ Transaction aborted due to error:', error.message);
+    console.error('📋 Stack trace:', error.stack);
+    
+    throw error;
+  }
+}
 
       case 'payment.authorized':
       case 'payment.captured': {

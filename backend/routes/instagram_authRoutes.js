@@ -1,6 +1,5 @@
 require("dotenv").config();
 
-
 const Tokeninfo = require('../models/Tokeninfo');
 const LongToken = require('../models/LongToken');
 const Icebreaker= require('../models/Icebreaker');
@@ -21,24 +20,22 @@ const cors = require('cors');
 const upload = multer({ dest: "uploads/" });
 const crypto = require('crypto');
 const InstaxBotSystemMenu = require('../models/InstaxBotSystemMenu');
+
 router.use(cors({
-  origin: '*' // Replace with your client URL
+  origin: '*'
 }));
-
-
 
 const OpenAI = require('openai');
 const OPENAI_API_KEY = process.env.OPENAI_API_KEY;
 
 const openai = new OpenAI({
-  apiKey: OPENAI_API_KEY // This is the default and can be omitted
+  apiKey: OPENAI_API_KEY
 });
 
 const config = require("../services/config");
 
 // Instagram OAuth callback route
 router.get('/auth/instagram/callback',async (req, res) => {
-    // Extract the authorization code from the query parameters
     const authCode = req.query.code;
     console.log("req.query",req.query);
     const tenantId = req.query.state;
@@ -53,10 +50,8 @@ router.get('/auth/instagram/callback',async (req, res) => {
         const postData = querystring.stringify({
           client_id: process.env.CLIENT_ID,
           client_secret: process.env.CLIENT_SECRET,
-  
           grant_type: 'authorization_code',
           redirect_uri: 'https://app.instaxbot.com/api/instagram_authroute/auth/instagram/callback',
-          
           code: authCode
         });
     
@@ -73,12 +68,10 @@ router.get('/auth/instagram/callback',async (req, res) => {
         const request = https.request(options, (response) => {
           let data = '';
     
-          // Collect the data chunks
           response.on('data', (chunk) => {
             data += chunk;
           });
     
-          // Once all the data has been received
           response.on('end', async () => {
             if (response.statusCode === 200) {
               const tokenResponse = JSON.parse(data);
@@ -86,7 +79,7 @@ router.get('/auth/instagram/callback',async (req, res) => {
               const accessToken = tokenResponse.access_token;
               console.log('Access token received:', accessToken);
               console.log('Access token data:', tokenResponse);
-              const shortLivedAccessToken = accessToken; // Replace with your short-lived access token
+              const shortLivedAccessToken = accessToken;
               const longLivedToken=await getLongLivedAccessToken(shortLivedAccessToken);
               const useriddata=await getInstagramUserIdInformation(longLivedToken)
               if(useriddata){
@@ -101,23 +94,19 @@ router.get('/auth/instagram/callback',async (req, res) => {
                   res.send(`
                 <html>
                   <head>
-                    <!-- Include SweetAlert library -->
                     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
                   </head>
                   <body>
                     <script>
-                      // Show SweetAlert message
                       Swal.fire({
                         title: 'Instagram Authorization Error!',
                         text: "You have already connected a different Instagram account and cannot connect another. If you wish to connect a different Instagram account, please contact Tech Vaseegrah for assistance.",
                         icon: 'error',
                         confirmButtonText: 'Close',
                         didClose: () => {
-                          // Notify the parent window
                           if (window.opener) {
                             window.opener.postMessage('instagramConnectionError', '*');
                           }
-                          // Close the popup
                           window.close();
                         },
                       });
@@ -149,10 +138,9 @@ router.get('/auth/instagram/callback',async (req, res) => {
                 const savedToken = await newtoken.save();
                 console.log('longLivedToken saved:', longLivedToken);
                 try {
-                  // Add this new code to subscribe to webhook events
                   const subscribeResponse = await axios.post(
-                    `https://graph.instagram.com/v21.0/${user_id}/subscribed_apps`,
-                    null,  // no request body needed
+                    `https://graph.instagram.com/v23.0/${user_id}/subscribed_apps`,
+                    null,
                     {
                       params: {
                         subscribed_fields: 'messages,message_reactions,messaging_postbacks,messaging_referral,messaging_seen,comments,live_comments',
@@ -166,24 +154,20 @@ router.get('/auth/instagram/callback',async (req, res) => {
               res.send(`
                 <html>
     <head>
-      <!-- Include SweetAlert library -->
       <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     </head>
     <body>
       <script>
-        // Show SweetAlert message
         Swal.fire({
           title: 'Instagram Authorization Successful!',
           text: 'You can close this window.',
           icon: 'success',
           confirmButtonText: 'Close',
-          timer: 5000, // Auto-close after 5 seconds
+          timer: 5000,
           didClose: () => {
-            // Notify the parent window
             if (window.opener) {
               window.opener.postMessage('instagramConnected', '*');
             }
-            // Close the popup
             window.close();
           },
         });
@@ -193,39 +177,14 @@ router.get('/auth/instagram/callback',async (req, res) => {
               `);
                        }
   
-              
-              // Continue with existing code
               const savedToken = await newtoken.save();
               console.log('User data1 LongLivedAccessTokensaved:', savedToken);
               setPersistentMenu(persistentMenuPayload,longLivedToken,user_id,tenentId);
               setIceBreakers(longLivedToken,user_id,tenentId);
-              //setIceBreakers(iceBreakersPayload,longLivedToken,user_id);
   
-            } 
-           /* FOR UNSUBCRIBE WEBHOOK
-              try {
-                const APP_ID = process.env.APP_ID;
-                const response = await axios.delete(
-                  `https://graph.instagram.com/v21.0/${user_id}/subscribed_apps`,
-                  {
-                    headers: {
-                      'Authorization': `Bearer ${accessToken}`
-                    }
-                  }
-                );
-                
-                console.log('Successfully unsubscribed from webhooks:', response.data);
-                // Continue with existing code
-              const savedToken = await newtoken.save();
-              console.log('User data1 LongLivedAccessTokensaved:', savedToken);
-              setPersistentMenu(persistentMenuPayload,longLivedToken,user_id);
-              setIceBreakers(iceBreakersPayload,longLivedToken,user_id);
-                
-              } */catch (error) {
+            } catch (error) {
               console.error('Error subscribing to webhook:',  error.response?.data || error.message);
               res.status(500).send('Error during Instagram authorization');
-              //res.status(500).send('Error during nsubscribing to webhook');
-              //return;
             }  }}
             else{
               const user_id=useriddata.user_id;
@@ -247,10 +206,9 @@ router.get('/auth/instagram/callback',async (req, res) => {
                 });
                 console.log('longLivedToken saved:', longLivedToken);
                 try {
-                  // Add this new code to subscribe to webhook events
                   const subscribeResponse = await axios.post(
-                    `https://graph.instagram.com/v21.0/${user_id}/subscribed_apps`,
-                    null,  // no request body needed
+                    `https://graph.instagram.com/v23.0/${user_id}/subscribed_apps`,
+                    null,
                     {
                       params: {
                         subscribed_fields: 'messages,message_reactions,messaging_postbacks,messaging_referral,messaging_seen,comments,live_comments',
@@ -264,24 +222,20 @@ router.get('/auth/instagram/callback',async (req, res) => {
               res.send(`
                 <html>
     <head>
-      <!-- Include SweetAlert library -->
       <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     </head>
     <body>
       <script>
-        // Show SweetAlert message
         Swal.fire({
           title: 'Instagram Authorization Successful!',
           text: 'You can close this window.',
           icon: 'success',
           confirmButtonText: 'Close',
-          timer: 5000, // Auto-close after 5 seconds
+          timer: 5000,
           didClose: () => {
-            // Notify the parent window
             if (window.opener) {
               window.opener.postMessage('instagramConnected', '*');
             }
-            // Close the popup
             window.close();
           },
         });
@@ -291,48 +245,17 @@ router.get('/auth/instagram/callback',async (req, res) => {
               `);
                        }
   
-              
-              // Continue with existing code
               const savedToken = await newtoken.save();
               console.log('User data1 LongLivedAccessTokensaved:', savedToken);
               setPersistentMenu(persistentMenuPayload,longLivedToken,user_id,tenentId);
               setIceBreakers(longLivedToken,user_id,tenentId);
-              //setIceBreakers(iceBreakersPayload,longLivedToken,user_id);
   
-            } 
-           /* FOR UNSUBCRIBE WEBHOOK
-              try {
-                const APP_ID = process.env.APP_ID;
-                const response = await axios.delete(
-                  `https://graph.instagram.com/v21.0/${user_id}/subscribed_apps`,
-                  {
-                    headers: {
-                      'Authorization': `Bearer ${accessToken}`
-                    }
-                  }
-                );
-                
-                console.log('Successfully unsubscribed from webhooks:', response.data);
-                // Continue with existing code
-              const savedToken = await newtoken.save();
-              console.log('User data1 LongLivedAccessTokensaved:', savedToken);
-              setPersistentMenu(persistentMenuPayload,longLivedToken,user_id);
-              setIceBreakers(iceBreakersPayload,longLivedToken,user_id);
-                
-              } */catch (error) {
+            } catch (error) {
               console.error('Error subscribing to webhook:',  error.response?.data || error.message);
               res.status(500).send('Error during Instagram authorization');
-              //res.status(500).send('Error during nsubscribing to webhook');
-              //return;
             } 
-  
-  
-  
-  
             }
-                
         
-          
             }
               else {
                 console.error('Error:', data);
@@ -351,7 +274,6 @@ router.get('/auth/instagram/callback',async (req, res) => {
           res.status(500).send('Error during Instagram authorization');
         });
     
-        // Send the post data
         request.write(postData);
         request.end();
     
@@ -367,11 +289,9 @@ router.get('/auth/instagram/callback',async (req, res) => {
       try {
         const response = await axios.get(`https://graph.instagram.com/access_token?grant_type=ig_exchange_token&client_secret=${process.env.CLIENT_SECRET}&access_token=${shortLivedAccessToken}`);
        
-       //console.log("longlive token data:", tokendata);
        const longLivedToken = response.data.access_token;
        
        console.log('longLivedToken :', longLivedToken);
-       //console.log('Instagram app id :', Instagram_app_id);
        const token = new Tokeninfo({ userAccessToken: longLivedToken});
        try {
         const savedToken = await token.save();
@@ -391,7 +311,7 @@ router.get('/auth/instagram/callback',async (req, res) => {
   
   
   module.exports = {
-    port: process.env.PORT || 5000, // Default to 5000 if PORT is not defined
+    port: process.env.PORT || 80,
   };
   
   
@@ -400,13 +320,12 @@ router.get('/auth/instagram/callback',async (req, res) => {
     console.log("app secret",config.clientSecret)
     console.log('Deletion request received:', req.body);
     const { signed_request: signedRequest } = req.body;
-    const secret = config.clientSecret; // Replace with your Instagram app secret
+    const secret = config.clientSecret;
   
     if (!signedRequest) {
         return res.status(400).send('Missing signed request');
     }
   
-    // Verify and parse the signed request
     const data = parseSignedRequest(signedRequest, secret);
     if (!data) {
         return res.status(400).send('Invalid signed request');
@@ -414,14 +333,11 @@ router.get('/auth/instagram/callback',async (req, res) => {
   
     const userId = data.user_id;
   
-    // Start the data deletion process (e.g., delete user data from your database)
     console.log(`Starting data deletion for user: ${userId}`);
   
-    // Generate a unique confirmation code and URL to track the deletion status
-    const confirmationCode = 'abc123'; // Generate a unique code for the deletion request
+    const confirmationCode = 'abc123';
     const statusUrl = `https://app.instaxbot.com/api/instagram_authroute/auth/instagram/data_deletion?id=${confirmationCode}`;
   
-    // Send the response with the tracking URL and confirmation code
     res.json({
         url: statusUrl,
         confirmation_code: confirmationCode
@@ -432,26 +348,21 @@ router.get('/auth/instagram/callback',async (req, res) => {
   function parseSignedRequest(signedRequest, appSecret) {
     const [encodedSig, payload] = signedRequest.split('.');
   
-    // Decode the data from Base64
-    const sig = Buffer.from(encodedSig, 'base64'); // Raw bytes, not a string
+    const sig = Buffer.from(encodedSig, 'base64');
     const data = JSON.parse(Buffer.from(payload, 'base64').toString('utf8'));
   
-    // Check algorithm (it should always be HMAC-SHA256)
     if (data.algorithm && data.algorithm.toUpperCase() !== 'HMAC-SHA256') {
         console.error('Unknown algorithm: ' + data.algorithm);
         return null;
     }
   
-    // Recalculate the signature using the app secret
     const expectedSig = crypto.createHmac('sha256', appSecret)
         .update(payload)
-        .digest(); // Generate raw bytes (Buffer)
+        .digest();
   
-    // Compare the recalculated signature with the received signature
     if (!crypto.timingSafeEqual(sig, expectedSig)) {
         console.log('Received sig:', sig);
         console.log('Expected sig:', expectedSig);
-      
         console.error('Bad Signed JSON signature!');
         return null;
     }
@@ -465,18 +376,13 @@ router.get('/auth/instagram/callback',async (req, res) => {
   }
   
   
-  
-  
-  
-  
-  
-      // Instagram Deauthorization callback handler
+  // Instagram Deauthorization callback handler
   router.post('/auth/instagram/deauthorize', upload.none(), (req, res) => {
     console.log('Headers:', req.headers);
   
     console.log('Deauthorize request received:', req.body);
     const { 'signed_request': signedRequest } = req.body;
-    const secret = config.clientSecret; // Replace with your Instagram app secret
+    const secret = config.clientSecret;
   
     if (!signedRequest) {
         return res.status(400).send('Missing signed request');
@@ -484,7 +390,6 @@ router.get('/auth/instagram/callback',async (req, res) => {
   
     const [encodedSig, payload] = signedRequest.split('.');
   
-    // Verify signature
     const expectedSig = crypto
         .createHmac('sha256', secret)
         .update(payload)
@@ -497,33 +402,24 @@ router.get('/auth/instagram/callback',async (req, res) => {
         return res.status(400).send('Invalid signature');
     }
   
-    // Parse the payload to get the user_id
     const data = JSON.parse(Buffer.from(payload, 'base64').toString('utf8'));
   
     const userId = data.user_id;
     console.log(`Deauthorization for user: ${userId}`);
   
-    // Perform any necessary cleanup (e.g., removing user data from your database)
-    // Example:
-    // await deleteUserFromDatabase(userId);
-  
-    // Respond to Instagram with status 200
     res.sendStatus(200);
   });
   
   async function getInstagramUserIdInformation(userAccessToken){
-    
-     
     const accessToken = userAccessToken;
     try {
-      const response = await axios.get(`https://graph.instagram.com/v21.0/me`, {
+      const response = await axios.get(`https://graph.instagram.com/v23.0/me`, {
         params: {
           fields: 'name,username,user_id',
           access_token: accessToken
         }
       });
       
-      // Check if the response data is defined
       if (response.data) {
         console.log('User Profile:', response.data);
         return response.data
@@ -532,18 +428,12 @@ router.get('/auth/instagram/callback',async (req, res) => {
       }
     } catch (error) {
       if (error.response) {
-        // Log the error response from the API
         console.error('Error fetching user profile:', error.response.status, error.response.data);
       } else {
         console.error('Error fetching user profile:', error.message);
       }
     }
-    };
-    
-  
-  
-  
-  
+  };
   
   
   async function getInstagramUserProfileInformation(senderId,tenentId){
@@ -557,14 +447,13 @@ router.get('/auth/instagram/callback',async (req, res) => {
     } 
     const accessToken = userAccessToken;
     try {
-      const response = await axios.get(`https://graph.instagram.com/v21.0/${IGSID}`, {
+      const response = await axios.get(`https://graph.instagram.com/v23.0/${IGSID}`, {
         params: {
           fields: 'name,username,user_id',
           access_token: accessToken
         }
       });
     
-      // Check if the response data is defined
       if (response.data) {
         console.log('User Profile:', response.data);
         return response.data
@@ -573,13 +462,13 @@ router.get('/auth/instagram/callback',async (req, res) => {
       }
     } catch (error) {
       if (error.response) {
-        // Log the error response from the API
         console.error('Error fetching user profile:', error.response.status, error.response.data);
       } else {
         console.error('Error fetching user profile:', error.message);
       }
     }
-    };
+  };
+  
   //Instagram's user Profile information
   async function getUserProfileInformation(senderId,tenentId){
   const IGSID = senderId;
@@ -592,14 +481,13 @@ router.get('/auth/instagram/callback',async (req, res) => {
   } 
   const accessToken = userAccessToken;
   try {
-    const response = await axios.get(`https://graph.instagram.com/v21.0/${IGSID}`, {
+    const response = await axios.get(`https://graph.instagram.com/v23.0/${IGSID}`, {
       params: {
         fields: 'name,username,profile_pic',
         access_token: accessToken
       }
     });
   
-    // Check if the response data is defined
     if (response.data) {
       console.log('User Profile:', response.data);
       return response.data
@@ -608,13 +496,13 @@ router.get('/auth/instagram/callback',async (req, res) => {
     }
   } catch (error) {
     if (error.response) {
-      // Log the error response from the API
       console.error('Error fetching user profile:', error.response.status, error.response.data);
     } else {
       console.error('Error fetching user profile:', error.message);
     }
   }
   };
+  
   // Parse application/json. Verify that callback came from Facebook
   router.use(json({ verify: verifyRequestSignature }));
 
@@ -636,50 +524,23 @@ function verifyRequestSignature(req, res, buf) {
           "Couldn't validate the request signature. Confirm your App Secret."
         );
       }
-   
     }
   }
+  
   let persistentMenuPayload = null;
+  
   async function setupPersistentMenu(tenentId, userAccessToken, recipientID) {
+    let persistentMenuPayload = null;
+    
     try {
         const signupdata = await Signup.findOne({ tenentId: tenentId }).sort({ createdAt: -1 }).limit(1);
         
         if (signupdata) {
             const username = signupdata.name;
-            let websiteurl;
-            let wooCredentials;
-            let shopifyCredentials;
             
-            try {
-                const storeCredentials = await ecommerceCredentialsService.getCredentialsForAPI(tenentId);
-                
-                if(storeCredentials && storeCredentials.websites && storeCredentials.websites.length > 0) {
-                    const wooCommerceWebsite = storeCredentials.websites.find(website => website.type === 'woocommerce');
-                    const shopifyWebsite = storeCredentials.websites.find(website => website.type === 'shopify');
-                    
-                    wooCredentials = wooCommerceWebsite ? wooCommerceWebsite.credentials : null;
-                    shopifyCredentials = shopifyWebsite ? shopifyWebsite.credentials : null;
-                    console.log("wooCredentials", wooCredentials);
-                    
-                    if (wooCredentials) {
-                        websiteurl = wooCredentials.url;
-                        console.log("WooCommerce credentials found");
-                    }
-                    if (shopifyCredentials) {
-                        websiteurl = shopifyCredentials.websiteUrl;
-                        console.log("Shopify credentials found");
-                    }
-                } else {
-                    console.error("No store credentials found for this account.");
-                }
-            } catch (error) {
-                console.error("Error retrieving or processing store credentials:", error);
-            }
-
-            // **NEW: Fetch saved system menu data first**
+            // Fetch saved system menu data
             let savedSystemMenu = null;
             try {
-                // Replace 'SystemMenu' with your actual model name
                 savedSystemMenu = await InstaxBotSystemMenu.findOne({ tenentId: tenentId })
                     .sort({ createdAt: -1 })
                     .limit(1);
@@ -688,17 +549,16 @@ function verifyRequestSignature(req, res, buf) {
                 console.error("Error fetching saved system menu:", error);
             }
 
+            // Fetch current mainmode
             const latestMainMode = await Mainmode.findOne({ tenentId })
                 .sort({ createdAt: -1 });
-            
+
             const currentMainMode = latestMainMode?.mainmode || 'offline';
-            console.log("Current main mode:", currentMainMode);
+            console.log("mainmode:", currentMainMode);
 
-            let persistentMenuPayload = null; // Initialize to null
-
-            // **PRIORITY: Use saved system menu data if available**
+            // Only use saved system menu data if available
             if (savedSystemMenu && savedSystemMenu.payloads && savedSystemMenu.payloads.length > 0) {
-                console.log("Using saved system menu configuration");
+                console.log("Using saved system menu configuration with mode consideration");
                 
                 const callToActions = [];
                 
@@ -720,104 +580,56 @@ function verifyRequestSignature(req, res, buf) {
                     }
                 }
 
-                persistentMenuPayload = {
-                    platform: "instagram",
-                    persistent_menu: [
-                        {
-                            composer_input_disabled: false,
-                            locale: "default",
-                            call_to_actions: callToActions
-                        }
-                    ]
-                };
-            } else {
-                // **FALLBACK: Use existing logic if no saved system menu data**
-                console.log("No saved system menu found, using default configuration");
-                
-                if (wooCredentials || shopifyCredentials) {
-                    if (wooCredentials) {
-                        websiteurl = wooCredentials.url;
-                    }
-                    if (shopifyCredentials) {
-                        websiteurl = shopifyCredentials.websiteUrl;
-                    }
-                    
+                // Consider main mode with saved menu
+                if (currentMainMode === "online") {
+                    // In online mode, filter out Human Agent and Chatbot options
+                    const filteredCallToActions = callToActions.filter(action =>
+                        action.payload !== "HUMAN_AGENT" && action.payload !== "AI_ASSISTANT"
+                    );
+
                     persistentMenuPayload = {
                         platform: "instagram",
                         persistent_menu: [
                             {
                                 composer_input_disabled: false,
                                 locale: "default",
-                                call_to_actions: [
-                                    {
-                                        type: "postback",
-                                        title: "Human Agent",
-                                        payload: "HUMAN_AGENT"
-                                    },
-                                    {
-                                        type: "postback",
-                                        title: "Chatbot",
-                                        payload: "AI_ASSISTANT"
-                                    },
-                                    {
-                                        type: "postback",
-                                        title: "Browse Our Product",
-                                        payload: "PRODUCT_CATAGORY"
-                                    },
-                                    {
-                                        type: "web_url",
-                                        title: "Visit Website",
-                                        url: websiteurl,
-                                        webview_height_ratio: "full"
-                                    }
-                                ]
+                                call_to_actions: filteredCallToActions
                             }
                         ]
                     };
                 } else {
+                    // In offline mode, use all saved menu items
                     persistentMenuPayload = {
                         platform: "instagram",
                         persistent_menu: [
                             {
                                 composer_input_disabled: false,
                                 locale: "default",
-                                call_to_actions: [
-                                    {
-                                        type: "postback",
-                                        title: "Human Agent",
-                                        payload: "HUMAN_AGENT"
-                                    },
-                                    {
-                                        type: "postback",
-                                        title: "Chatbot",
-                                        payload: "AI_ASSISTANT"
-                                    },
-                                    {
-                                        type: "postback",
-                                        title: "Browse Our Product",
-                                        payload: "PRODUCT_CATAGORY"
-                                    }
-                                ]
+                                call_to_actions: callToActions
                             }
                         ]
                     };
                 }
+            } else {
+                console.log("No saved system menu found, persistent menu will not be created");
+                persistentMenuPayload = null;
             }
 
             console.log('Final Instagram persistentMenuPayload:', JSON.stringify(persistentMenuPayload, null, 2));
-            return persistentMenuPayload;
         } else {
             console.log("No signup data found for tenentId:", tenentId);
-            return null;
+            persistentMenuPayload = null;
         }
 
     } catch (error) {
         console.error("Error setting up persistent menu:", error);
-        return null;
+        persistentMenuPayload = null;
     }
-}
+    
+    return persistentMenuPayload;
+  }
   
-async function setPersistentMenu(persistentMenuPayload, userAccessToken, recipientID, tenentId) {
+  async function setPersistentMenu(persistentMenuPayload, userAccessToken, recipientID, tenentId) {
     try {
         // Get the persistent menu payload from setupPersistentMenu
         persistentMenuPayload = await setupPersistentMenu(tenentId, userAccessToken, recipientID);
@@ -827,12 +639,12 @@ async function setPersistentMenu(persistentMenuPayload, userAccessToken, recipie
         console.log('Tenant ID received:', tenentId);
         console.log('Instagram persistentMenuPayload:', JSON.stringify(persistentMenuPayload, null, 2));
 
-        // Validate that we have a valid payload
+        // If no saved menu exists, don't create persistent menu
         if (!persistentMenuPayload || !persistentMenuPayload.persistent_menu) {
-            console.error('Invalid persistent menu payload generated');
+            console.log('No saved system menu found - skipping persistent menu creation');
             return {
                 success: false,
-                error: 'Invalid persistent menu payload generated'
+                error: 'No saved system menu configuration found'
             };
         }
 
@@ -847,7 +659,7 @@ async function setPersistentMenu(persistentMenuPayload, userAccessToken, recipie
             };
         }
 
-        const url = `https://graph.instagram.com/v21.0/${recipientID}/messenger_profile`;
+        const url = `https://graph.instagram.com/v23.0/${recipientID}/messenger_profile`;
 
         // Post persistent menu data to Instagram API
         const response = await axios.post(url, persistentMenuPayload, {
@@ -859,21 +671,6 @@ async function setPersistentMenu(persistentMenuPayload, userAccessToken, recipie
 
         console.log('Persistent menu successfully created:', response.data);
 
-        // Optional: Save the successful menu setup to database for tracking
-        try {
-            // You can create a model to track successful menu deployments
-            // Example: await MenuDeployment.create({
-            //     tenentId: tenentId,
-            //     recipientID: recipientID,
-            //     menuPayload: persistentMenuPayload,
-            //     deployedAt: new Date(),
-            //     status: 'success'
-            // });
-        } catch (dbError) {
-            console.error('Error saving menu deployment record:', dbError);
-            // Don't fail the main operation if database logging fails
-        }
-
         return {
             success: true,
             data: response.data,
@@ -882,20 +679,6 @@ async function setPersistentMenu(persistentMenuPayload, userAccessToken, recipie
 
     } catch (error) {
         console.error('Error creating persistent menu:', error.response ? error.response.data : error.message);
-        
-        // Optional: Save the failed menu setup to database for debugging
-        try {
-            // Example: await MenuDeployment.create({
-            //     tenentId: tenentId,
-            //     recipientID: recipientID,
-            //     menuPayload: persistentMenuPayload,
-            //     deployedAt: new Date(),
-            //     status: 'failed',
-            //     error: error.response ? error.response.data : error.message
-            // });
-        } catch (dbError) {
-            console.error('Error saving failed menu deployment record:', dbError);
-        }
 
         return {
             success: false,
@@ -903,48 +686,15 @@ async function setPersistentMenu(persistentMenuPayload, userAccessToken, recipie
             menuPayload: persistentMenuPayload
         };
     }
-}
-    //const recipientId = userData.recipientId;
-    //recipientID='17841463916417636';
-    //userAccessToken="IGQWROTDZASeHJMZA3NNUWloUlJNbEpsMS1xR2tEcDI0WGcwbFJKSGdXRWRxUk9kRGFrYWpmX1dNNTNEeG04MUpQblhGUk9IaEJwSU82Y01GZAFJwb1dIY2hQeUtla1E4WDFVZAUxxcWNBbzd2UQZDZD";
-    
-   // setPersistentMenu(persistentMenuPayload);
-  /*
-   const iceBreakersPayload = {
-    platform: "instagram",
-    ice_breakers: [
-        {
-            
-            locale: "default",
-            call_to_actions: [
-                {
-                    question: "How do I place an order?",
-                    payload: "ORDER"
-                },
-                {
-                    question: "How long does delivery take?",
-                    payload: "DELIVERY"
-                },
-                {
-                    question: "Can I track my order?",
-                    payload: "TRACK"
-                }
-            ]
-             // Ensure to specify locale here
-        }
-    ]
-  };*/
+  }
   
   const getQuestions = async (tenantId) => {
     try {
-      // Fetch the questions for the given tenantId
       const result = await Icebreaker.find({ tenentId: tenantId }, 'questions');
       console.log("result",result);
       if (result.length > 0) {
-        // Flatten the questions from all documents
         const allQuestions = result.map(item => item.questions).flat();
         
-        // Create the iceBreakersPayload dynamically based on the questions
         const iceBreakersPayload = {
           platform: "instagram",
           ice_breakers: [
@@ -958,7 +708,6 @@ async function setPersistentMenu(persistentMenuPayload, userAccessToken, recipie
           ]
         };
   
-        // Log the payload or return it
         console.log(JSON.stringify(iceBreakersPayload, null, 2));
         return iceBreakersPayload;
       } else {
@@ -970,17 +719,17 @@ async function setPersistentMenu(persistentMenuPayload, userAccessToken, recipie
       throw error;
     }
   };
+  
   async function setIceBreakers(userAccessToken,recipientID,tenentId) {
     const iceBreakersPayload=await getQuestions(tenentId);
-     console.log('iceBreakersPayload:', iceBreakersPayload);
-   console.log('Instagram ID received iceBreakers:', recipientID);
-   console.log('User Access Token received iceBreakers:', userAccessToken);
+    console.log('iceBreakersPayload:', iceBreakersPayload);
+    console.log('Instagram ID received iceBreakers:', recipientID);
+    console.log('User Access Token received iceBreakers:', userAccessToken);
    
-   const url = `https://graph.instagram.com/v21.0/${recipientID}/messenger_profile`;
+    const url = `https://graph.instagram.com/v23.0/${recipientID}/messenger_profile`;
    
-   try {
-       // Post ice breakers data
-       const response = await axios.post(url, iceBreakersPayload, {
+    try {
+       const response = await axios.post(url, iceBreakersPayload, { 
            headers: {
                'Authorization': `Bearer ${userAccessToken}`,
                'Content-Type': 'application/json'
@@ -989,22 +738,17 @@ async function setPersistentMenu(persistentMenuPayload, userAccessToken, recipie
    
        console.log('Ice breakers successfully created:', response.data);
    
-       // You can perform additional actions like saving to the database here if needed
        return {
            success: true,
            data: response.data
        };
-   } catch (error) {
+    } catch (error) {
        console.error('Error creating ice breakers:', error.response ? error.response.data : error.message);
        return {
            success: false,
            error: error.response ? error.response.data : error.message
        };
-   }
-   }
-  //recipientID='17841463916417636';
-  //userAccessToken="IGQWROTDZASeHJMZA3NNUWloUlJNbEpsMS1xR2tEcDI0WGcwbFJKSGdXRWRxUk9kRGFrYWpmX1dNNTNEeG04MUpQblhGUk9IaEJwSU82Y01GZAFJwb1dIY2hQeUtla1E4WDFVZAUxxcWNBbzd2UQZDZD";
-  
-  //setIceBreakers(iceBreakersPayload);
+    }
+  }
 
   module.exports = router;
