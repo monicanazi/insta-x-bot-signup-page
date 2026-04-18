@@ -10,7 +10,6 @@ import loginpic from '../assets/loginpic.png';
 import { saveWithExpiry } from '../utils/storage';
 
 export default function LoginPage(): JSX.Element {
-  const apiBaseUrl = (import.meta.env.VITE_API_URL || window.location.origin || '').replace(/\/$/, '');
   const [email, setEmail] = useState<string>('');
   const [password, setPassword] = useState<string>('');
   const [error, setError] = useState<string | null>(null);
@@ -20,7 +19,7 @@ export default function LoginPage(): JSX.Element {
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
-      const response = await axios.post(`${apiBaseUrl}/api/auth/login`, {
+      const response = await axios.post('https://app.instaxbot.com/api/auth/login', {
         email,
         password,
       });
@@ -45,7 +44,7 @@ export default function LoginPage(): JSX.Element {
         saveWithExpiry('isAdmin', String(isAdmin), 30);
         saveWithExpiry('blocked', String(blocked), 30);
         saveWithExpiry('type', type, 30);
-        saveWithExpiry('commentmoderation', String(commentmoderation ?? false), 30);
+        saveWithExpiry('commentmoderation', String(commentmoderation !== false), 30);
         saveWithExpiry('phonenumber', phonenumber ?? '', 30);   // ✅ save phonenumber, fallback to empty string
         console.log('blocked:', blocked);
 

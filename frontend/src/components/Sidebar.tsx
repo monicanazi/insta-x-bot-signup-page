@@ -15,10 +15,12 @@ import {
   MessageSquareMore,
   Truck,
   Zap,
+  Lock,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import instaxbotLogo from "../assets/Instaxbot_Logo2.jpeg";
 import chatLogo from "../assets/mass.logo.png";
+import { getPlanLabel } from "@/utils/planAccess";
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 interface NavItem {
@@ -26,6 +28,7 @@ interface NavItem {
   icon: React.ComponentType<any>;
   path: string;
   children?: NavItem[];
+  locked?: boolean;
 }
 
 interface SidebarProps {
@@ -40,6 +43,7 @@ export default function Sidebar({ isOpen: isOpenProp, onToggle }: SidebarProps) 
   const [expandedMenus, setExpandedMenus] = useState<string[]>([]);
   const [hoveredSubMenu, setHoveredSubMenu] = useState<string | null>(null);
   const [hidden, setHidden]             = useState(false);
+  const [currentPlan, setCurrentPlan]   = useState<string>("Pro");
 
   const scrollRef  = useRef<HTMLDivElement>(null);
   const sidebarRef = useRef<HTMLDivElement>(null);
@@ -50,6 +54,22 @@ export default function Sidebar({ isOpen: isOpenProp, onToggle }: SidebarProps) 
 
   const isOpen = isMobile ? isOpenProp : isHovering;
   const type   = localStorage.getItem("type");
+  const tenentId = localStorage.getItem("tenentid");
+
+  const getTenantPlan = () => {
+    try {
+      const sessionPlan = localStorage.getItem("plan");
+      if (sessionPlan) return getPlanLabel(sessionPlan);
+
+      const savedPlans = localStorage.getItem("adminPlanOverrides");
+      if (!savedPlans || !tenentId) return "Pro";
+      const parsedPlans = JSON.parse(savedPlans);
+      return getPlanLabel(parsedPlans[tenentId] || "Pro");
+    } catch (error) {
+      console.error("Error reading admin plan overrides:", error);
+      return "Pro";
+    }
+  };
 
   // ── responsive detection ──────────────────────────────────────────────────
   useEffect(() => {
@@ -58,6 +78,29 @@ export default function Sidebar({ isOpen: isOpenProp, onToggle }: SidebarProps) 
     window.addEventListener("resize", check);
     return () => window.removeEventListener("resize", check);
   }, []);
+
+  useEffect(() => {
+    setCurrentPlan(getTenantPlan());
+
+    const syncPlan = (event?: Event) => {
+      if (event instanceof CustomEvent) {
+        const detail = event.detail as { tenentId?: string; plan?: string } | undefined;
+        if (detail?.tenentId && detail.tenentId === tenentId && detail.plan) {
+          setCurrentPlan(getPlanLabel(detail.plan));
+          return;
+        }
+      }
+      setCurrentPlan(getTenantPlan());
+    };
+
+    window.addEventListener("admin-plan-updated", syncPlan as EventListener);
+    window.addEventListener("storage", syncPlan);
+
+    return () => {
+      window.removeEventListener("admin-plan-updated", syncPlan as EventListener);
+      window.removeEventListener("storage", syncPlan);
+    };
+  }, [tenentId]);
 
   // ── clear hover submenu on collapse ──────────────────────────────────────
   useEffect(() => {
@@ -85,18 +128,49 @@ export default function Sidebar({ isOpen: isOpenProp, onToggle }: SidebarProps) 
 
   // ── mobile hide/show on scroll ────────────────────────────────────────────
   useEffect(() => {
-    if (!isMobile) return;
-    const onScroll = () => {
-      const currentY = window.scrollY;
-      const delta    = currentY - lastScrollY.current;
-      if (delta > 2 && currentY > 60)  setHidden(true);
-      else if (delta < -2)              setHidden(false);
-      if (currentY <= 10)               setHidden(false);
+    if (!isMobile) {
+      setHidden(false);
+      return;
+    }
+
+    const scrollElement = document.querySelector("main");
+    const scrollTarget: HTMLElement | Window = scrollElement instanceof HTMLElement ? scrollElement : window;
+    const getScrollTop = () =>
+      scrollTarget instanceof Window ? window.scrollY : scrollTarget.scrollTop;
+
+    let ticking = false;
+
+    lastScrollY.current = getScrollTop();
+    setHidden(false);
+
+    const updateVisibility = () => {
+      const currentY = getScrollTop();
+      const delta = currentY - lastScrollY.current;
+
+      if (currentY <= 12) {
+        setHidden(false);
+      } else if (delta > 8) {
+        setHidden(true);
+      } else if (delta < -8) {
+        setHidden(false);
+      }
+
       lastScrollY.current = currentY;
+      ticking = false;
     };
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, [isMobile]);
+
+    const onScroll = () => {
+      if (ticking) return;
+      ticking = true;
+      window.requestAnimationFrame(updateVisibility);
+    };
+
+    scrollTarget.addEventListener("scroll", onScroll, { passive: true });
+
+    return () => {
+      scrollTarget.removeEventListener("scroll", onScroll);
+    };
+  }, [isMobile, location.pathname]);
 
   // ── helpers ───────────────────────────────────────────────────────────────
   const handleScroll = () => {
@@ -122,18 +196,19 @@ export default function Sidebar({ isOpen: isOpenProp, onToggle }: SidebarProps) 
 
   // ── nav data ──────────────────────────────────────────────────────────────
   const getNavItems = (): NavItem[] => {
+    const isFreePlan = currentPlan === "Free";
     const items: NavItem[] = [
       { name: "Dashboard",            icon: Home,              path: "/dashboard" },
       { name: "Live Chat",            icon: MessageCircle,     path: "/live-chat" },
       { name: "Comments Chat",        icon: MessageSquareDot,  path: "/comments_chat" },
       { name: "Instagram Automation", icon: MessageSquareMore, path: "/allcomments_automation" },
-      { name: "Products",             icon: Boxes,             path: "/product-inventory" },
-      { name: "Fullfillment",         icon: Truck,             path: "/fullfillment" },
-      { name: "Setting",              icon: Settings,          path: "/setting" },
+      { name: "Products",             icon: Boxes,             path: "/product-inventory", locked: isFreePlan },
+      { name: "Fullfillment",         icon: Truck,             path: "/fullfillment", locked: isFreePlan },
+      { name: "Setting",              icon: Settings,          path: "/setting", locked: isFreePlan },
     ];
     if (type === "size-variation") {
       const idx = items.findIndex(i => i.name === "Products");
-      if (idx !== -1) items[idx] = { name: "Products", icon: Boxes, path: "/product-inventory-size" };
+      if (idx !== -1) items[idx] = { name: "Products", icon: Boxes, path: "/product-inventory-size", locked: isFreePlan };
     }
     return items;
   };
@@ -142,11 +217,12 @@ export default function Sidebar({ isOpen: isOpenProp, onToggle }: SidebarProps) 
     { name: "Home", icon: Home, path: "/dashboard" },
     { name: "Auto", icon: Zap, path: "/allcomments_automation" },
     { name: "Chat", icon: MessageCircle, path: "/live-chat" },
-    { name: "Fullfillment", icon: Truck, path: "/fullfillment" },
+    { name: "Fullfillment", icon: Truck, path: "/fullfillment", locked: currentPlan === "Free" },
     {
       name: "Store",
       icon: Boxes,
       path: type === "size-variation" ? "/product-inventory-size" : "/product-inventory",
+      locked: currentPlan === "Free",
     },
   ];
 
@@ -167,6 +243,7 @@ export default function Sidebar({ isOpen: isOpenProp, onToggle }: SidebarProps) 
       const hasChildren    = item.children && item.children.length > 0;
       const isExpanded     = expandedMenus.includes(item.name);
       const isSubmenuVisible = isExpanded || (isOpen && hoveredSubMenu === item.name);
+      const isLocked = Boolean(item.locked);
       const activeBg = "bg-gradient-to-r from-[#C90000] via-[#D74100] to-[#DF7701]";
 
       return (
@@ -180,7 +257,11 @@ export default function Sidebar({ isOpen: isOpenProp, onToggle }: SidebarProps) 
             to={item.path}
             className={`
               flex items-center rounded-xl transition-all duration-200
-              ${isParentActive ? `${activeBg} shadow-sm` : "text-gray-600 hover:bg-orange-50 hover:text-[#E86C15]"}
+              ${isLocked
+                ? "text-gray-400 bg-gray-50"
+                : isParentActive
+                  ? `${activeBg} shadow-sm`
+                  : "text-gray-600 hover:bg-orange-50 hover:text-[#E86C15]"}
               ${isOpen ? "justify-start px-3 py-2.5 mb-0.5" : "justify-center p-3 mb-0.5 mx-auto w-12 h-12"}
             `}
             onClick={() => {
@@ -189,12 +270,15 @@ export default function Sidebar({ isOpen: isOpenProp, onToggle }: SidebarProps) 
             }}
           >
             <IconComponent
-              className={`flex-shrink-0 ${isOpen ? "h-6 w-6" : "h-7 w-7"} ${isParentActive ? "text-white" : "text-current"}`}
+              className={`flex-shrink-0 ${isOpen ? "h-6 w-6" : "h-7 w-7"} ${isLocked ? "text-gray-400" : isParentActive ? "text-white" : "text-current"}`}
             />
             {isOpen && (
-              <span className={`ml-3 text-sm font-medium whitespace-nowrap truncate ${isParentActive ? "text-white" : ""}`}>
+              <span className={`ml-3 text-sm font-medium whitespace-nowrap truncate ${isLocked ? "text-gray-400" : isParentActive ? "text-white" : ""}`}>
                 {item.name}
               </span>
+            )}
+            {isOpen && isLocked && (
+              <Lock className="ml-auto h-4 w-4 text-[#fb923c]" />
             )}
           </Link>
 
@@ -320,11 +404,11 @@ export default function Sidebar({ isOpen: isOpenProp, onToggle }: SidebarProps) 
           initial="visible"
           variants={{
             visible: { y: 0, opacity: 1, scale: 1 },
-            hidden:  { y: 150, opacity: 0, scale: 0.95 },
+            hidden:  { y: 120, opacity: 0, scale: 0.98 },
           }}
           animate={hidden ? "hidden" : "visible"}
-          transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
-          className="fixed bottom-0 left-0 right-0 z-[10000] md:hidden"
+          transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+          className={`fixed bottom-0 left-0 right-0 z-[10000] md:hidden ${hidden ? "pointer-events-none" : ""}`}
           style={{ height: 88, paddingBottom: 12, paddingLeft: 12, paddingRight: 12 }}
         >
           <nav
@@ -347,6 +431,7 @@ export default function Sidebar({ isOpen: isOpenProp, onToggle }: SidebarProps) 
             {mobileNavItems.map((item, idx) => {
               const isActive = activeIndex === idx;
               const isChat   = item.name === "Chat";
+              const isLocked = Boolean(item.locked);
 
               if (isChat) {
                 return (
@@ -362,7 +447,7 @@ export default function Sidebar({ isOpen: isOpenProp, onToggle }: SidebarProps) 
                         w-[60px] h-[60px] rounded-full
                         transition-all duration-300
                         ${isActive
-                          ? "shadow-[0_0_0_4px_rgba(234,88,12,0.25),0_8px_24px_rgba(234,88,12,0.4)]"
+                          ? "shadow-[0_0_0_3px_rgba(234,88,12,0.18),0_8px_20px_rgba(234,88,12,0.18)]"
                           : "shadow-[0_4px_20px_rgba(0,0,0,0.18)]"
                         }
                       `}
@@ -375,13 +460,13 @@ export default function Sidebar({ isOpen: isOpenProp, onToggle }: SidebarProps) 
                           ${isActive ? "border-orange-500" : "border-gray-100"}
                         `}
                       >
-                        {isActive ? (
-                          <div className="flex items-center justify-center w-[50px] h-[50px] rounded-full bg-gradient-to-br from-[#C90000] via-[#D74100] to-[#DF7701]">
-                            <img src={chatLogo} alt="Chat" className="w-7 h-7 object-contain" />
-                          </div>
-                        ) : (
+                        <div
+                          className={`flex items-center justify-center w-[50px] h-[50px] rounded-full transition-all duration-300 ${
+                            isActive ? "border-2 border-orange-400 bg-white" : "bg-white"
+                          }`}
+                        >
                           <img src={chatLogo} alt="Chat" className="w-7 h-7 object-contain" />
-                        )}
+                        </div>
                       </div>
                     </div>
 
@@ -405,18 +490,21 @@ export default function Sidebar({ isOpen: isOpenProp, onToggle }: SidebarProps) 
                   className="relative z-10 flex flex-1 flex-col items-center justify-center gap-1 outline-none"
                 >
                   <motion.div
-                    animate={{ scale: isActive ? 1.15 : 1, y: isActive ? -1 : 0 }}
-                    className={isActive ? "text-white" : "text-slate-400"}
+                    animate={{ scale: isActive && !isLocked ? 1.15 : 1, y: isActive && !isLocked ? -1 : 0 }}
+                    className={isLocked ? "text-slate-300" : isActive ? "text-white" : "text-slate-400"}
                   >
                     <item.icon size={22} strokeWidth={isActive ? 2.5 : 2} />
                   </motion.div>
                   <span
                     className={`text-[10px] font-bold uppercase tracking-tight transition-colors duration-200 ${
-                      isActive ? "text-white" : "text-slate-500"
+                      isLocked ? "text-slate-300" : isActive ? "text-white" : "text-slate-500"
                     }`}
                   >
                     {item.name}
                   </span>
+                  {isLocked && (
+                    <Lock className="absolute right-3 top-2 h-3.5 w-3.5 text-[#fb923c]" />
+                  )}
                 </button>
               );
             })}
@@ -429,3 +517,4 @@ export default function Sidebar({ isOpen: isOpenProp, onToggle }: SidebarProps) 
     </>
   );
 }
+

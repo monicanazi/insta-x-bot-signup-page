@@ -21,8 +21,9 @@ export const getWithExpiry = (key: string): string | null => {
 };
 
 export const clearStorage = () => {
-  ['tenentid', 'token', 'wstoken', 'isAdmin', 'blocked', 'type'].forEach((key) => {
+  ['tenentid', 'token', 'wstoken', 'isAdmin', 'blocked', 'type', 'plan'].forEach((key) => {
     localStorage.removeItem(key);
     localStorage.removeItem(`${key}_expiry`);
   });
 };
+
