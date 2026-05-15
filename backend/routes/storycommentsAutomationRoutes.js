@@ -96,7 +96,7 @@ router.get("/rules", async (req, res) => {
   }
 
   try {
-    const rules = await StoryCommentAutomationRule.find({ tenentId });
+    const rules = await StoryCommentAutomationRule.find({ tenentId }).sort({ createdAt: -1 });
 
     if (!rules || rules.length === 0) {
       return res.status(404).json({ success: false, message: "No story automation rules found for this tenant" });

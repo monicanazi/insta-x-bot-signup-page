@@ -157,7 +157,10 @@ const cleanupOldFiles = async (tenentId, tenantDir) => {
   
       const vectors = [];
       const content = await fs.promises.readFile(filePath, 'utf8');
-      const chunks = content.split('\n\n').filter(chunk => chunk.trim());
+      const chunks = content
+         .split('\n')
+         .map(line => line.trim())
+         .filter(line => line.length > 0);
       
       for (const chunk of chunks) {
         if (chunk.trim()) {

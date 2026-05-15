@@ -1,9 +1,9 @@
 import React, { useState, useEffect, useRef, lazy, Suspense } from 'react';
 import {
   Plus, Save, Loader, Trash2, Edit, X,
-  MessageCircle, Send, Heart, Camera,
+  MessageCircle, Heart, Camera,
   ChevronLeft, ChevronRight, User, MoreHorizontal,
-  CheckCircle, MessageSquare, ShieldAlert
+  MessageSquare, ShieldAlert
 } from 'lucide-react';
 import axios from 'axios';
 import Swal from 'sweetalert2';
@@ -25,9 +25,9 @@ function InstagramStoryIcon({ size = 20, className }: { size?: number; className
     >
       <defs>
         <linearGradient id="igStoryGradient" x1="0%" y1="100%" x2="100%" y2="0%">
-          <stop offset="0%"   stopColor="#f09433" />
-          <stop offset="40%"  stopColor="#e6683c" />
-          <stop offset="70%"  stopColor="#dc2743" />
+          <stop offset="0%" stopColor="#f09433" />
+          <stop offset="40%" stopColor="#e6683c" />
+          <stop offset="70%" stopColor="#dc2743" />
           <stop offset="100%" stopColor="#bc1888" />
         </linearGradient>
       </defs>
@@ -111,6 +111,68 @@ interface StoryAutomationRule {
   enableQuickReply?: boolean;
   quickReplyLabel?: string;
 }
+
+// --- Global Alert Helper ---
+const fireNotify = (title: string, text: string, icon: 'success' | 'error' | 'info' | 'warning') => {
+  return Swal.fire({
+    title,
+    text,
+    icon,
+    buttonsStyling: false,
+    showConfirmButton: true,
+    confirmButtonText: 'OK',
+    allowOutsideClick: true,
+    allowEscapeKey: true,
+    didOpen: (popup) => {
+      // Compact mini popup
+      popup.style.padding = '16px 20px 18px';
+      popup.style.maxWidth = '280px';
+      popup.style.width = 'auto';
+      popup.style.borderRadius = '16px';
+
+      // Scale icon down using transform so internal checkmark/X/! stays intact
+      const iconEl = popup.querySelector('.swal2-icon') as HTMLElement | null;
+      if (iconEl) {
+        iconEl.style.transform = 'scale(0.62)';
+        iconEl.style.transformOrigin = 'center top';
+        iconEl.style.marginBottom = '-18px';
+        iconEl.style.marginTop = '4px';
+      }
+
+      // Compact title
+      const titleEl = popup.querySelector('.swal2-title') as HTMLElement | null;
+      if (titleEl) {
+        titleEl.style.fontSize = '15px';
+        titleEl.style.fontWeight = '700';
+        titleEl.style.margin = '4px 0 2px';
+        titleEl.style.padding = '0';
+        titleEl.style.color = '#111827';
+      }
+
+      // Compact body text
+      const textEl = popup.querySelector('.swal2-html-container') as HTMLElement | null;
+      if (textEl) {
+        textEl.style.fontSize = '12px';
+        textEl.style.margin = '2px 0 10px';
+        textEl.style.padding = '0';
+        textEl.style.color = '#6b7280';
+        textEl.style.lineHeight = '1.4';
+      }
+
+      // Compact actions
+      const actions = popup.querySelector('.swal2-actions') as HTMLElement | null;
+      if (actions) { actions.style.margin = '0'; actions.style.padding = '0'; }
+
+      // Style OK button
+      const btn = popup.querySelector('.swal2-confirm') as HTMLButtonElement | null;
+      if (btn) {
+        btn.style.cssText = 'background-color:#EA580C;color:#fff;border:none;border-radius:8px;padding:7px 28px;font-size:13px;font-weight:600;cursor:pointer;outline:none;';
+        btn.onmouseenter = () => { btn.style.backgroundColor = '#c2410c'; };
+        btn.onmouseleave = () => { btn.style.backgroundColor = '#EA580C'; };
+      }
+    },
+  });
+};
 
 interface PaginationInfo {
   currentPage: number;
@@ -353,7 +415,7 @@ const InstagramCommentAutomation: React.FC<{ onClose: () => void }> = ({ onClose
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const rule = automationRules[0];
-    if (!rule.mediaId || !rule.triggerText) return Swal.fire('Wait', 'Select a post and trigger word first', 'info');
+    if (!rule.mediaId || !rule.triggerText) return fireNotify('Wait', 'Select a post and trigger word first', 'info');
     try {
       const tenentId = localStorage.getItem('tenentid');
       const payload = { ...rule, media_id: rule.mediaId };
@@ -362,7 +424,7 @@ const InstagramCommentAutomation: React.FC<{ onClose: () => void }> = ({ onClose
       } else {
         await axios.post('/api/commentAutomationroute/comment-automation', { tenentId, automationRules: [payload] });
       }
-      Swal.fire('Saved', editingRuleId ? 'Rule updated' : 'Automation active', 'success');
+      fireNotify('Saved', editingRuleId ? 'Rule updated' : 'Automation active', 'success');
       setEditingRuleId(null);
       setAutomationRules([{
         mediaId: '', triggerText: '', replyText: '', caption: '', ruleType: 'text', commentReply: '', carouselCount: 1,
@@ -371,7 +433,7 @@ const InstagramCommentAutomation: React.FC<{ onClose: () => void }> = ({ onClose
       }]);
       fetchExistingRules();
     } catch (error) {
-      Swal.fire('Error', 'Save operation failed', 'error');
+      fireNotify('Error', 'Save operation failed', 'error');
     }
   };
 
@@ -389,13 +451,24 @@ const InstagramCommentAutomation: React.FC<{ onClose: () => void }> = ({ onClose
   };
 
   const deleteRule = async (id: string) => {
-    const res = await Swal.fire({ title: 'Delete Rule?', text: "This will remove the automation.", icon: 'warning', showCancelButton: true, confirmButtonColor: '#ef4444' });
+    const res = await Swal.fire({
+      title: 'Delete Rule?',
+      text: "This will remove the automation.",
+      icon: 'warning',
+      showCancelButton: true,
+      confirmButtonColor: '#ef4444',
+      cancelButtonColor: '#64748b',
+      confirmButtonText: 'Yes, delete',
+      cancelButtonText: 'Cancel',
+      allowOutsideClick: false,
+      allowEscapeKey: true,
+    });
     if (res.isConfirmed) {
       try {
         const tenentId = localStorage.getItem('tenentid');
         await axios.delete(`/api/commentAutomationroute/rule/${id}?tenentId=${tenentId}`);
         fetchExistingRules();
-      } catch (error) { Swal.fire('Error', 'Could not delete', 'error'); }
+      } catch (error) { fireNotify('Error', 'Could not delete', 'error'); }
     }
   };
 
@@ -499,7 +572,7 @@ const InstagramCommentAutomation: React.FC<{ onClose: () => void }> = ({ onClose
                     setAutomationRules(prevRules => {
                       const currentRule = prevRules[0];
                       const items = currentRule.carouselItems || [];
-                      if (items.length >= 10) { Swal.fire('Limit Reached', 'Maximum 10 cards allowed', 'info'); return prevRules; }
+                      if (items.length >= 10) { fireNotify('Limit Reached', 'Maximum 10 cards allowed', 'info'); return prevRules; }
                       const newItems = [...items, { image: '', title: '', subtitle: '', buttonText: '', buttonUrl: '' }];
                       setCurrentEditingItemIdx(newItems.length - 1);
                       return [{ ...currentRule, carouselItems: newItems, carouselCount: newItems.length }];
@@ -696,20 +769,31 @@ const StoryCommentAutomation: React.FC<{ onClose: () => void }> = ({ onClose }) 
   };
 
   const deleteRule = async (id: string) => {
-    const res = await Swal.fire({ title: 'Delete Rule?', text: "Remove story automation.", icon: 'warning', showCancelButton: true, confirmButtonColor: '#ef4444' });
+    const res = await Swal.fire({
+      title: 'Delete Rule?',
+      text: "Remove story automation.",
+      icon: 'warning',
+      showCancelButton: true,
+      confirmButtonColor: '#ef4444',
+      cancelButtonColor: '#64748b',
+      confirmButtonText: 'Yes, delete',
+      cancelButtonText: 'Cancel',
+      allowOutsideClick: false,
+      allowEscapeKey: true,
+    });
     if (res.isConfirmed) {
       try {
         const tenentId = localStorage.getItem('tenentid');
         await axios.delete(`/api/storycommentsAutomationroute/rule/${id}?tenentId=${tenentId}`);
         setExistingRules(prev => prev.filter(r => r.ruleId !== id));
         if (editingRuleId === id) cancelEditing();
-      } catch (e) { Swal.fire('Error', 'Operation failed.', 'error'); }
+      } catch (e) { fireNotify('Error', 'Operation failed.', 'error'); }
     }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!automationRules[0].triggerText) return Swal.fire('Wait', 'Enter a story keyword first', 'info');
+    if (!automationRules[0].triggerText) return fireNotify('Wait', 'Enter a story keyword first', 'info');
     try {
       const tenentId = localStorage.getItem('tenentid');
       if (editingRuleId) {
@@ -717,10 +801,10 @@ const StoryCommentAutomation: React.FC<{ onClose: () => void }> = ({ onClose }) 
       } else {
         await axios.post('/api/storycommentsAutomationroute/comment-automation', { tenentId, automationRules: [automationRules[0]] });
       }
-      Swal.fire('Saved', 'Story rule configuration active', 'success');
+      fireNotify('Saved', 'Story rule configuration active', 'success');
       cancelEditing();
       fetchExistingRules();
-    } catch (e) { Swal.fire('Error', 'Save failed.', 'error'); }
+    } catch (e) { fireNotify('Error', 'Save failed.', 'error'); }
   };
 
   return (
@@ -772,7 +856,7 @@ const StoryCommentAutomation: React.FC<{ onClose: () => void }> = ({ onClose }) 
                     setAutomationRules(prevRules => {
                       const currentRule = prevRules[0];
                       const items = currentRule.templateItems || [];
-                      if (items.length >= 10) { Swal.fire('Limit Reached', 'Maximum 10 cards allowed', 'info'); return prevRules; }
+                      if (items.length >= 10) { fireNotify('Limit Reached', 'Maximum 10 cards allowed', 'info'); return prevRules; }
                       const newItems = [...items, { image: '', title: '', subtitle: '', buttonText: '', buttonUrl: '' }];
                       setCurrentEditingItemIdx(newItems.length - 1);
                       return [{ ...currentRule, templateItems: newItems, templateCount: newItems.length }];
@@ -852,130 +936,216 @@ const StoryCommentAutomation: React.FC<{ onClose: () => void }> = ({ onClose }) 
 };
 
 // ── Main Hub Component ────────────────────────────────────────────
-type ActiveTab = 'comment' | 'story' | 'chat' | 'moderation' | null;
+type ActiveTab = 'comment' | 'story' | 'chat' | 'moderation';
+
+// ── Tab styles — matches Fulfillment page exactly ─────────────────
+const TAB_STYLE = `
+  /* Nav container: white, single hairline bottom border, zero shadow */
+  .ica-tab-nav {
+    background: #ffffff;
+    border-bottom: 1px solid #f0f0f0;
+    box-shadow: none;
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    width: 100%;
+  }
+  .ica-tab-nav__inner {
+    display: flex;
+    width: 100%;
+    max-width: 80rem;
+    margin: 0 auto;
+    padding: 0;
+  }
+  /* Each tab: icon stacked above label, 2px transparent bottom placeholder */
+  .ica-tab-btn {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    padding: 10px 6px 8px;
+    height: 64px;
+    border: none;
+    border-bottom: 2px solid transparent;
+    background: transparent;
+    cursor: pointer;
+    font-family: inherit;
+    color: #9ca3af;
+    white-space: nowrap;
+    transition: color 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+  }
+  /* Hover: very subtle orange tint */
+  .ica-tab-btn:hover {
+    color: #EA580C;
+    background: rgba(234,88,12,0.04);
+  }
+  /* Active: orange text + clean 2px orange bottom line */
+  .ica-tab-btn.active {
+    color: #EA580C;
+    border-bottom: 2px solid #EA580C;
+    background: rgba(234,88,12,0.04);
+  }
+  .ica-tab-btn__icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  /* Label: same weight as Fulfillment (medium, 12px) */
+  .ica-tab-btn__label {
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0;
+    line-height: 1;
+    color: inherit;
+  }
+  @media (max-width: 640px) {
+    .ica-tab-btn {
+      height: 58px;
+      gap: 3px;
+      padding: 8px 4px 6px;
+    }
+    .ica-tab-btn__label { font-size: 10px; }
+  }
+  @media (max-width: 380px) {
+    .ica-tab-btn__label { font-size: 9px; }
+  }
+
+  /* SweetAlert2 — always on top, backdrop clears after dismiss */
+  div:where(.swal2-container) {
+    z-index: 99999 !important;
+    pointer-events: auto !important;
+  }
+  div:where(.swal2-container) * {
+    pointer-events: auto !important;
+  }
+  div:where(.swal2-container).swal2-backdrop-show {
+    background: rgba(0,0,0,0.55) !important;
+  }
+  div:where(.swal2-container).swal2-backdrop-hide {
+    background: transparent !important;
+    pointer-events: none !important;
+  }
+  div:where(.swal2-container).swal2-backdrop-hide * {
+    pointer-events: none !important;
+  }
+  /* Confirm button: always clickable, never obscured */
+  .swal2-confirm {
+    position: relative !important;
+    z-index: 100001 !important;
+    pointer-events: auto !important;
+    cursor: pointer !important;
+  }
+  .swal2-popup {
+    position: relative !important;
+    z-index: 100000 !important;
+    pointer-events: auto !important;
+  }
+
+  /* SweetAlert2 — Compact mini popup */
+  div:where(.swal2-container) > .swal2-popup {
+    max-width: 280px !important;
+    width: auto !important;
+    border-radius: 16px !important;
+  }
+  /* Keep icon at natural size; JS transform handles scale-down */
+  div:where(.swal2-container) .swal2-icon {
+    width: 5em !important;
+    height: 5em !important;
+    border-width: 3px !important;
+  }
+  div:where(.swal2-container) .swal2-success-ring {
+    width: 5em !important;
+    height: 5em !important;
+  }
+  div:where(.swal2-container) .swal2-success [class^='swal2-success-line'] {
+    top: 2.375em !important;
+  }
+  div:where(.swal2-container) .swal2-success .swal2-success-line-tip {
+    width: 1.5625em !important;
+    left: 0.8125em !important;
+    top: 2.5em !important;
+  }
+  div:where(.swal2-container) .swal2-success .swal2-success-line-long {
+    width: 2.9375em !important;
+    right: 0.5em !important;
+    top: 2.1875em !important;
+  }
+  @media (max-width: 640px) {
+    div:where(.swal2-container).swal2-center > .swal2-popup {
+      max-width: 260px !important;
+      width: auto !important;
+      border-radius: 16px !important;
+    }
+  }
+`;
 
 const AllCommentsAutomation: React.FC = () => {
-  const [activeTab, setActiveTab]           = useState<ActiveTab>(null);
+  const [activeTab, setActiveTab] = useState<ActiveTab>('comment');
   const [showModeration, setShowModeration] = useState<boolean>(false);
+
+  const TABS = [
+    { id: 'comment', label: 'Comment Automation', icon: <MessageCircle size={16} /> },
+    { id: 'story', label: 'Story Automation', icon: <InstagramStoryIcon size={16} /> },
+    { id: 'chat', label: 'Comment Chat', icon: <MessageSquare size={16} /> },
+    ...(showModeration ? [{ id: 'moderation', label: 'Moderation', icon: <ShieldAlert size={16} /> }] : []),
+  ];
 
   // ── Check commentmoderation flag for this tenant ──────────────
   useEffect(() => {
-  const tenentId = localStorage.getItem('tenentid');
-  const isCommentModeration = localStorage.getItem('commentmoderation') !== 'false';
-
-  if (!tenentId) return;
-
-  console.log("Tenant ID:", tenentId);
-
-  setShowModeration(isCommentModeration);
-}, []);
+    const tenentId = localStorage.getItem('tenentid');
+    const isCommentModeration = localStorage.getItem('commentmoderation') !== 'false';
+    if (!tenentId) return;
+    console.log("Tenant ID:", tenentId);
+    setShowModeration(isCommentModeration);
+  }, []);
 
   return (
-    <div className="min-h-screen w-full overflow-x-hidden bg-[#F8F9FB] p-3 sm:p-10 pb-24 sm:pb-10 font-sans selection:bg-orange-100">
-      <div className="w-full max-w-7xl mx-auto space-y-6 sm:space-y-10">
+    <>
+      {/* Inject scoped tab styles once */}
+      <style>{TAB_STYLE}</style>
 
-        <div className="text-center space-y-2 sm:space-y-3">
-          <h1 className="text-xl sm:text-3xl font-bold text-slate-900">Instagram Automation</h1>
-          <p className="text-slate-700 max-w-md mx-auto text-xs sm:text-sm font-medium leading-relaxed">Configure response triggers for comments and story replies</p>
+      <div className="min-h-screen w-full overflow-x-hidden bg-[#F8F9FB] font-sans selection:bg-orange-100">
+
+        {/* ── Fulfillment-style Top Tab Bar ── */}
+        <div className="ica-tab-nav">
+          <div className="ica-tab-nav__inner">
+            {TABS.map((tab) => {
+              const isActive = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  onClick={() => setActiveTab(tab.id as ActiveTab)}
+                  className={`ica-tab-btn${isActive ? ' active' : ''}`}
+                  aria-selected={isActive}
+                  role="tab"
+                >
+                  <span className="ica-tab-btn__icon">
+                    {React.cloneElement(tab.icon as React.ReactElement, {
+                      color: isActive ? '#EA580C' : '#adb5bd',
+                      size: 16,
+                    })}
+                  </span>
+                  <span className="ica-tab-btn__label">{tab.label}</span>
+                </button>
+              );
+            })}
+          </div>
         </div>
 
-        {/* ── Tab Cards Grid ── */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 sm:gap-3">
+        {/* ── Page Content ── */}
+        <div className="w-full max-w-7xl mx-auto px-3 sm:px-10 py-6 pb-24 sm:pb-10">
 
-          {/* Card 1 — Comment Automation */}
-          <button
-            onClick={() => setActiveTab(activeTab === 'comment' ? null : 'comment')}
-            className={`relative p-4 rounded-2xl border-2 transition-all overflow-hidden group text-left
-              ${activeTab === 'comment' ? 'border-orange-500 bg-white shadow-xl scale-[1.02]' : 'border-transparent bg-white hover:border-orange-100 shadow-sm'}`}
-          >
-            <div className="flex items-center gap-3 relative z-10">
-              <div className={`p-2.5 rounded-xl transition-colors flex-shrink-0
-                ${activeTab === 'comment' ? 'bg-orange-600 text-white shadow-lg' : 'bg-orange-50 text-orange-500 group-hover:bg-orange-100'}`}>
-                <MessageCircle size={20} />
-              </div>
-              <div>
-                <h2 className="text-xs font-bold text-slate-900 leading-tight">Comment Automation</h2>
-                <p className="text-slate-400 text-[10px] font-medium mt-0.5">Automate post and reels comment</p>
-              </div>
-            </div>
-            {activeTab === 'comment' && <div className="absolute top-3 right-3 text-orange-600"><CheckCircle size={15} /></div>}
-          </button>
+          {activeTab === 'comment' && <InstagramCommentAutomation onClose={() => { }} />}
 
-          {/* Card 2 — Story Automation */}
-          <button
-            onClick={() => setActiveTab(activeTab === 'story' ? null : 'story')}
-            className={`relative p-4 rounded-2xl border-2 transition-all overflow-hidden group text-left
-              ${activeTab === 'story' ? 'border-orange-500 bg-white shadow-xl scale-[1.02]' : 'border-transparent bg-white hover:border-orange-100 shadow-sm'}`}
-          >
-            <div className="flex items-center gap-3 relative z-10">
-              <div className={`p-2.5 rounded-xl transition-colors flex-shrink-0
-                ${activeTab === 'story' ? 'bg-orange-600 text-white shadow-lg' : 'bg-orange-50 text-orange-500 group-hover:bg-orange-100'}`}>
-                <InstagramStoryIcon size={20} className={activeTab === 'story' ? 'text-white' : 'text-orange-500'} />
-              </div>
-              <div>
-                <h2 className="text-xs font-bold text-slate-900 leading-tight">Story Automation</h2>
-                <p className="text-slate-400 text-[10px] font-medium mt-0.5">Automate Replies from story</p>
-              </div>
-            </div>
-            {activeTab === 'story' && <div className="absolute top-3 right-3 text-orange-600"><CheckCircle size={15} /></div>}
-          </button>
-
-          {/* Card 3 — Comment Chat */}
-          <button
-            onClick={() => setActiveTab(activeTab === 'chat' ? null : 'chat')}
-            className={`relative p-4 rounded-2xl border-2 transition-all overflow-hidden group text-left
-              ${activeTab === 'chat' ? 'border-orange-500 bg-white shadow-xl scale-[1.02]' : 'border-transparent bg-white hover:border-orange-100 shadow-sm'}`}
-          >
-            <div className="flex items-center gap-3 relative z-10">
-              <div className={`p-2.5 rounded-xl transition-colors flex-shrink-0
-                ${activeTab === 'chat' ? 'bg-orange-600 text-white shadow-lg' : 'bg-orange-50 text-orange-500 group-hover:bg-orange-100'}`}>
-                <MessageSquare size={20} />
-              </div>
-              <div>
-                <h2 className="text-xs font-bold text-slate-900 leading-tight">Comment Chat</h2>
-                <p className="text-slate-400 text-[10px] font-medium mt-0.5">View Comments History</p>
-              </div>
-            </div>
-            {activeTab === 'chat' && <div className="absolute top-3 right-3 text-orange-600"><CheckCircle size={15} /></div>}
-          </button>
-
-          {/* Card 4 — Moderation (only when commentmoderation === true) */}
-          {showModeration && (
-            <button
-              onClick={() => setActiveTab(activeTab === 'moderation' ? null : 'moderation')}
-              className={`relative p-4 rounded-2xl border-2 transition-all overflow-hidden group text-left
-                ${activeTab === 'moderation' ? 'border-orange-500 bg-white shadow-xl scale-[1.02]' : 'border-transparent bg-white hover:border-orange-100 shadow-sm'}`}
-            >
-              <div className="flex items-center gap-3 relative z-10">
-                <div className={`p-2.5 rounded-xl transition-colors flex-shrink-0
-                  ${activeTab === 'moderation' ? 'bg-orange-600 text-white shadow-lg' : 'bg-orange-50 text-orange-500 group-hover:bg-orange-100'}`}>
-                  <ShieldAlert size={20} />
-                </div>
-                <div>
-                  <h2 className="text-xs font-bold text-slate-900 leading-tight">Moderation</h2>
-                  <p className="text-slate-400 text-[10px] font-medium mt-0.5">Deleted &amp; hidden comments</p>
-                </div>
-              </div>
-              {activeTab === 'moderation' && <div className="absolute top-3 right-3 text-orange-600"><CheckCircle size={15} /></div>}
-            </button>
-          )}
-
-        </div>
-
-        {/* ── Panels ── */}
-        <div className="pt-4 transition-all duration-500">
-
-          {activeTab === 'comment' && <InstagramCommentAutomation onClose={() => setActiveTab(null)} />}
-
-          {activeTab === 'story' && <StoryCommentAutomation onClose={() => setActiveTab(null)} />}
+          {activeTab === 'story' && <StoryCommentAutomation onClose={() => { }} />}
 
           {activeTab === 'chat' && (
-            <div className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden md:overflow-hidden">
+            <div className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
               <div className="px-5 py-3 border-b border-slate-100 flex justify-between items-center bg-slate-50/50">
                 <h2 className="text-sm font-bold text-slate-900">Comment Chat History</h2>
-                <button type="button" onClick={() => setActiveTab(null)} className="p-1.5 hover:bg-slate-200 rounded-md transition-colors">
-                  <X size={15} />
-                </button>
               </div>
               <Suspense fallback={
                 <div className="flex items-center justify-center py-20 gap-3 text-slate-400">
@@ -996,9 +1166,6 @@ const AllCommentsAutomation: React.FC = () => {
                   <ShieldAlert size={15} className="text-orange-500" />
                   <h2 className="text-sm font-bold text-slate-900">Moderated Comments</h2>
                 </div>
-                <button type="button" onClick={() => setActiveTab(null)} className="p-1.5 hover:bg-slate-200 rounded-md transition-colors">
-                  <X size={15} />
-                </button>
               </div>
               <div className="p-4">
                 <Moderationcommentslist />
@@ -1006,19 +1173,9 @@ const AllCommentsAutomation: React.FC = () => {
             </div>
           )}
 
-          {!activeTab && (
-            <div className="text-center py-12 sm:py-20 opacity-10 flex flex-col items-center">
-              <div className="p-8 sm:p-10 border-4 border-dashed border-slate-300 rounded-full mb-6">
-                <Send size={48} className="sm:hidden text-slate-400" />
-                <Send size={60} className="hidden sm:block text-slate-400" />
-              </div>
-              <p className="font-medium text-slate-400 text-sm">Select a tool to begin configuration</p>
-            </div>
-          )}
-
         </div>
       </div>
-    </div>
+    </>
   );
 };
 

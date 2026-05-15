@@ -1,0 +1,61 @@
+const jwt = require('jsonwebtoken');
+
+function normalizeTenantId(value) {
+  if (Array.isArray(value)) {
+    return value[0];
+  }
+  return value || null;
+}
+
+function getTenantIdFromRequest(req) {
+  return normalizeTenantId(
+    req.tenantId ||
+    req.tenentId ||
+    req.body?.tenantId ||
+    req.body?.tenentId ||
+    req.query?.tenantId ||
+    req.query?.tenentId ||
+    req.params?.tenantId ||
+    req.params?.tenentId ||
+    req.headers['x-tenant-id'] ||
+    req.headers['x-tenent-id']
+  );
+}
+
+function getTenantIdFromJwt(req) {
+  const token = req.header('Authorization')?.split(' ')[1];
+  const secret = process.env.JWT_SECRET_KEY;
+
+  if (!token || !secret) {
+    return null;
+  }
+
+  try {
+    const decoded = jwt.verify(token, secret);
+    return decoded.tenantId || decoded.tenentId || decoded.tenant_id || null;
+  } catch (error) {
+    return null;
+  }
+}
+
+function tenantContext(req, res, next) {
+  const tenantId = getTenantIdFromRequest(req) || getTenantIdFromJwt(req);
+
+  if (tenantId) {
+    req.tenantId = tenantId;
+    req.tenentId = tenantId;
+
+    if (!req.user) {
+      req.user = {};
+    }
+
+    req.user.tenantId = tenantId;
+    req.user.tenentId = tenantId;
+    req.user.tenant_id = tenantId;
+  }
+
+  next();
+}
+
+module.exports = tenantContext;
+

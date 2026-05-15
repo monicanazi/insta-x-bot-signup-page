@@ -6,7 +6,7 @@ const Newuser = require('../models/Newuser');
 router.get('/contacts', async (req, res) => {
   const { tenentId } = req.query;
   try {
-    const contacts = await Newuser.find({ tenentId });
+    const contacts = await Newuser.find({ tenentId }).sort({ createdAt: -1 });
     if (contacts) {
       res.json(contacts);
     } else {

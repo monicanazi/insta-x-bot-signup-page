@@ -643,7 +643,7 @@ const CartPageSize: React.FC = () => {
       const axiosError = err as AxiosErrorType;
 
       if (axiosError.response?.status === 400 &&
-          axiosError.response?.data?.message?.includes('stock')) {
+        axiosError.response?.data?.message?.includes('stock')) {
         toast.error(axiosError.response.data.message, { position: "top-center" });
       } else {
         toast.error('Failed to update quantity.');
@@ -797,8 +797,8 @@ const CartPageSize: React.FC = () => {
       }
 
       if (!shippingDetails.name || !shippingDetails.address || !shippingDetails.pinCode ||
-          !shippingDetails.city || !shippingDetails.state || !shippingDetails.phoneNumber ||
-          !finalShippingPartner) {
+        !shippingDetails.city || !shippingDetails.state || !shippingDetails.phoneNumber ||
+        !finalShippingPartner) {
         setError('Please fill in all required fields and select a shipping partner');
         return;
       }
@@ -868,66 +868,66 @@ const CartPageSize: React.FC = () => {
     }
 
     if (selectedMethod) {
-        if (selectedMethod.type === 'FREE_SHIPPING') {
-            const min = selectedMethod.minAmount || 0;
-            if (subtotal >= min) return 0;
-            return 0;
+      if (selectedMethod.type === 'FREE_SHIPPING') {
+        const min = selectedMethod.minAmount || 0;
+        if (subtotal >= min) return 0;
+        return 0;
+      }
+
+      if (selectedMethod.type === 'COURIER_PARTNER') {
+        const basePrice = selectedMethod.defaultPrice || 0;
+        let additionalCost = 0;
+
+        if (selectedMethod.isPanIndia) {
+          return basePrice;
         }
 
-        if (selectedMethod.type === 'COURIER_PARTNER') {
-            const basePrice = selectedMethod.defaultPrice || 0;
-            let additionalCost = 0;
+        if (selectedMethod.useRegionWeight && selectedMethod.regionWeightConfigs && shippingDetails.state) {
+          const normalizedState = normalizeStateName(shippingDetails.state);
+          const config = selectedMethod.regionWeightConfigs.find(c =>
+            c.regions && c.regions.some(r => normalizeStateName(r) === normalizedState)
+          );
 
-            if (selectedMethod.isPanIndia) {
-                return basePrice;
+          if (config) {
+            const range = config.weightRanges.find(r => cartWeight >= r.minWeight && cartWeight <= r.maxWeight);
+            if (range) {
+              additionalCost = range.price;
+            } else {
+              const sortedRanges = [...config.weightRanges].sort((a, b) => a.minWeight - b.minWeight);
+              if (cartWeight > sortedRanges[sortedRanges.length - 1].maxWeight) {
+                additionalCost = sortedRanges[sortedRanges.length - 1].price;
+              } else {
+                additionalCost = sortedRanges[0].price;
+              }
             }
-
-            if (selectedMethod.useRegionWeight && selectedMethod.regionWeightConfigs && shippingDetails.state) {
-                 const normalizedState = normalizeStateName(shippingDetails.state);
-                 const config = selectedMethod.regionWeightConfigs.find(c =>
-                    c.regions && c.regions.some(r => normalizeStateName(r) === normalizedState)
-                 );
-
-                 if (config) {
-                     const range = config.weightRanges.find(r => cartWeight >= r.minWeight && cartWeight <= r.maxWeight);
-                     if (range) {
-                         additionalCost = range.price;
-                     } else {
-                         const sortedRanges = [...config.weightRanges].sort((a, b) => a.minWeight - b.minWeight);
-                         if (cartWeight > sortedRanges[sortedRanges.length - 1].maxWeight) {
-                             additionalCost = sortedRanges[sortedRanges.length - 1].price;
-                         } else {
-                             additionalCost = sortedRanges[0].price;
-                         }
-                     }
-                     return basePrice + additionalCost;
-                 }
-            }
-
-            if (selectedMethod.useWeight && selectedMethod.ratePerKg) {
-                 const chargeableWeight = Math.max(0.5, cartWeight);
-                 additionalCost = Math.ceil(chargeableWeight * selectedMethod.ratePerKg);
-                 return basePrice + additionalCost;
-            }
-
-            if (selectedMethod.regionRates && selectedMethod.regionRates.length > 0 && shippingDetails.state) {
-                 const normalizedState = normalizeStateName(shippingDetails.state);
-                 const rate = selectedMethod.regionRates.find(r =>
-                    r.regions && r.regions.some(reg => normalizeStateName(reg) === normalizedState)
-                 );
-                 if (rate) {
-                     additionalCost = rate.price;
-                     return basePrice + additionalCost;
-                 }
-            }
-
-            if (selectedMethod.fixedRate !== undefined && selectedMethod.fixedRate !== null) {
-                additionalCost = selectedMethod.fixedRate;
-                return basePrice + additionalCost;
-            }
-
-            return basePrice;
+            return basePrice + additionalCost;
+          }
         }
+
+        if (selectedMethod.useWeight && selectedMethod.ratePerKg) {
+          const chargeableWeight = Math.max(0.5, cartWeight);
+          additionalCost = Math.ceil(chargeableWeight * selectedMethod.ratePerKg);
+          return basePrice + additionalCost;
+        }
+
+        if (selectedMethod.regionRates && selectedMethod.regionRates.length > 0 && shippingDetails.state) {
+          const normalizedState = normalizeStateName(shippingDetails.state);
+          const rate = selectedMethod.regionRates.find(r =>
+            r.regions && r.regions.some(reg => normalizeStateName(reg) === normalizedState)
+          );
+          if (rate) {
+            additionalCost = rate.price;
+            return basePrice + additionalCost;
+          }
+        }
+
+        if (selectedMethod.fixedRate !== undefined && selectedMethod.fixedRate !== null) {
+          additionalCost = selectedMethod.fixedRate;
+          return basePrice + additionalCost;
+        }
+
+        return basePrice;
+      }
     }
 
     const currentPartner = selectedShippingPartner || shippingDetails.shippingPartner;
@@ -969,7 +969,7 @@ const CartPageSize: React.FC = () => {
       }
 
       let finalShippingPartner = selectedShippingPartner;
-      
+
       if (tenentId === TENANT_ID_ST_COURIER && !finalShippingPartner && shippingMethods.length > 0) {
         const freeShippingMethod = shippingMethods.find(method => method.type === 'FREE_SHIPPING');
         if (freeShippingMethod) {
@@ -1282,7 +1282,7 @@ const CartPageSize: React.FC = () => {
                   <span>Shipping</span>
                   <span>Calculated at checkout</span>
                 </div>
-                 {freeShippingThreshold && (() => {
+                {freeShippingThreshold && (() => {
                   const currentState = shippingDetails.state;
                   let stateRule = null;
                   if (currentState && freeShippingThreshold.stateThresholds?.length > 0) {
@@ -1414,7 +1414,7 @@ const CartPageSize: React.FC = () => {
             </div>
 
             <div className="w-full h-2 bg-gray-100 mb-6">
-              <div className="w-1/3 h-full bg-pink-500"></div>
+              <div className="w-1/3 h-full bg-orange-500"></div>
             </div>
 
             {error && (
@@ -1431,9 +1431,8 @@ const CartPageSize: React.FC = () => {
                   name="name"
                   value={shippingDetails.name}
                   onChange={handleInputChange}
-                  className={`w-full p-3 border rounded-md focus:outline-none focus:ring-2 focus:ring-pink-500 focus:border-pink-500 ${
-                    error && !shippingDetails.name ? 'border-red-500' : ''
-                  }`}
+                  className={`w-full p-3 border rounded-md focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-orange-500 ${error && !shippingDetails.name ? 'border-red-500' : ''
+                    }`}
                   required
                 />
               </div>
@@ -1445,9 +1444,8 @@ const CartPageSize: React.FC = () => {
                   name="address"
                   value={shippingDetails.address}
                   onChange={handleInputChange}
-                  className={`w-full p-3 border rounded-md focus:outline-none focus:ring-2 focus:ring-pink-500 focus:border-pink-500 ${
-                    error && !shippingDetails.address ? 'border-red-500' : ''
-                  }`}
+                  className={`w-full p-3 border rounded-md focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-orange-500 ${error && !shippingDetails.address ? 'border-red-500' : ''
+                    }`}
                   required
                 />
               </div>
@@ -1459,9 +1457,8 @@ const CartPageSize: React.FC = () => {
                   name="pinCode"
                   value={shippingDetails.pinCode}
                   onChange={handleInputChange}
-                  className={`w-full p-3 border rounded-md focus:outline-none focus:ring-2 focus:ring-pink-500 focus:border-pink-500 ${
-                    error && !shippingDetails.pinCode ? 'border-red-500' : ''
-                  }`}
+                  className={`w-full p-3 border rounded-md focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-orange-500 ${error && !shippingDetails.pinCode ? 'border-red-500' : ''
+                    }`}
                   required
                   maxLength={6}
                   pattern="[0-9]{6}"
@@ -1475,9 +1472,8 @@ const CartPageSize: React.FC = () => {
                   name="city"
                   value={shippingDetails.city}
                   onChange={handleInputChange}
-                  className={`w-full p-3 border rounded-md focus:outline-none focus:ring-2 focus:ring-pink-500 focus:border-pink-500 ${
-                    error && !shippingDetails.city ? 'border-red-500' : ''
-                  }`}
+                  className={`w-full p-3 border rounded-md focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-orange-500 ${error && !shippingDetails.city ? 'border-red-500' : ''
+                    }`}
                   required
                 />
               </div>
@@ -1489,9 +1485,8 @@ const CartPageSize: React.FC = () => {
                   name="state"
                   value={shippingDetails.state}
                   onChange={handleInputChange}
-                  className={`w-full p-3 border rounded-md focus:outline-none focus:ring-2 focus:ring-pink-500 focus:border-pink-500 ${
-                    error && !shippingDetails.state ? 'border-red-500' : ''
-                  }`}
+                  className={`w-full p-3 border rounded-md focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-orange-500 ${error && !shippingDetails.state ? 'border-red-500' : ''
+                    }`}
                   required
                 />
               </div>
@@ -1503,7 +1498,7 @@ const CartPageSize: React.FC = () => {
                   name="country"
                   value="India"
                   readOnly
-                  className="w-full p-3 border rounded-md focus:outline-none focus:ring-2 focus:ring-pink-500 focus:border-pink-500"
+                  className="w-full p-3 border rounded-md focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-orange-500"
                 />
               </div>
 
@@ -1514,9 +1509,8 @@ const CartPageSize: React.FC = () => {
                   name="phoneNumber"
                   value={shippingDetails.phoneNumber}
                   onChange={handleInputChange}
-                  className={`w-full p-3 border rounded-md focus:outline-none focus:ring-2 focus:ring-pink-500 focus:border-pink-500 ${
-                    error && !shippingDetails.phoneNumber ? 'border-red-500' : ''
-                  }`}
+                  className={`w-full p-3 border rounded-md focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-orange-500 ${error && !shippingDetails.phoneNumber ? 'border-red-500' : ''
+                    }`}
                   required
                 />
               </div>
@@ -1524,7 +1518,7 @@ const CartPageSize: React.FC = () => {
               <div className="mt-6 mb-4 bg-white rounded-lg shadow-sm border border-gray-200 p-6">
                 <div className="mb-6">
                   <h4 className="text-sm font-normal text-gray-800 mb-1 flex items-center">
-                    <svg className="w-3.5 h-3.5 mr-1 text-pink-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <svg className="w-3.5 h-3.5 mr-1 text-orange-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
                     </svg>
                     Shipping Partner
@@ -1550,7 +1544,7 @@ const CartPageSize: React.FC = () => {
                       </div>
                     </div>
                   </div>
-                  ) : (
+                ) : (
                   <>
                     <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
                       <p className="text-xs text-gray-500 italic bg-gray-50 px-2 py-0.5 rounded-full">
@@ -1577,7 +1571,7 @@ const CartPageSize: React.FC = () => {
                     <div className="relative">
                       <select
                         className="w-full p-2.5 bg-white border-2 border-gray-200 rounded-lg shadow-sm
-                                  focus:outline-none focus:ring-2 focus:ring-pink-500 focus:border-pink-500
+                                  focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-orange-500
                                   text-sm font-normal text-gray-700 cursor-pointer
                                   hover:border-gray-300 transition-all duration-200
                                   appearance-none bg-no-repeat bg-right pr-12"
@@ -1637,7 +1631,7 @@ const CartPageSize: React.FC = () => {
 
               <button
                 type="submit"
-                className="w-full bg-pink-500 hover:bg-pink-600 text-white py-3 rounded-md text-lg mt-4 transition-colors"
+                className="w-full bg-orange-500 hover:bg-orange-600 text-white py-3 rounded-md text-lg mt-4 transition-colors"
               >
                 Continue
               </button>
@@ -1648,7 +1642,7 @@ const CartPageSize: React.FC = () => {
         {checkoutStep === 'terms' && (
           <div>
             <div className="w-12 h-1.5 bg-gray-300 rounded-full mx-auto mb-6" />
-            
+
             <div className="flex items-center mb-4">
               <button
                 onClick={() => setCheckoutStep('shipping')}
@@ -1664,7 +1658,7 @@ const CartPageSize: React.FC = () => {
             </div>
 
             <div className="w-full h-2 bg-gray-100 mb-6">
-              <div className="w-2/3 h-full bg-pink-500"></div>
+              <div className="w-2/3 h-full bg-orange-500"></div>
             </div>
 
             <div className="mb-8">
@@ -1676,7 +1670,7 @@ const CartPageSize: React.FC = () => {
 
             <button
               onClick={() => setCheckoutStep('payment')}
-              className="w-full bg-pink-500 hover:bg-pink-600 text-white py-3 rounded-md text-lg transition-colors mb-4"
+              className="w-full bg-orange-500 hover:bg-orange-600 text-white py-3 rounded-md text-lg transition-colors mb-4"
             >
               Accept and Submit
             </button>
@@ -1684,7 +1678,7 @@ const CartPageSize: React.FC = () => {
             <div className="flex items-center justify-center mt-6 text-sm text-gray-600">
               <p className="flex items-center">
                 <span>Managed by {tenentId ? "Your Shop" : "Shop"}. </span>
-                <a href="#" className="text-pink-500 ml-1">Learn more</a>
+                <a href="#" className="text-orange-500 ml-1">Learn more</a>
               </p>
             </div>
           </div>
@@ -1693,7 +1687,7 @@ const CartPageSize: React.FC = () => {
         {checkoutStep === 'payment' && (
           <div>
             <div className="w-12 h-1.5 bg-gray-300 rounded-full mx-auto mb-6" />
-            
+
             <div className="flex items-center mb-4">
               <button
                 onClick={() => setCheckoutStep('terms')}
@@ -1709,7 +1703,7 @@ const CartPageSize: React.FC = () => {
             </div>
 
             <div className="w-full h-2 bg-gray-100 mb-6">
-              <div className="w-full h-full bg-pink-500"></div>
+              <div className="w-full h-full bg-orange-500"></div>
             </div>
 
             {stockValidationInProgress && (
@@ -1878,7 +1872,7 @@ const CartPageSize: React.FC = () => {
                   </div>
                 ) : null;
               })()}
-              <div className="flex justify-between font-bold text-lg mt-2 text-pink-600">
+              <div className="flex justify-between font-bold text-lg mt-2 text-orange-600">
                 <span>Total</span>
                 <span>₹{calculateTotal().toFixed(2)}</span>
               </div>
@@ -1938,11 +1932,10 @@ const CartPageSize: React.FC = () => {
                 <button
                   onClick={initiateRazorpayPayment}
                   disabled={stockValidationInProgress}
-                  className={`w-full ${
-                    stockValidationInProgress
+                  className={`w-full ${stockValidationInProgress
                       ? 'bg-gray-400 cursor-not-allowed'
-                      : 'bg-pink-600 hover:bg-pink-700'
-                  } text-white py-3 rounded-md text-lg transition-colors`}
+                      : 'bg-orange-600 hover:bg-orange-700'
+                    } text-white py-3 rounded-md text-lg transition-colors`}
                 >
                   {stockValidationInProgress ? (
                     <span className="flex items-center justify-center">
@@ -1963,4 +1956,5 @@ const CartPageSize: React.FC = () => {
 };
 
 export default CartPageSize;
+
 

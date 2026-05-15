@@ -110,7 +110,7 @@ router.get('/message-templates/:tenentId', async (req, res) => {
       return res.status(400).json({ success: false, message: 'Tenant ID is required' });
     }
     
-    const templates = await TemplateMessage.find({ tenentId });
+    const templates = await TemplateMessage.find({ tenentId }).sort({ createdAt: -1 });
     
     res.status(200).json({
       success: true,

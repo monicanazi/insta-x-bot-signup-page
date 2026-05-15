@@ -113,7 +113,8 @@ router.get("/triggered-rules", async (req, res) => {
       }
     });
 
-    const triggeredRules = Array.from(triggeredRulesMap.values());
+    const triggeredRules = Array.from(triggeredRulesMap.values())
+      .sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
     return res.status(200).json({ success: true, data: triggeredRules, count: triggeredRules.length });
 
   } catch (error) {
@@ -217,7 +218,14 @@ router.get("/comments-by-media", async (req, res) => {
 
     const commentsByMedia = await Comment.aggregate([
       { $match: { tenentId } },
-      { $group: { _id: "$mediaId", count: { $sum: 1 } } },
+      { 
+        $group: { 
+          _id: "$mediaId", 
+          count: { $sum: 1 },
+          latestCommentAt: { $max: "$createdAt" } 
+        } 
+      },
+      { $sort: { latestCommentAt: -1 } },
       { $skip: skip },
       { $limit: limit }
     ]);

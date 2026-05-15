@@ -1,3 +1,4 @@
+
 require("dotenv").config();
 
 // Keep all your existing model imports
@@ -1925,11 +1926,13 @@ async function processUserMessage({webhookEvent, tenentId, userAccessToken, send
                 return;
               }
             } else {
-              return "No store credentials found for this account.";
+              const ragResponse = await getGptResponse(messageText, tenentId, senderID);
+                    return ragResponse;
             }
           } catch (error) {
             console.error("Error retrieving or processing store credentials:", error);
-            return "We encountered an error while processing your request. Please try again later.";
+            const ragResponse = await getGptResponse(messageText, tenentId, senderID);
+                   return ragResponse;
           }}
         }
 

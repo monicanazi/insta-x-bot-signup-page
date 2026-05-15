@@ -1,4 +1,6 @@
-require("dotenv").config({ path: "./.env" });
+require("dotenv").config();
+const mongoose = require('mongoose');
+mongoose.plugin(require('./utils/multiTenantPlugin'));
 const connectDB = require('./config/dbcon');
 const routes =require('./routes/routes.js');
 const WebSocket = require('ws');
@@ -10,7 +12,6 @@ console.log("CLIENT_ID from .env:", process.env.CLIENT_ID);
 console.log(process.env.PAGE_ACCESS_TOKEN);
 const axios = require('axios');
 
-const mongoose = require('mongoose');
 const Userinfo = require('./models/Userinfo');
 const Tokeninfo = require('./models/Tokeninfo');
 const User = require('./models/User');
@@ -34,27 +35,7 @@ let lastProcessedTime = 0;
 const fs = require('fs');
 global.tenantVectorDBs = {};
 const OpenAI = require('openai');
-const allowedOriginPatterns = [
-  /^http:\/\/localhost(?::\d+)?$/,
-  /^http:\/\/127\.0\.0\.1(?::\d+)?$/,
-  /^https:\/\/[a-z0-9-]+\.ngrok-free\.dev$/,
-  /^https:\/\/[a-z0-9-]+\.ngrok-free\.app$/,
-  /^https:\/\/app\.instaxbot\.com$/,
-];
-
-const corsOptions = {
-  origin(origin, callback) {
-    if (!origin) {
-      return callback(null, true);
-    }
-
-    const isAllowed = allowedOriginPatterns.some((pattern) => pattern.test(origin));
-    return callback(null, isAllowed);
-  },
-  credentials: true,
-  methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization', 'ngrok-skip-browser-warning'],
-};
+const allowedOrigins = ['http://localhost:5173'];
 
 const session = require('express-session');
 // Load your API key from an environment variable or secret management service
@@ -87,8 +68,10 @@ var express = require("express"),
   app.use(express.json());
   app.use(bodyParser.json()); // Add this line to parse JSON data
   app.use(bodyParser.urlencoded({ extended: true }));
-  app.use(cors(corsOptions));
-  app.options('*', cors(corsOptions));
+  app.use(cors({
+    origin: 'https://app.instaxbot.com', // Replace with your client URL
+     credentials: true,
+}));
 
 app.disable('x-powered-by');
 app.use((req, res, next) => {

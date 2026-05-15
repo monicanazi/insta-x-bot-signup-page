@@ -185,8 +185,15 @@ class EcommerceCredentialsService {
       const credentials = await this.model.findOne({ tenentId: tenentId });
       console.log("credentials for **",credentials);
       if (!credentials) {
-        throw new Error('No credentials found for this tenant');
-      }
+  console.log("⚠️ No credentials found for tenant:", tenentId);
+
+                 return {
+                 tenentId,
+                 websites: [],
+                createdAt: null,
+                updatedAt: null
+            };
+         }
       
       // Use the method to get decrypted websites
       return {

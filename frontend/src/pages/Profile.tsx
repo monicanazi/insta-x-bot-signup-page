@@ -351,6 +351,7 @@ export default function Profile() {
     }
     return (
       <div className="space-y-6">
+        {/* Avatar row */}
         <div className="flex flex-row items-center space-x-4 sm:space-x-6">
           <Avatar className="h-16 w-16 sm:h-24 sm:w-24 ring-4 ring-orange-100 shrink-0">
             <AvatarFallback className="bg-gradient-to-br from-[#e52d27] to-[#ef8e38] text-white text-xl">
@@ -358,6 +359,7 @@ export default function Profile() {
             </AvatarFallback>
           </Avatar>
 
+          {/* User info — takes remaining space */}
           <div className="space-y-2 sm:space-y-3 flex-1 min-w-0">
             {isEditing ? (
               <div className="space-y-3">
@@ -451,6 +453,7 @@ export default function Profile() {
           Back
         </button>
 
+        {/* Profile Settings header — LogOut button REMOVED from here */}
         <motion.header
           variants={slideIn}
           className="flex justify-between items-center bg-white rounded-[24px] shadow-[0_8px_30px_rgb(0,0,0,0.06)] p-4 sm:p-6 border border-gray-50 gap-4"
@@ -465,26 +468,25 @@ export default function Profile() {
               Profile Settings
             </h1>
           </div>
-          <div className="flex items-center shrink-0">
-            <Button
-              variant="ghost"
-              size="sm"
-              className="text-[#e52d27] hover:text-[#e52d27] hover:bg-orange-50 px-2 sm:px-4"
-              onClick={handleLogout}
-            >
-              <LogOut className="sm:mr-2 h-4 w-4 shrink-0" />
-              <span className="hidden sm:inline">Log Out</span>
-            </Button>
-          </div>
         </motion.header>
 
         <motion.div
           variants={slideIn}
           className="bg-white rounded-[24px] shadow-[0_8px_30px_rgb(0,0,0,0.06)] p-4 sm:p-8 border border-gray-50"
         >
-          <h2 className="text-lg sm:text-xl font-semibold text-[#1a1a1a] mb-6 border-b pb-2 border-gray-100">
-            Instagram Profile
-          </h2>
+          <div className="flex justify-between items-center mb-6 border-b pb-2 border-gray-100">
+            <h2 className="text-lg sm:text-xl font-semibold text-[#1a1a1a]">
+              Instagram Profile
+            </h2>
+            {/* Logout icon — top-right of Instagram Profile card */}
+            <button
+              onClick={handleLogout}
+              title="Log Out"
+              className="flex items-center justify-center h-8 w-8 sm:h-10 sm:w-10 rounded-lg text-[#e52d27] hover:bg-red-50 border border-orange-200 transition-all duration-200 shrink-0"
+            >
+              <LogOut className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+            </button>
+          </div>
           {renderInstaContent()}
         </motion.div>
 
@@ -496,6 +498,7 @@ export default function Profile() {
             <h2 className="text-lg sm:text-xl font-semibold text-[#1a1a1a]">
               Account Details
             </h2>
+            {/* Edit button only */}
             {!isEditing && !accountLoading && accountData && (
               <Button
                 variant="outline"
