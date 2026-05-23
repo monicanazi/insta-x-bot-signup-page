@@ -8,6 +8,7 @@ import chatbotLogo from '../assets/chatbotlogo.png';
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import EmojiPicker, { EmojiClickData, Theme } from 'emoji-picker-react';
+import { useNavigate } from 'react-router-dom';
 
 // ----------------- CONFIG -----------------
 const API_BASE_URL_CHATBOT = "https://app.instaxbot.com/api/dashboardroute/chatbot";
@@ -339,7 +340,16 @@ function Chatbot() {
 
 // =================== MAIN DASHBOARD ===================
 export default function Dashboard() {
+  const navigate = useNavigate();
   const [tenentId] = useState<string | null>(() => localStorage.getItem('tenentid'));
+
+  useEffect(() => {
+    const isEmbedded = localStorage.getItem('is_embedded') === 'true' || localStorage.getItem('isEmbed') === 'true';
+    if (isEmbedded) {
+      navigate('/live-chat', { replace: true });
+    }
+  }, [navigate]);
+
   const [timeframe, setTimeframe] = useState<'today' | 'last7days' | 'last30days'>('today');
   const [statsLoading, setStatsLoading] = useState(true);
   const [instagramData, setInstagramData] = useState<InstagramDataState>({ profile: null, loading: true, error: null });
@@ -801,4 +811,5 @@ export default function Dashboard() {
     </div>
   );
 }
+
 

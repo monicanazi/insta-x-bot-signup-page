@@ -82,6 +82,8 @@ interface PaginationInfo {
 type ActiveView = 'comments' | 'stories';
 
 export default function MediaConversations() {
+  const isEmbedded = localStorage.getItem('is_embedded') === 'true' || localStorage.getItem('isEmbed') === 'true' || new URLSearchParams(window.location.search).get('embed') === 'true';
+
   // --- STATE MANAGEMENT ---
   const [activeView, setActiveView] = useState<ActiveView>('comments');
 
@@ -405,8 +407,8 @@ export default function MediaConversations() {
     const pageNumbers = getPageNumbers();
 
     return (
-      // MOBILE FIX: added mb-20 on mobile so pagination isn't hidden behind bottom nav bar
-      <div className="flex-shrink-0 p-4 border-t bg-white md:mb-0 mb-20">
+      // MOBILE FIX: added mb-20 on mobile so pagination isn't hidden behind bottom nav bar unless embedded
+      <div className={`flex-shrink-0 p-4 border-t bg-white ${isEmbedded ? 'mb-0' : 'md:mb-0 mb-20'}`}>
         <div className="flex items-center justify-between text-sm">
           <div className="text-gray-500">
             Showing {((pagination.currentPage - 1) * pagination.itemsPerPage) + 1} to{' '}
@@ -470,9 +472,9 @@ export default function MediaConversations() {
   const showDetailsView = (isMobileView && !showList) || !isMobileView;
 
   return (
-    // MOBILE FIX: on mobile use h-[calc(100dvh-80px)] to account for bottom nav bar (80px)
+    // MOBILE FIX: on mobile use h-[calc(100dvh-80px)] to account for bottom nav bar (80px) unless embedded
     // Desktop keeps h-full unchanged
-    <div className="flex md:h-full h-[calc(100dvh-80px)] overflow-hidden bg-gray-50">
+    <div className={`flex md:h-full ${isEmbedded ? 'h-full' : 'h-[calc(100dvh-80px)]'} overflow-hidden bg-gray-50`}>
       {(!isMobileView || showList) && (
         <div className={`${isMobileView ? 'w-full' : 'w-1/3'} border-r bg-white flex flex-col overflow-hidden`}>
           <div className="flex-shrink-0 p-4 pb-0">
@@ -567,6 +569,7 @@ export default function MediaConversations() {
               onBack={handleBackToList}
               isMobile={isMobileView}
               formatDate={formatDate}
+              isEmbedded={isEmbedded}
             />
           )}
           {selectedRule && activeView === 'stories' && (
@@ -577,6 +580,7 @@ export default function MediaConversations() {
               onBack={handleBackToList}
               isMobile={isMobileView}
               formatDate={formatDate}
+              isEmbedded={isEmbedded}
             />
           )}
           {!selectedMedia && !selectedRule && (
@@ -613,14 +617,16 @@ const CommentsView = ({
   loading,
   onBack,
   isMobile,
-  formatDate
+  formatDate,
+  isEmbedded
 }: {
   media: MediaItem,
   comments: Comment[],
   loading: boolean,
   onBack: () => void,
   isMobile: boolean,
-  formatDate: (date: string) => string
+  formatDate: (date: string) => string,
+  isEmbedded: boolean
 }) => (
   <>
     <div className="flex-shrink-0 p-4 border-b bg-white flex items-center gap-3">
@@ -656,8 +662,8 @@ const CommentsView = ({
         </p>
       </div>
     </div>
-    {/* MOBILE FIX: added pb-20 on mobile so last comment isn't hidden behind bottom nav bar */}
-    <div className="flex-1 bg-gray-50 overflow-y-auto p-3 md:pb-3 pb-24">
+    {/* MOBILE FIX: added pb-20 on mobile so last comment isn't hidden behind bottom nav bar unless embedded */}
+    <div className={`flex-1 bg-gray-50 overflow-y-auto p-3 md:pb-3 ${isEmbedded ? 'pb-3' : 'pb-24'}`}>
       {loading ? (
         <div className="text-center p-4">
           <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-gray-900 mx-auto"></div>
@@ -753,14 +759,16 @@ const StoryRepliesView = ({
   loading,
   onBack,
   isMobile,
-  formatDate
+  formatDate,
+  isEmbedded
 }: {
   rule: TriggeredRule,
   replies: StoryReply[],
   loading: boolean,
   onBack: () => void,
   isMobile: boolean,
-  formatDate: (date: string) => string
+  formatDate: (date: string) => string,
+  isEmbedded: boolean
 }) => (
   <>
     <div className="flex-shrink-0 p-4 border-b bg-white flex items-center gap-3">
@@ -779,8 +787,8 @@ const StoryRepliesView = ({
         </p>
       </div>
     </div>
-    {/* MOBILE FIX: added pb-24 on mobile so last reply isn't hidden behind bottom nav bar */}
-    <div className="flex-1 bg-gray-50 overflow-y-auto p-3 md:pb-3 pb-24">
+    {/* MOBILE FIX: added pb-24 on mobile so last reply isn't hidden behind bottom nav bar unless embedded */}
+    <div className={`flex-1 bg-gray-50 overflow-y-auto p-3 md:pb-3 ${isEmbedded ? 'pb-3' : 'pb-24'}`}>
       {loading ? (
         <div className="text-center p-4">
           <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-gray-900 mx-auto"></div>
@@ -827,3 +835,4 @@ const StoryRepliesView = ({
     </div>
   </>
 );
+

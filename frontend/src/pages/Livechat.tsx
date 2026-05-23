@@ -235,6 +235,7 @@ const msgTextStyle: React.CSSProperties = {
 };
 
 export default function LiveChat() {
+  const isEmbedded = localStorage.getItem('is_embedded') === 'true' || localStorage.getItem('isEmbed') === 'true' || new URLSearchParams(window.location.search).get('embed') === 'true';
   const [contacts, setContacts] = useState<Contact[]>([]);
   const [selectedContact, setSelectedContact] = useState<Contact | null>(null);
   const [loading, setLoading] = useState(true);
@@ -930,9 +931,9 @@ export default function LiveChat() {
   };
 
   return (
-    <div className="flex overflow-hidden bg-white md:h-[91vh]" style={{ height: 'calc(100dvh - 80px)' }}>
-
-      {/* Left Sidebar - Contact List */}
+     <div className="flex overflow-hidden bg-white md:h-[91vh]" style={{ height: isEmbedded ? '100dvh' : 'calc(100dvh - 80px)' }}>
+       
+     {/* Left Sidebar - Contact List */}
       <div className={`
         ${selectedContact ? 'hidden' : 'flex'}
         lg:flex lg:w-1/4 w-full border-r border-gray-100 bg-white p-4 overflow-hidden flex-col
@@ -1013,7 +1014,7 @@ export default function LiveChat() {
           </button>
         </div>
 
-        <div className="overflow-y-auto flex-1 pr-1 pb-20 md:pb-0">
+         <div className={`overflow-y-auto flex-1 pr-1 ${isEmbedded ? 'pb-0' : 'pb-20 md:pb-0'}`}>
           {loading ? (
             <div className="flex justify-center items-center py-4">
               <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-orange-500" />

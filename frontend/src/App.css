@@ -32,3 +32,22 @@
         border-radius: 10px;
     }
 }
+/* When embedded, expand the active view to fill the screen */
+.embedded-mode {
+  padding: 0 !important;
+  margin: 0 !important;
+  height: 100vh !important;
+  width: 100vw !important;
+  overflow: hidden !important;
+}
+
+/* Override any mobile bottom padding when in embedded mode */
+@media (max-width: 768px) {
+  body:has(.embedded-mode) #root,
+  body:has(.embedded-mode) .min-h-screen,
+  body:has(.embedded-mode) .flex.h-screen {
+    padding: 0 !important;
+    padding-bottom: 0 !important;
+    margin: 0 !important;
+  }
+}

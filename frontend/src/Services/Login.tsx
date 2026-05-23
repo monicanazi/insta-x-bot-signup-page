@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -7,7 +7,7 @@ import axios from 'axios';
 import { useNavigate, Link } from 'react-router-dom';
 import InstaxbotLogo from '../assets/Instaxbot_Logo2.jpeg';
 import loginpic from '../assets/loginpic.png';
-import { saveWithExpiry } from '../utils/storage';
+import { saveWithExpiry, clearStorage } from '../utils/storage';
 
 export default function LoginPage(): JSX.Element {
   const [email, setEmail] = useState<string>('');
@@ -16,24 +16,103 @@ export default function LoginPage(): JSX.Element {
   const [showPassword, setShowPassword] = useState<boolean>(false);
   const navigate = useNavigate();
 
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const sso_username = params.get('sso_username');
+    const sso_key = params.get('sso_key');
+    const embed = params.get('embed');
+    const redirectTarget = params.get('redirect');
+
+    if (sso_username && sso_key) {
+      clearStorage(); // Purges stale sessions instantly to prevent routing guard loops
+      const doSsoLogin = async () => {
+        try {
+          const response = await axios.post('https://app.instaxbot.com/api/auth/sso-login', {
+            username: sso_username,
+            key: sso_key,
+          }, {
+            headers: {
+              'Content-Type': 'application/json',
+              'ngrok-skip-browser-warning': 'true',
+            }
+          });
+
+          if (response.status === 200) {
+            const {
+              tenentId,
+              token,
+              wstoken,
+              isAdmin,
+              blocked,
+              type,
+              commentmoderation,
+              phonenumber,
+            } = response.data;
+
+            console.log('Logged in successfully via SSO. Tenant ID:', tenentId);
+
+            saveWithExpiry('tenentid', tenentId, 30);
+            saveWithExpiry('token', token, 30);
+            saveWithExpiry('wstoken', wstoken, 30);
+            saveWithExpiry('isAdmin', String(isAdmin), 30);
+            saveWithExpiry('blocked', String(blocked), 30);
+            saveWithExpiry('type', type, 30);
+            saveWithExpiry('commentmoderation', String(commentmoderation !== false), 30);
+            saveWithExpiry('phonenumber', phonenumber ?? '', 30);
+            saveWithExpiry('subscriptionPlan', response.data.subscriptionPlan || 'free', 30);
+            saveWithExpiry('subscriptionStatus', response.data.subscriptionStatus || 'active', 30);
+
+            if (embed === 'true') {
+              localStorage.setItem('is_embedded', 'true');
+              localStorage.setItem('isEmbed', 'true');
+            } else {
+              localStorage.removeItem('is_embedded');
+              localStorage.removeItem('isEmbed');
+            }
+
+            // Redirect the user directly to the Chat Module or Comments Chat page based on the redirect target
+            if (redirectTarget === 'comments') {
+              navigate('/comments_chat');
+            } else {
+              navigate('/live-chat');
+            }
+          }
+        } catch (err) {
+          if (axios.isAxiosError(err)) {
+            console.error('SSO Login Error:', {
+              message: err.message,
+              status: err.response?.status,
+              responseData: err.response?.data,
+            });
+            setError(err.response?.data?.error || 'SSO authentication failed');
+          } else {
+            console.error('Unexpected error during SSO login:', err);
+            setError('An unexpected error occurred during SSO login');
+          }
+        }
+      };
+      doSsoLogin();
+    }
+  }, [navigate]);
+
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
-      const response = await axios.post('https://app.instaxbot.com/api/auth/login', {
+      const response = await axios.post('/api/auth/login', {
         email,
         password,
       });
 
       if (response.status === 200) {
-        const { 
-          tenentId, 
-          token, 
-          wstoken, 
-          isAdmin, 
-          blocked, 
-          type, 
+        const {
+          tenentId,
+          token,
+          wstoken,
+          isAdmin,
+          blocked,
+          type,
           commentmoderation,
-          phonenumber        // ✅ destructure phonenumber
+          phonenumber,
         } = response.data;
 
         console.log('Logged in successfully. Tenant ID:', tenentId, token);
@@ -45,16 +124,50 @@ export default function LoginPage(): JSX.Element {
         saveWithExpiry('blocked', String(blocked), 30);
         saveWithExpiry('type', type, 30);
         saveWithExpiry('commentmoderation', String(commentmoderation !== false), 30);
-        saveWithExpiry('phonenumber', phonenumber ?? '', 30);   // ✅ save phonenumber, fallback to empty string
+        saveWithExpiry('phonenumber', phonenumber ?? '', 30);
+        saveWithExpiry('subscriptionPlan', response.data.subscriptionPlan || 'free', 30);
+        saveWithExpiry('subscriptionStatus', response.data.subscriptionStatus || 'active', 30);
         console.log('blocked:', blocked);
 
+        const params = new URLSearchParams(window.location.search);
+        const embed = params.get('embed');
+        const redirectTarget = params.get('redirect');
+
+        if (embed === 'true') {
+          localStorage.setItem('is_embedded', 'true');
+          localStorage.setItem('isEmbed', 'true');
+        } else {
+          localStorage.removeItem('is_embedded');
+          localStorage.removeItem('isEmbed');
+        }
+
         if (isAdmin) {
-          navigate('/admin');
+          if (embed === 'true') {
+            if (redirectTarget === 'comments') {
+              navigate('/comments_chat');
+            } else {
+              navigate('/live-chat');
+            }
+          } else {
+            navigate('/admin');
+          }
         } else {
           if (blocked) {
             navigate('/login');
           } else {
-            navigate('/dashboard');
+            if (embed === 'true') {
+              if (redirectTarget === 'comments') {
+                navigate('/comments_chat');
+              } else {
+                navigate('/live-chat');
+              }
+            } else {
+              if (redirectTarget === 'comments') {
+                navigate('/comments_chat');
+              } else {
+                navigate('/dashboard');
+              }
+            }
           }
         }
       }
@@ -196,3 +309,4 @@ export default function LoginPage(): JSX.Element {
     </div>
   );
 }
+
