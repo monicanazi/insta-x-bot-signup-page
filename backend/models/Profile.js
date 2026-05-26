@@ -5,8 +5,7 @@ const profileSchema = new mongoose.Schema({
   recipientId: { 
     type: String, 
     required: true,
-    unique: true,
-    index: true
+    unique: true
   },
   
   // Basic Profile Info

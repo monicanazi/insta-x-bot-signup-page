@@ -39,7 +39,19 @@ async function sendInstagramMessage(igId, userAccessToken, recipientId, messageT
 
     while (retries > 0) {
       try {
-        const response = await axios.post(url, data, {
+       // Human-like random delay
+       const randomDelay =
+       Math.floor(Math.random() * 10000) + 5000;
+
+        console.log(
+          `Human reply delay: ${randomDelay / 1000}s`
+       );
+
+        await new Promise(resolve =>
+         setTimeout(resolve, randomDelay)
+       );
+
+          const response = await axios.post(url, data, {
           headers: {
             'Authorization': `Bearer ${userAccessToken}`,
             'Content-Type': 'application/json'

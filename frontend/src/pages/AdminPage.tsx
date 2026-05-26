@@ -81,7 +81,7 @@ export default function AdminPage() {
   const handlePlanChange = async (userId: string, newPlan: UserPlan) => {
     try {
       const token = localStorage.getItem('token');
-      const response = await axios.put(
+      const response = await axios.patch(
         `https://app.instaxbot.com/api/auth/users/${userId}/plan`,
         { plan: getBackendPlanValue(newPlan) },
         { headers: { Authorization: `Bearer ${token}` } }
@@ -93,6 +93,8 @@ export default function AdminPage() {
           user._id === userId ? { ...user, plan: updatedPlan } : user
         )
       );
+
+      window.location.reload();
 
       const updatedUser = users.find((user) => user._id === userId);
       if (updatedUser?.tenentId) {

@@ -52,6 +52,69 @@ import ViewportFix from './components/ViewportFix';
 import { getWithExpiry, clearStorage } from './utils/storage';
 import Moderationcommentslist from './pages/Moderationcommentslist';
 import Analytics from "./pages/Analytics";
+import Billing from './pages/Billing';
+import { ExpiredWall } from './components/ExpiredWall';
+import { FeatureGate } from './components/FeatureGate';
+
+
+import axios from 'axios';
+
+// ─── GLOBAL FETCH PATCH ────────────────────────────────────────────────────────
+// Transparently intercepts all frontend window.fetch requests to the API and 
+// injects the Bearer JWT token automatically if it exists in local storage.
+const originalFetch = window.fetch;
+window.fetch = async function (input, init) {
+  const url = typeof input === 'string' ? input : (input as Request).url || '';
+  const isBackendRoute = url.includes('/api/') || 
+                         url.includes('/orderroute/') || 
+                         url.includes('/trackingroute/') || 
+                         url.includes('/systemmenusroute/') || 
+                         url.includes('/uploadmediaRoutes/');
+
+  if (isBackendRoute) {
+    const token = localStorage.getItem('token');
+    if (token) {
+      init = init || {};
+      const headers = new Headers(init.headers || {});
+      if (!headers.has('Authorization')) {
+        headers.set('Authorization', `Bearer ${token}`);
+      }
+      init.headers = headers;
+    }
+  }
+  return originalFetch.call(this, input, init);
+};
+
+// ─── GLOBAL AXIOS INTERCEPTOR ──────────────────────────────────────────────────
+// Automatically injects the Authorization Bearer JWT token if it exists.
+axios.interceptors.request.use(
+  (config) => {
+    const token = localStorage.getItem('token');
+    if (token) {
+      config.headers.Authorization = `Bearer ${token}`;
+    }
+    return config;
+  },
+  (error) => {
+    return Promise.reject(error);
+  }
+);
+
+// Automatically catches subscription expired codes (403 SUBSCRIPTION_EXPIRED)
+// and updates the local state cache to immediately display the ExpiredWall.
+axios.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    if (error.response && error.response.status === 403) {
+      const code = error.response.data?.code;
+      if (code === 'SUBSCRIPTION_EXPIRED') {
+        localStorage.setItem('subscriptionStatus', 'expired');
+        window.location.reload();
+      }
+    }
+    return Promise.reject(error);
+  }
+);
 
 
 function HomeRedirect() {
@@ -114,6 +177,7 @@ function AppContent() {
       <div className="flex flex-col flex-1">
         {!isLoginPage && !isEmbedded && <Header onToggleSidebar={handleToggleSidebar} />}
         <main className={`flex-1 ${(isLoginPage || isEmbedded) ? 'w-full' : ''} overflow-auto`}>
+          <ExpiredWall>
             <Routes>
               {/* Public routes */}
               <Route path="/" element={<HomeRedirect />} />
@@ -142,7 +206,7 @@ function AppContent() {
               />
               <Route
                 path="/live-chat"
-                element={<ProtectedRoute element={<LiveChat />} />}
+                element={<ProtectedRoute element={<FeatureGate feature="liveChat"><LiveChat /></FeatureGate>} />}
               />
               <Route
                 path="/profile"
@@ -158,7 +222,7 @@ function AppContent() {
               />
               <Route
                 path="/templates"
-                element={<ProtectedRoute element={<Templates />} />}
+                element={<ProtectedRoute element={<FeatureGate feature="templateMessages"><Templates /></FeatureGate>} />}
               />
               <Route
                 path="/product-template"
@@ -184,13 +248,17 @@ function AppContent() {
 
               <Route
                 path="/apikeydashboard"
-                element={<ProtectedRoute element={<ApiKeyDashboard />} />}
+                element={<ProtectedRoute element={<FeatureGate feature="apiAccess"><ApiKeyDashboard /></FeatureGate>} />}
               />
 
               <Route
                 path="/analytics"
-                element={<Analytics />} />
+                element={<FeatureGate feature="analytics"><Analytics /></FeatureGate>} />
 
+              <Route
+                path="/billing"
+                element={<ProtectedRoute element={<Billing />} />}
+              />
 
               <Route
                 path="/website-url-configuration"
@@ -210,35 +278,35 @@ function AppContent() {
               />
               <Route
                 path="/product-inventory"
-                element={<ProtectedRoute element={<ProductInventory />} />}
+                element={<ProtectedRoute element={<FeatureGate feature="productCatalog"><ProductInventory /></FeatureGate>} />}
               />
               <Route
                 path="/product-inventory-size"
-                element={<ProtectedRoute element={<ProductInventorySize />} />}
+                element={<ProtectedRoute element={<FeatureGate feature="productCatalog"><ProductInventorySize /></FeatureGate>} />}
               />
               <Route
                 path="/template_message"
-                element={<ProtectedRoute element={<TemplateMessage />} />}
+                element={<ProtectedRoute element={<FeatureGate feature="templateMessages"><TemplateMessage /></FeatureGate>} />}
               />
               <Route
                 path="/printing"
-                element={<ProtectedRoute element={<Printing />} />}
+                element={<ProtectedRoute element={<FeatureGate feature="productCatalog"><Printing /></FeatureGate>} />}
               />
               <Route
                 path="/packing"
-                element={<ProtectedRoute element={<Packing />} />}
+                element={<ProtectedRoute element={<FeatureGate feature="productCatalog"><Packing /></FeatureGate>} />}
               />
               <Route
                 path="/holding"
-                element={<ProtectedRoute element={<Holding />} />}
+                element={<ProtectedRoute element={<FeatureGate feature="productCatalog"><Holding /></FeatureGate>} />}
               />
               <Route
                 path="/order"
-                element={<ProtectedRoute element={<Order />} />}
+                element={<ProtectedRoute element={<FeatureGate feature="productCatalog"><Order /></FeatureGate>} />}
               />
               <Route
                 path="/tracking"
-                element={<ProtectedRoute element={<Tracking />} />}
+                element={<ProtectedRoute element={<FeatureGate feature="productCatalog"><Tracking /></FeatureGate>} />}
               />
               <Route
                 path="/accountprofile"
@@ -250,19 +318,19 @@ function AppContent() {
               />
               <Route
                 path="/fullfillment"
-                element={<ProtectedRoute element={<Fullfillment />} />}
+                element={<ProtectedRoute element={<FeatureGate feature="productCatalog"><Fullfillment /></FeatureGate>} />}
               />
               <Route
                 path="/welcomepage"
-                element={<ProtectedRoute element={<Welcomepage />} />}
+                element={<ProtectedRoute element={<FeatureGate feature="aiAgent"><Welcomepage /></FeatureGate>} />}
               />
               <Route
                 path="/chatflowwelcomemessage"
-                element={<ProtectedRoute element={<Chatflowwelcomemessage />} />}
+                element={<ProtectedRoute element={<FeatureGate feature="aiAgent"><Chatflowwelcomemessage /></FeatureGate>} />}
               />
               <Route
                 path="/systemmenus"
-                element={<ProtectedRoute element={<Systemmenus />} />}
+                element={<ProtectedRoute element={<FeatureGate feature="liveChat"><Systemmenus /></FeatureGate>} />}
               />
               <Route
                 path="/setting"
@@ -285,7 +353,7 @@ function AppContent() {
 
               <Route
                 path="/comments_chat"
-                element={<ProtectedRoute element={<CommentsContainer />} />}
+                element={<ProtectedRoute element={<FeatureGate feature="liveChat"><CommentsContainer /></FeatureGate>} />}
               />
 
               <Route
@@ -299,13 +367,14 @@ function AppContent() {
               />
               <Route
                 path="/allcomments_automation"
-                element={<ProtectedRoute element={<AllCommentsAutomation />} />}
+                element={<ProtectedRoute element={<FeatureGate feature="commentAutomation"><AllCommentsAutomation /></FeatureGate>} />}
               />
               <Route
                 path="/moderationcommentslist"
-                element={<ProtectedRoute element={<Moderationcommentslist />} />}
+                element={<ProtectedRoute element={<FeatureGate feature="commentAutomation"><Moderationcommentslist /></FeatureGate>} />}
               />
             </Routes>
+          </ExpiredWall>
         </main>
       </div>
     </div>
@@ -324,3 +393,4 @@ function App() {
 
 
 export default App;
+

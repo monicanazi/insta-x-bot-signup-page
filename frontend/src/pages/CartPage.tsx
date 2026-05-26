@@ -120,6 +120,10 @@ const CartPage: React.FC = () => {
   const [stockIssues, setStockIssues] = useState<StockIssue[]>([]);
   const [stockValidationInProgress, setStockValidationInProgress] = useState(false);
   const [freeShippingThreshold, setFreeShippingThreshold] = useState<FreeShippingThreshold | null>(null);
+  const [autofillLoading, setAutofillLoading] = useState(false);
+  const [autofillFound, setAutofillFound] = useState(false);
+  const [autofillError, setAutofillError] = useState('');
+
 
   const [shippingDetails, setShippingDetails] = useState<ShippingDetails>({
     name: '',
@@ -164,7 +168,8 @@ const CartPage: React.FC = () => {
   const getQueryParams = () => {
     const urlParams = new URLSearchParams(window.location.search);
     const skuParam = urlParams.get('sku');
-    const securityAccessTokenParam = urlParams.get('securityaccessToken');
+    const securityAccessTokenParam = urlParams.get('securityaccessToken') ||
+    localStorage.getItem('securityAccessToken');
     const tenentIdParam = urlParams.get('tenentId');
 
     return {
@@ -177,8 +182,17 @@ const CartPage: React.FC = () => {
   const { sku, securityAccessToken, tenentId } = getQueryParams();
 
   useEffect(() => {
-    if (tenentId) localStorage.setItem('tenentId', tenentId);
-  }, [tenentId]);
+  if (tenentId) {
+    localStorage.setItem('tenentId', tenentId);
+  }
+
+  if (securityAccessToken) {
+    localStorage.setItem(
+      'securityAccessToken',
+      securityAccessToken
+    );
+  }
+}, [tenentId, securityAccessToken]);
 
   const appUrl = process.env.REACT_APP_API_URL || 'https://app.instaxbot.com';
 
@@ -327,6 +341,60 @@ const CartPage: React.FC = () => {
       fetchAvailableShippingMethods(shippingDetails.state);
     }
   }, [shippingDetails.state]);
+
+  // Autofill: fires when phoneNumber reaches exactly 10 digits
+  useEffect(() => {
+    const phone = shippingDetails.phoneNumber?.trim();
+
+    if (!phone || phone.length !== 10 || !/^\d{10}$/.test(phone)) {
+      setAutofillFound(false);
+      setAutofillError('');
+      return;
+    }
+
+    const controller = new AbortController();
+
+    const fetchAutofill = async () => {
+      setAutofillLoading(true);
+      setAutofillError('');
+      try {
+        const res = await axios.get(
+          `${appUrl}/api/address-engine/autofill?phone=${phone}&tenentId=${tenentId}&securityAccessToken=${securityAccessToken}`,
+          { signal: controller.signal }
+        );
+
+        if (res.data.success && res.data.found) {
+          const { name, address, city, state, pinCode } = res.data.data;
+          setShippingDetails(prev => ({
+            ...prev,
+            name: name || prev.name,
+            address: address || prev.address,
+            city: city || prev.city,
+            state: state || prev.state,
+            pinCode: pinCode || prev.pinCode,
+          }));
+          setAutofillFound(true);
+          toast.success('Details filled from your previous order!', {
+            position: 'top-center',
+            autoClose: 2000,
+            className: 'custom-toast',
+          });
+        } else {
+          setAutofillFound(false);
+        }
+      } catch (err: any) {
+        if (err.name !== 'CanceledError' && err.code !== 'ERR_CANCELED') {
+          setAutofillError('Could not fetch details. Please fill manually.');
+        }
+      } finally {
+        setAutofillLoading(false);
+      }
+    };
+
+    fetchAutofill();
+    return () => controller.abort();
+
+  }, [shippingDetails.phoneNumber]);
 
   const fetchCartData = async () => {
     if (!securityAccessToken || !tenentId) return;
@@ -721,9 +789,10 @@ const CartPage: React.FC = () => {
         return;
       }
 
-      await axios.post(`${appUrl}/api/checkoutroute/save_address`, {
+      await axios.post(`${appUrl}/api/address-engine/save-address`, {
         securityAccessToken,
         tenentId,
+        phone: shippingDetails.phoneNumber,
         shippingDetails: { ...shippingDetails, shippingPartner: finalShippingPartner }
       });
 
@@ -1384,10 +1453,56 @@ const CartPage: React.FC = () => {
           )}
 
           <form className="space-y-4" onSubmit={handleShippingSubmit}>
+
+            {/* === PHONE FIRST — autofill triggers here === */}
+            <div className="relative">
+              <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1">📱 Mobile Number</label>
+              <input
+                type="tel"
+                placeholder="Enter 10-digit phone number first"
+                name="phoneNumber"
+                value={shippingDetails.phoneNumber}
+                onChange={handleInputChange}
+                maxLength={10}
+                autoFocus
+                inputMode="numeric"
+                className={`w-full p-3 border-2 rounded-md focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-orange-500 text-lg font-medium ${
+                  error && !shippingDetails.phoneNumber ? 'border-red-500' : 'border-orange-300'
+                }`}
+                required
+              />
+              {/* Autofill status indicators */}
+              {autofillLoading && (
+                <div className="flex items-center mt-1.5 text-sm text-gray-500">
+                  <div className="animate-spin rounded-full h-3.5 w-3.5 border-b-2 border-orange-500 mr-2"></div>
+                  Checking previous orders...
+                </div>
+              )}
+              {autofillFound && !autofillLoading && (
+                <div className="flex items-center mt-1.5 text-sm text-green-600 font-medium">
+                  <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                  </svg>
+                  ✅ Details auto-filled from your last order — edit if needed
+                </div>
+              )}
+              {!autofillFound && !autofillLoading && shippingDetails.phoneNumber.length === 10 && (
+                <div className="flex items-center mt-1.5 text-sm text-gray-400">
+                  <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z" />
+                  </svg>
+                  New customer — please fill your details below
+                </div>
+              )}
+              {autofillError && (
+                <p className="text-xs text-red-500 mt-1">{autofillError}</p>
+              )}
+            </div>
+
             <div>
               <input
                 type="text"
-                placeholder="Name"
+                placeholder="Full Name"
                 name="name"
                 value={shippingDetails.name}
                 onChange={handleInputChange}
@@ -1400,7 +1515,7 @@ const CartPage: React.FC = () => {
             <div>
               <input
                 type="text"
-                placeholder="Address"
+                placeholder="Flat / House No., Street, Area"
                 name="address"
                 value={shippingDetails.address}
                 onChange={handleInputChange}
@@ -1413,7 +1528,7 @@ const CartPage: React.FC = () => {
             <div>
               <input
                 type="text"
-                placeholder="Pin code"
+                placeholder="PIN Code"
                 name="pinCode"
                 value={shippingDetails.pinCode}
                 onChange={handleInputChange}
@@ -1421,6 +1536,7 @@ const CartPage: React.FC = () => {
                   }`}
                 required
                 maxLength={6}
+                inputMode="numeric"
                 pattern="[0-9]{6}"
               />
             </div>
@@ -1428,7 +1544,7 @@ const CartPage: React.FC = () => {
             <div>
               <input
                 type="text"
-                placeholder="City"
+                placeholder="City / District"
                 name="city"
                 value={shippingDetails.city}
                 onChange={handleInputChange}
@@ -1458,22 +1574,13 @@ const CartPage: React.FC = () => {
                 name="country"
                 value="India"
                 readOnly
-                className="w-full p-3 border rounded-md focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-orange-500"
+                className="w-full p-3 border rounded-md bg-gray-50 focus:outline-none"
               />
             </div>
 
-            <div>
-              <input
-                type="tel"
-                placeholder="Phone number"
-                name="phoneNumber"
-                value={shippingDetails.phoneNumber}
-                onChange={handleInputChange}
-                className={`w-full p-3 border rounded-md focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-orange-500 ${error && !shippingDetails.phoneNumber ? 'border-red-500' : ''
-                  }`}
-                required
-              />
-            </div>
+
+
+
 
             <div className="mt-6 mb-4 bg-white rounded-lg shadow-sm border border-gray-200 p-6">
               <div className="mb-6">

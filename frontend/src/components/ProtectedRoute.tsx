@@ -44,6 +44,13 @@ const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
   }
 
   const token = localStorage.getItem('token');
+  const isAdmin = localStorage.getItem('isAdmin') === 'true';
+
+  // If trying to access admin page but is not admin
+  if (location.pathname === '/admin' && !isAdmin) {
+    console.error('Access Denied: Non-admin trying to access /admin');
+    return <Navigate to="/dashboard" replace />;
+  }
   
   // If no token and not in Instagram, redirect to login
   if (!token && !isInInstagram()) {

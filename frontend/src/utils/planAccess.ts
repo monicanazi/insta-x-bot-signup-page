@@ -12,7 +12,6 @@ export const getPlanLabel = (plan?: string | null): "Free" | "Pro" => {
   return normalizePlan(plan) === "free" ? "Free" : "Pro";
 };
 
-export const getBackendPlanValue = (plan?: string | null): "Free" | "Pro" => {
-  return getPlanLabel(plan);
+export const getBackendPlanValue = (plan?: string | null): "free" | "pro" => {
+  return normalizePlan(plan);
 };
-

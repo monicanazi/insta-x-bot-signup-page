@@ -24,7 +24,7 @@ export default function LoginPage(): JSX.Element {
     const redirectTarget = params.get('redirect');
 
     if (sso_username && sso_key) {
-      clearStorage(); // Purges stale sessions instantly to prevent routing guard loops
+      clearStorage();
       const doSsoLogin = async () => {
         try {
           const response = await axios.post('https://app.instaxbot.com/api/auth/sso-login', {
@@ -61,6 +61,7 @@ export default function LoginPage(): JSX.Element {
             saveWithExpiry('phonenumber', phonenumber ?? '', 30);
             saveWithExpiry('subscriptionPlan', response.data.subscriptionPlan || 'free', 30);
             saveWithExpiry('subscriptionStatus', response.data.subscriptionStatus || 'active', 30);
+            saveWithExpiry('subscriptionExpiry', response.data.subscriptionExpiry || '', 30);
 
             if (embed === 'true') {
               localStorage.setItem('is_embedded', 'true');
@@ -98,7 +99,7 @@ export default function LoginPage(): JSX.Element {
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
-      const response = await axios.post('/api/auth/login', {
+      const response = await axios.post('https://app.instaxbot.com/api/auth/login', {
         email,
         password,
       });
@@ -124,9 +125,10 @@ export default function LoginPage(): JSX.Element {
         saveWithExpiry('blocked', String(blocked), 30);
         saveWithExpiry('type', type, 30);
         saveWithExpiry('commentmoderation', String(commentmoderation !== false), 30);
-        saveWithExpiry('phonenumber', phonenumber ?? '', 30);
+        saveWithExpiry('phonenumber', phonenumber ?? '', 30);   // ✅ save phonenumber, fallback to empty string
         saveWithExpiry('subscriptionPlan', response.data.subscriptionPlan || 'free', 30);
         saveWithExpiry('subscriptionStatus', response.data.subscriptionStatus || 'active', 30);
+        saveWithExpiry('subscriptionExpiry', response.data.subscriptionExpiry || '', 30);
         console.log('blocked:', blocked);
 
         const params = new URLSearchParams(window.location.search);
@@ -309,4 +311,3 @@ export default function LoginPage(): JSX.Element {
     </div>
   );
 }
-

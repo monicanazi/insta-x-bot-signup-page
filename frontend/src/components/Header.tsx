@@ -39,19 +39,6 @@ interface HeaderProps {
   onToggleSidebar: () => void;
 }
 
-const getAdminAgentModeOverride = (tenentId: string | null): string | null => {
-  if (!tenentId) return null;
-  try {
-    const savedOverrides = localStorage.getItem('adminAgentModeOverrides');
-    if (!savedOverrides) return null;
-    const parsedOverrides = JSON.parse(savedOverrides);
-    return parsedOverrides[tenentId] || null;
-  } catch (error) {
-    console.error('Error reading admin agent overrides:', error);
-    return null;
-  }
-};
-
 const getPageTitle = (path: string): string => {
   const p = path.toLowerCase();
   if (p.includes('packing') && p.includes('status')) return 'Packing Station';
@@ -77,7 +64,6 @@ const getPageTitle = (path: string): string => {
   if (p.includes('packing') && !p.includes('status')) return 'Packing';
   if (p.includes('holding') && !p.includes('status')) return 'Holding';
   if (p.includes('tracking') && !p.includes('status')) return 'Tracking';
-  if (p.includes('analytics')) return 'Analytics';
   if (p.startsWith('/dashboard')) return 'Dashboard';
   if (p.startsWith('/embed')) return 'Connect Instagram';
   if (p.startsWith('/live-chat')) return 'Live Chat';
@@ -97,6 +83,7 @@ const getPageTitle = (path: string): string => {
   if (p.startsWith('/broadcast')) return 'Broadcast';
   if (p.startsWith('/admin')) return 'Admin';
   if (p.startsWith('/cart')) return 'Cart';
+  if (p.startsWith('/analytics')) return 'Analytics';
   return 'Dashboard';
 };
 
@@ -129,35 +116,20 @@ const NotificationBanner = ({ bgColor, icon, message, onDismiss }: BannerProps) 
         {message}
       </span>
     </div>
-    <button
-      onClick={onDismiss}
-      style={{ flexShrink: 0, background: 'none', border: 'none', cursor: 'pointer', color: 'rgba(255,255,255,0.8)', padding: '2px', marginTop: '1px', display: 'flex', alignItems: 'center' }}
-    >
+    <button onClick={onDismiss} style={{ flexShrink: 0, background: 'none', border: 'none', cursor: 'pointer', color: 'rgba(255,255,255,0.8)', padding: '2px', marginTop: '1px', display: 'flex', alignItems: 'center' }}>
       <X size={15} />
     </button>
   </div>
 );
-
-// --- Fallback avatar used when igProfile is null ---
-const FallbackAvatar = ({ size = 'sm' }: { size?: 'sm' | 'md' }) => {
-  const dim = size === 'md' ? 'w-7 h-7' : 'w-6 h-6';
-  const text = size === 'md' ? 'text-[11px]' : 'text-[10px]';
-  return (
-    <div className={`${dim} rounded-full bg-orange-100 border-2 border-orange-300 flex items-center justify-center flex-shrink-0`}>
-      <span className={`text-orange-600 font-bold ${text}`}>IG</span>
-    </div>
-  );
-};
 
 const Header = (_props: HeaderProps) => {
   const location = useLocation();
   const navigate = useNavigate();
   const currentTitle = getPageTitle(location.pathname);
   const isNotificationRoute = location.pathname.includes('/notifications');
+  const API_BASE_URL = "https://app.instaxbot.com/api";
 
-  // FIX: relative /api — works permanently on app.instaxbot.com, no ngrok needed
-  const API_BASE_URL = "/api";
-
+  const [loading, setLoading] = useState<boolean>(true);
   const [agentMode, setAgentMode] = useState<string>('online');
   const [dropdownOpen, setDropdownOpen] = useState<boolean>(false);
   const agentDropdownRef = useRef<HTMLDivElement>(null);
@@ -178,9 +150,7 @@ const Header = (_props: HeaderProps) => {
       const { tenant, razorpay } = response.data.notifications || {};
       if (tenant) { setTenantNotification(tenant); setTenantDismissed(false); } else { setTenantNotification(null); }
       if (razorpay) { setRazorpayNotification(razorpay); setRazorpayDismissed(false); } else { setRazorpayNotification(null); }
-    } catch (error) {
-      console.error("Error fetching tenant status:", error);
-    }
+    } catch (error) { console.error("Error fetching tenant status:", error); }
   }, []);
 
   const fetchInstagramProfile = useCallback(async () => {
@@ -188,13 +158,8 @@ const Header = (_props: HeaderProps) => {
     if (!tenentId) return;
     try {
       const response = await axios.get(`${API_BASE_URL}/headerroute/instagram-profile`, { params: { tenentId } });
-      if (response.data.success) {
-        setIgProfile(response.data.profile);
-      }
-    } catch (error: any) {
-      // network error — silently fall back to placeholder avatar
-      console.error("Error fetching Instagram profile:", error?.message ?? error);
-    }
+      if (response.data.success) { setIgProfile(response.data.profile); }
+    } catch (error: any) { console.error("Error fetching Instagram profile:", error); }
   }, []);
 
   const handleWebSocketMessage = useCallback((data: WebSocketNotificationMessage) => {
@@ -204,20 +169,17 @@ const Header = (_props: HeaderProps) => {
   }, []);
 
   useEffect(() => {
+    const isExpired = localStorage.getItem('subscriptionStatus') === 'expired';
+    if (isExpired) {
+      setLoading(false);
+      return;
+    }
     const initData = async () => {
       const tenentId = localStorage.getItem('tenentid');
       try {
         const res = await axios.get(`${API_BASE_URL}/mainmoderoute/mainmode`, { params: { tenentId } });
-        const adminOverride = getAdminAgentModeOverride(tenentId);
-        if (adminOverride) {
-          setAgentMode(adminOverride);
-        } else if (res.data) {
-          setAgentMode(res.data.mainmode);
-        }
-      } catch (error) {
-        // backend error — keep default 'online' mode
-        console.error('Error fetching AgentMode:', error);
-      }
+        if (res.data) setAgentMode(res.data.mainmode);
+      } catch (error) { console.error('Error fetching AgentMode:', error); } finally { setLoading(false); }
     };
     initData();
     fetchTenantStatus();
@@ -234,28 +196,6 @@ const Header = (_props: HeaderProps) => {
     if (wsService?.isConnected()) wsService.addMessageHandler(handleWebSocketMessage);
     return () => wsService?.removeMessageHandler(handleWebSocketMessage);
   }, [handleWebSocketMessage]);
-
-  useEffect(() => {
-    const syncAdminAgentMode = (event?: Event) => {
-      const currentTenentId = localStorage.getItem('tenentid');
-      if (!currentTenentId) return;
-      if (event instanceof CustomEvent) {
-        const detail = event.detail as { tenentId?: string; mainmode?: string } | undefined;
-        if (detail?.tenentId === currentTenentId && detail.mainmode) {
-          setAgentMode(detail.mainmode);
-          return;
-        }
-      }
-      const adminOverride = getAdminAgentModeOverride(currentTenentId);
-      if (adminOverride) setAgentMode(adminOverride);
-    };
-    window.addEventListener('admin-agent-mode-updated', syncAdminAgentMode as EventListener);
-    window.addEventListener('storage', syncAdminAgentMode);
-    return () => {
-      window.removeEventListener('admin-agent-mode-updated', syncAdminAgentMode as EventListener);
-      window.removeEventListener('storage', syncAdminAgentMode);
-    };
-  }, []);
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -279,9 +219,7 @@ const Header = (_props: HeaderProps) => {
     if (wsService?.isConnected() && tenentId) {
       try {
         wsService.sendMessage({ type: 'main_chat_mode_update', tenentId, mainmode: mode, timestamp: new Date().toISOString() });
-      } catch (error) {
-        console.error('Error updating main mode:', error);
-      }
+      } catch (error) { console.error('Error updating main mode:', error); }
     }
   };
 
@@ -308,7 +246,7 @@ const Header = (_props: HeaderProps) => {
         {/* ---- MOBILE VIEW ---- */}
         <div className="flex items-center justify-between px-2 sm:px-4 md:hidden h-full">
 
-          {/* Left: Logo */}
+          {/* Left: Logo/Brand */}
           <div className="flex items-center min-w-0 mr-2" style={{ maxWidth: '45%' }}>
             <div className="flex items-center gap-2 ml-1">
               <img src={instaxbotLogo} alt="Logo" className="h-7 w-7 flex-shrink-0 rounded-sm" />
@@ -321,7 +259,7 @@ const Header = (_props: HeaderProps) => {
           {/* Right side icons */}
           <div className="flex items-center gap-1.5 shrink-0 h-full">
 
-            {/* Settings */}
+            {/* Settings Button (NOW FIRST) */}
             <button
               onClick={() => navigate('/setting')}
               className="flex items-center justify-center w-9 h-9 text-gray-600 hover:bg-gray-50 rounded-full focus:outline-none flex-shrink-0 transition-colors"
@@ -330,7 +268,7 @@ const Header = (_props: HeaderProps) => {
               <Settings size={20} />
             </button>
 
-            {/* Analytics */}
+            {/* Analytics Button (NOW SECOND) */}
             <button
               onClick={() => navigate('/analytics')}
               className="flex items-center justify-center w-9 h-9 text-gray-600 hover:bg-orange-50 hover:text-orange-500 rounded-full focus:outline-none flex-shrink-0 transition-colors"
@@ -372,26 +310,22 @@ const Header = (_props: HeaderProps) => {
               )}
             </div>
 
-            {/* Notification icon */}
-            <div className="relative flex-shrink-0 flex items-center justify-center">
+            {/* Notification Icon — MOBILE */}
+            <div className="relative flex-shrink-0 flex items-center justify-center w-9 h-9">
               <NotificationIcon />
             </div>
 
-            {/* Profile Avatar — mobile */}
+            {/* Profile Avatar */}
             <div
               onClick={() => navigate('/profile')}
               className="flex items-center justify-center bg-white rounded-full shadow-md border border-gray-200 p-1 flex-shrink-0 cursor-pointer active:scale-95 transition-transform"
             >
               {igProfile ? (
                 <div className="relative p-[2px] rounded-full bg-gradient-to-tr from-yellow-400 via-red-500 to-purple-600 flex-shrink-0">
-                  <img
-                    src={igProfile.profile_picture_url}
-                    alt={igProfile.name}
-                    className="w-7 h-7 rounded-full border-2 border-white object-cover"
-                  />
+                  <img src={igProfile.profile_picture_url} alt={igProfile.name} className="w-7 h-7 rounded-full border-2 border-white object-cover" />
                 </div>
               ) : (
-                <FallbackAvatar size="md" />
+                <div className="w-7 h-7 rounded-full bg-gray-200 animate-pulse flex-shrink-0" />
               )}
             </div>
 
@@ -403,7 +337,26 @@ const Header = (_props: HeaderProps) => {
           <h1 className="text-2xl font-bold text-black tracking-tight">{currentTitle}</h1>
           <div className="flex items-center space-x-3">
 
-            {/* Agent Mode dropdown */}
+            {/* Settings Button DESKTOP (Added to match mobile alignment) */}
+            <button
+              onClick={() => navigate('/setting')}
+              title="Settings"
+              className="flex items-center justify-center w-9 h-9 text-gray-600 hover:text-orange-500 hover:bg-orange-50 rounded-full focus:outline-none transition-colors border border-gray-200 shadow-sm"
+              aria-label="Settings"
+            >
+              <Settings size={18} />
+            </button>
+
+            {/* Analytics Button DESKTOP */}
+            <button
+              onClick={() => navigate('/analytics')}
+              title="Analytics"
+              className="flex items-center justify-center w-9 h-9 text-gray-600 hover:text-orange-500 hover:bg-orange-50 rounded-full focus:outline-none transition-colors border border-gray-200 shadow-sm"
+              aria-label="Analytics"
+            >
+              <BarChart2 size={18} />
+            </button>
+
             <div className="relative" ref={agentDropdownRef}>
               <button
                 onClick={() => setDropdownOpen(!dropdownOpen)}
@@ -432,11 +385,8 @@ const Header = (_props: HeaderProps) => {
               )}
             </div>
 
-            {/* Notification icon — desktop */}
             <div className="relative w-7 h-7 flex items-center justify-center bg-white border border-gray-200 rounded-full shadow-md cursor-pointer">
-              <div className="w-5 h-5 text-gray-700 flex items-center justify-center">
-                <NotificationIcon />
-              </div>
+              <div className="w-5 h-5 text-gray-700 flex items-center justify-center"><NotificationIcon /></div>
               {shouldShowBadge && (
                 <span className="absolute -top-1 -right-1 bg-red-500 text-white text-[9px] font-bold rounded-full h-4 w-4 flex items-center justify-center border-2 border-white">
                   {defaultBadgeCount}
@@ -444,7 +394,6 @@ const Header = (_props: HeaderProps) => {
               )}
             </div>
 
-            {/* Profile chip — desktop */}
             <div
               onClick={() => navigate('/profile')}
               className="flex items-center bg-white rounded-full shadow-md cursor-pointer hover:bg-gray-50 transition-all border border-gray-200 pl-1 pr-3 py-1 active:scale-95"
@@ -452,11 +401,7 @@ const Header = (_props: HeaderProps) => {
               {igProfile ? (
                 <>
                   <div className="relative p-[2px] rounded-full bg-gradient-to-tr from-yellow-400 via-red-500 to-purple-600 flex-shrink-0">
-                    <img
-                      src={igProfile.profile_picture_url}
-                      alt={igProfile.name}
-                      className="w-5 h-5 rounded-full border-2 border-white object-cover"
-                    />
+                    <img src={igProfile.profile_picture_url} alt={igProfile.name} className="w-5 h-5 rounded-full border-2 border-white object-cover" />
                   </div>
                   <div className="ml-2 flex flex-col items-start leading-none whitespace-nowrap">
                     <span className="text-xs font-bold text-gray-900">{igProfile.name}</span>
@@ -465,15 +410,12 @@ const Header = (_props: HeaderProps) => {
                     </span>
                   </div>
                 </>
-              ) : (
-                <div className="ml-1 flex items-center gap-2 whitespace-nowrap">
-                  <FallbackAvatar size="sm" />
-                  <div className="flex flex-col items-start leading-none">
-                    <span className="text-xs font-bold text-gray-900">Profile</span>
-                    <span className="text-[9px] text-gray-400 font-medium mt-0.5">Not connected</span>
-                  </div>
+              ) : !loading ? (
+                <div className="ml-2 flex flex-col items-start leading-none whitespace-nowrap">
+                  <div className="h-3 w-20 bg-gray-200 rounded animate-pulse" />
+                  <div className="h-2 w-16 mt-1 bg-gray-200 rounded animate-pulse" />
                 </div>
-              )}
+              ) : null}
             </div>
 
           </div>

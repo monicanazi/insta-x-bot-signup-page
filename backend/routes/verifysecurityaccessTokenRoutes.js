@@ -28,7 +28,7 @@ router.post('/verify-token', async (req, res) => {
     // Find the token in the database
     const tokenData = await SecurityAccessToken.findOne({ 
       tenentId: tenentId,
-      securityaccessToken: securityAccessToken 
+      securityAccessToken: securityAccessToken 
     });
     
     // If token not found or invalid

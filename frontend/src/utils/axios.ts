@@ -2,7 +2,7 @@
 import axios from 'axios';
 
 export const publicApi = axios.create({
-  baseURL: process.env.REACT_APP_API_URL , 
+  baseURL: process.env.REACT_APP_API_URL || 'https://app.instaxbot.com/api', 
   headers: {
     'Content-Type': 'application/json',
   },
@@ -21,3 +21,5 @@ publicApi.interceptors.request.use(
     return Promise.reject(error);
   }
 );
+
+export default publicApi;

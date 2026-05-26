@@ -1,90 +1,94 @@
 require("dotenv").config();
 
-const Newuser = require('../models/Newuser');
-const Message = require('../models/Message');
-const Tokeninfo = require('../models/Tokeninfo');
-const LongToken = require('../models/LongToken');
-const Mode = require('../models/Mode');
-const Profile = require('../models/Profile');
-const Userinfo = require('../models/Userinfo');
-const Signup = require('../models/Signup');
-const Response = require('../models/Response');
-const Welcomemessage = require('../models/Welcomemessage');
-const Notification = require('../models/Notification');
+const Newuser = require("../models/Newuser");
+const Message = require("../models/Message");
+const Tokeninfo = require("../models/Tokeninfo");
+const LongToken = require("../models/LongToken");
+const Mode = require("../models/Mode");
+const Profile = require("../models/Profile");
+const Userinfo = require("../models/Userinfo");
+const Signup = require("../models/Signup");
+const Response = require("../models/Response");
+const Welcomemessage = require("../models/Welcomemessage");
+const Notification = require("../models/Notification");
 
-const path = require('path');
-const axios = require('axios');
-const express = require('express');
+const path = require("path");
+const axios = require("axios");
+const express = require("express");
 const { json } = express;
 const router = express.Router();
-const url = require('url');
-const https = require('https');
-const querystring = require('querystring');
-const multer = require('multer');
-const cors = require('cors');
+const url = require("url");
+const https = require("https");
+const querystring = require("querystring");
+const multer = require("multer");
+const cors = require("cors");
 const upload = multer({ dest: "uploads/" });
-const langdetect = require('langdetect');
-const crypto = require('crypto');
-const { v4: uuidv4 } = require('uuid');
-const bcrypt = require('bcrypt');  // For password hashing
-const jwt = require('jsonwebtoken');
-const nodemailer = require('nodemailer');
+const langdetect = require("langdetect");
+const crypto = require("crypto");
+const { v4: uuidv4 } = require("uuid");
+const bcrypt = require("bcryptjs"); // For password hashing
+const jwt = require("jsonwebtoken");
+const nodemailer = require("nodemailer");
 
-const { router: messageRouter } = require('./messageRoutes');
-const authRoutes = require('./authRoutes');
+const { router: messageRouter } = require("./messageRoutes");
+const authRoutes = require("./authRoutes");
 //const chatmodeRoutes = require('./chatmodeRoutes');
 //const { router: chatmodeRouter } = require('./chatmodeRoutes');
-const contactRoutes = require('./contactRoutes');
-const mainmodeRoutes = require('./mainchatmodeRoutes');
-const fileuploadRoutes = require('./fileuploadRoutes');
-const instagram_authRoutes = require('./instagram_authRoutes');
-const messageRoutes = require('./messageRoutes');
+const contactRoutes = require("./contactRoutes");
+const mainmodeRoutes = require("./mainchatmodeRoutes");
+const fileuploadRoutes = require("./fileuploadRoutes");
+const instagram_authRoutes = require("./instagram_authRoutes");
+const messageRoutes = require("./messageRoutes");
 //const notificationRoutes = require('./notificationRoutes');
-const profileRoutes = require('./profileRoutes');
-const protectedRoutes = require('./protectedRoutes');
-const templatesRoutes = require('./templatesRoutes');
-const usernameRoutes = require('./usernameRoutes');
-const uploadmediaRoutes = require('./uploadmediaRoutes');
-const urlconfigurationRoutes = require('./urlconfigurationRoutes');
-const imageProxyRoutes = require('./imageProxyRoutes');
-const productinventoryRoutes = require('./productinventoryRoutes');
-const productinventorysizeRoutes = require('./productinventorysizeRoutes');
-const checkoutRoutes = require('./checkoutRoutes');
-const shippingmethodRoutes = require('./shippingmethodRoutes');
-const productRoutes = require('./productRoutes')
-const productsizeRoutes = require('./productsizeRoutes')
-const verifysecurityaccessTokenRoutes = require('./verifysecurityaccessTokenRoutes')
-const commentAutomationRoutes = require('./commentAutomationRoutes');
-const templatemessageRoutes = require('./templatemessageRoutes');
-const cartRoutes = require('./cartRoutes');
-const cartsizeRoutes = require('./cartsizeRoutes');
-const razorpayRoutes = require('./razorpayRoutes');
-const dashboardRoutes = require('./dashboardRoutes');
-const printingRoutes = require('./printingRoutes');
-const packingRoutes = require('./packingRoutes');
-const holdingRoutes = require('./holdingRoutes');
-const orderRoutes = require('./orderRoutes');
-const webhookRoutes = require('./webhookRoutes');
-const trackingRoutes = require('./trackingRoutes');
-const welcomepageRoutes = require('./welcomepageRoutes');
-const pincodeRoutes = require('./pincodeRoutes');
-const orderdetailRoutes = require('./orderdetailRoutes');
-const systemmenusRoutes = require('./systemmenusRoutes');
-const headerRoutes = require('./headerRoutes');
-const storycommentsAutomationRoutes = require('./storycommentsAutomationRoutes');
-const accountprofileRoutes = require('./accountprofileRoutes');
-const chatflowwelcomeRoutes = require('./chatflowwelcomeRoutes');
-const apikeyRoutes = require('./apikeyRoutes');
-const f3engineapiRoutes = require('./f3engineapiRoutes');
-const dashboardnotificationRoutes = require('./dashboardnotificationRoutes');
-const commentmoderationRoutes = require('./commentmoderationRoutes');
-const analyticsRoutes = require('./analyticsRoutes');
+const profileRoutes = require("./profileRoutes");
+const protectedRoutes = require("./protectedRoutes");
+const templatesRoutes = require("./templatesRoutes");
+const usernameRoutes = require("./usernameRoutes");
+const uploadmediaRoutes = require("./uploadmediaRoutes");
+const urlconfigurationRoutes = require("./urlconfigurationRoutes");
+const imageProxyRoutes = require("./imageProxyRoutes");
+const productinventoryRoutes = require("./productinventoryRoutes");
+const productinventorysizeRoutes = require("./productinventorysizeRoutes");
+const checkoutRoutes = require("./checkoutRoutes");
+const shippingmethodRoutes = require("./shippingmethodRoutes");
+const productRoutes = require("./productRoutes");
+const productsizeRoutes = require("./productsizeRoutes");
+const verifysecurityaccessTokenRoutes = require("./verifysecurityaccessTokenRoutes");
+const addressEngineRoutes = require("./addressEngineRoutes");
+const commentAutomationRoutes = require("./commentAutomationRoutes");
+const templatemessageRoutes = require("./templatemessageRoutes");
+const cartRoutes = require("./cartRoutes");
+const cartsizeRoutes = require("./cartsizeRoutes");
+const razorpayRoutes = require("./razorpayRoutes");
+const dashboardRoutes = require("./dashboardRoutes");
+const printingRoutes = require("./printingRoutes");
+const packingRoutes = require("./packingRoutes");
+const holdingRoutes = require("./holdingRoutes");
+const orderRoutes = require("./orderRoutes");
+const webhookRoutes = require("./webhookRoutes");
+const trackingRoutes = require("./trackingRoutes");
+const welcomepageRoutes = require("./welcomepageRoutes");
+const pincodeRoutes = require("./pincodeRoutes");
+const orderdetailRoutes = require("./orderdetailRoutes");
+const systemmenusRoutes = require("./systemmenusRoutes");
+const headerRoutes = require("./headerRoutes");
+const storycommentsAutomationRoutes = require("./storycommentsAutomationRoutes");
+const accountprofileRoutes = require("./accountprofileRoutes");
+const chatflowwelcomeRoutes = require("./chatflowwelcomeRoutes");
+const apikeyRoutes = require("./apikeyRoutes");
+const f3engineapiRoutes = require("./f3engineapiRoutes");
+const dashboardnotificationRoutes = require("./dashboardnotificationRoutes");
+const commentmoderationRoutes = require("./commentmoderationRoutes");
+const analyticsRoutes = require("./analyticsRoutes");
+//const aiInsightsRoutes = require("./aiInsightsRoutes");
 //const websocketRoutes = require('./websocketRoutes');
 //const franc = require('franc-min');
 //const WebSocket = require('ws');
-router.use(cors({
-  origin: '*' // Replace with your client URL
-}));
+router.use(
+  cors({
+    origin: "*", // Replace with your client URL
+  }),
+);
 //const server = require('http').createServer(app);
 //const admin = require('../firebase');
 // Default route
@@ -93,20 +97,22 @@ router.use(cors({
 let mode;
 const processedMessages = new Set();
 const processedPayloads = new Set();
-const TIME_WINDOW_MS = 10*60;
+const TIME_WINDOW_MS = 10 * 60;
 let lastProcessedTime = 0;
 
 //const WebSocket = require('ws');
 //const wss = new WebSocket.Server({ port: 8080 });
-const fs = require('fs');
+const fs = require("fs");
 
-const OpenAI = require('openai');
+const OpenAI = require("openai");
 const OPENAI_API_KEY = process.env.OPENAI_API_KEY;
 
 const openai = new OpenAI({
-  apiKey: OPENAI_API_KEY // This is the default and can be omitted
+  apiKey: OPENAI_API_KEY, // This is the default and can be omitted
 });
-const appUrl = process.env.APP_URL || 'https://app.instaxbot.com';
+const appUrl =
+  process.env.APP_URL ||
+  "https://app.instaxbot.com";
 const regex = /\w+/g;
 let vectorDB = [];
 const config = require("../services/config");
@@ -123,95 +129,116 @@ const SECRET_KEY = process.env.JWT_SECRET_KEY;
   return token;
 }*/
 
+const { requireFeature, tenantIsolation } = require('../middleware/subscriptionCheck');
 
+function authenticateJWT(req, res, next) {
+  const token = req.header("Authorization")?.split(" ")[1]; // Extract token from Authorization header (Bearer token)
 
+  if (!token) {
+    return res.status(403).json({ message: "Access denied, token missing" });
+  }
 
+  jwt.verify(token, SECRET_KEY, (err, user) => {
+    if (err) {
+      return res.status(403).json({ message: "Invalid token" });
+    }
+
+    req.user = user; // Attach user data to request object
+    next(); // Proceed to the next middleware or route handler
+  });
+}
+
+const merchantRoute = (featureName) => {
+  return [authenticateJWT, tenantIsolation, requireFeature(featureName)];
+};
 
 // Attach routes to the main router
-router.use('/auth', authRoutes);
+router.use("/auth", authRoutes); // Public auth paths (signup/login/sso)
 //router.use('/chatmode', chatmodeRouter);
-router.use('/contactsroute', contactRoutes);
-router.use('/mainmoderoute', mainmodeRoutes);
-router.use('/fileuploadroute', fileuploadRoutes);
-router.use('/instagram_authroute', instagram_authRoutes);
-router.use('/messagesroute', messageRouter);
+router.use("/contactsroute", merchantRoute("liveChat"), contactRoutes);
+router.use("/mainmoderoute", merchantRoute("liveChat"), mainmodeRoutes);
+router.use("/fileuploadroute", authenticateJWT, tenantIsolation, fileuploadRoutes);
+router.use("/instagram_authroute", authenticateJWT, tenantIsolation, instagram_authRoutes);
+router.use("/messagesroute", merchantRoute("liveChat"), messageRouter);
 //router.use('/notificationsroute', notificationRoutes);
-router.use('/profileroute', profileRoutes);
-router.use('/protectedroute', protectedRoutes);
-router.use('/templatesroute', templatesRoutes);
-router.use('/usernameroute', usernameRoutes);
-router.use('/uploadmedia', uploadmediaRoutes);
-router.use('/urlconfigurationroute', urlconfigurationRoutes);
-router.use('/imageproxyroutes', imageProxyRoutes);
-router.use('/commentAutomationroute', commentAutomationRoutes);
-router.use('/productinventoryroute',productinventoryRoutes);
-router.use('/productinventorysizeroute',productinventorysizeRoutes);
-router.use('/checkoutroute',checkoutRoutes);
-router.use('/shippingmethodroute',shippingmethodRoutes);
-router.use('/productroute',productRoutes);
-router.use('/productsizeroute',productsizeRoutes);
-router.use('/verifysecurityaccesstokenroute',verifysecurityaccessTokenRoutes);
-router.use('/webhookroute', webhookRoutes);
-router.use('/templatemessageroute', templatemessageRoutes);
-router.use('/cartroute', cartRoutes);
-router.use('/cartsizeroute', cartsizeRoutes);
-router.use('/razorpayroute', razorpayRoutes);
-router.use('/dashboardroute', dashboardRoutes);
-router.use('/printingroute', printingRoutes);
-router.use('/packingroute', packingRoutes);
-router.use('/holdingroute', holdingRoutes);
-router.use('/orderroute', orderRoutes);
-router.use('/trackingroute', trackingRoutes);
-router.use('/welcomepageroute', welcomepageRoutes);
-router.use('/pincoderoute', pincodeRoutes);
-router.use('/orderdetailroute', orderdetailRoutes);
-router.use('/systemmenusroute', systemmenusRoutes);
-router.use('/headerroute', headerRoutes);
-router.use('/storycommentsAutomationroute', storycommentsAutomationRoutes);
-router.use('/accountprofileroute', accountprofileRoutes);
-router.use('/chatflowwelcomeroute', chatflowwelcomeRoutes);
-router.use('/apikeyroute', apikeyRoutes);
-router.use('/f3engineapiroute', f3engineapiRoutes);
-router.use('/dashboardnotificationroute', dashboardnotificationRoutes);
-router.use('/commentmoderationroute', commentmoderationRoutes);
-router.use('/analyticsroute', analyticsRoutes);
+router.use("/profileroute", authenticateJWT, tenantIsolation, profileRoutes);
+router.use("/protectedroute", authenticateJWT, protectedRoutes);
+router.use("/templatesroute", merchantRoute("templateMessages"), templatesRoutes);
+router.use("/usernameroute", authenticateJWT, tenantIsolation, usernameRoutes);
+router.use("/uploadmediaRoutes", authenticateJWT, tenantIsolation, uploadmediaRoutes);
+router.use("/urlconfigurationroute", authenticateJWT, tenantIsolation, urlconfigurationRoutes);
+router.use("/imageproxyroutes", authenticateJWT, tenantIsolation, imageProxyRoutes);
+router.use("/commentAutomationroute", merchantRoute("commentAutomation"), commentAutomationRoutes);
+router.use("/productinventoryroute", merchantRoute("productCatalog"), productinventoryRoutes);
+router.use("/productinventorysizeroute", merchantRoute("productCatalog"), productinventorysizeRoutes);
+router.use("/checkoutroute", checkoutRoutes); // Public buyer ordering
+router.use("/address-engine", addressEngineRoutes);
+router.use("/shippingmethodroute", shippingmethodRoutes); // Public buyer shipping options
+router.use("/productroute", productRoutes); // Public buyer products catalog
+router.use("/productsizeroute", productsizeRoutes); // Public buyer product sizes
+router.use("/verifysecurityaccesstokenroute", verifysecurityaccessTokenRoutes);
+router.use("/webhookroute", webhookRoutes); // Public Instagram webhook
+router.use("/templatemessageroute", merchantRoute("templateMessages"), templatemessageRoutes);
+router.use("/cartroute", cartRoutes); // Public buyer cart
+router.use("/cartsizeroute", cartsizeRoutes); // Public buyer cart sizes
+router.use("/razorpayroute", razorpayRoutes);
+router.use("/dashboardroute", authenticateJWT, tenantIsolation, dashboardRoutes);
+router.use("/printingroute", merchantRoute("productCatalog"), printingRoutes);
+router.use("/packingroute", merchantRoute("productCatalog"), packingRoutes);
+router.use("/holdingroute", merchantRoute("productCatalog"), holdingRoutes);
+router.use("/orderroute", merchantRoute("productCatalog"), orderRoutes);
+router.use("/trackingroute", merchantRoute("productCatalog"), trackingRoutes);
+router.use("/welcomepageroute", merchantRoute("aiAgent"), welcomepageRoutes);
+router.use("/pincoderoute", pincodeRoutes);
+router.use("/orderdetailroute", orderdetailRoutes); // Public buyer order details
+router.use("/systemmenusroute", merchantRoute("liveChat"), systemmenusRoutes);
+router.use("/headerroute", authenticateJWT, tenantIsolation, headerRoutes);
+router.use("/storycommentsAutomationroute", merchantRoute("storyAutomation"), storycommentsAutomationRoutes);
+router.use("/accountprofileroute", authenticateJWT, tenantIsolation, accountprofileRoutes);
+router.use("/chatflowwelcomeroute", merchantRoute("aiAgent"), chatflowwelcomeRoutes);
+router.use("/apikeyroute", merchantRoute("apiAccess"), apikeyRoutes);
+router.use("/f3engineapiroute", f3engineapiRoutes); // Internal/external engine routes handled by apiKeyAuth
+router.use("/dashboardnotificationroute", authenticateJWT, tenantIsolation, dashboardnotificationRoutes);
+router.use("/commentmoderationroute", merchantRoute("commentAutomation"), commentmoderationRoutes);
+router.use("/analytics", merchantRoute("analytics"), analyticsRoutes);
+//router.use("/aiInsightsroute", merchantRoute("aiAgent"), aiInsightsRoutes);
 
 const getJwtIdentity = (req, res, next) => {
   // Get token from Authorization header (Bearer token)
-  const token = req.header('Authorization')?.split(' ')[1];  // Extract Bearer token
+  const token = req.header("Authorization")?.split(" ")[1]; // Extract Bearer token
 
   if (!token) {
-    return res.status(403).json({ message: 'Access denied, token missing' });
+    return res.status(403).json({ message: "Access denied, token missing" });
   }
 
   // Verify and decode the token
   jwt.verify(token, SECRET_KEY, (err, decoded) => {
     if (err) {
-      return res.status(403).json({ message: 'Invalid token' });
+      return res.status(403).json({ message: "Invalid token" });
     }
 
     // Attach the user identity (e.g., user ID) to the request object
-    req.user = decoded;  // decoded contains the JWT payload
-    next();  // Call the next middleware or route handler
+    req.user = decoded; // decoded contains the JWT payload
+    next(); // Call the next middleware or route handler
   });
 };
 function authenticateJWT(req, res, next) {
-  const token = req.header('Authorization')?.split(' ')[1]; // Extract token from Authorization header (Bearer token)
+  const token = req.header("Authorization")?.split(" ")[1]; // Extract token from Authorization header (Bearer token)
 
   if (!token) {
-    return res.status(403).json({ message: 'Access denied, token missing' });
+    return res.status(403).json({ message: "Access denied, token missing" });
   }
 
   jwt.verify(token, SECRET_KEY, (err, user) => {
     if (err) {
-      return res.status(403).json({ message: 'Invalid token' });
+      return res.status(403).json({ message: "Invalid token" });
     }
 
-    req.user = user;  // Attach user data to request object
-    next();  // Proceed to the next middleware or route handler
+    req.user = user; // Attach user data to request object
+    next(); // Proceed to the next middleware or route handler
   });
 }
-router.all("*", function(req, res, next) {
+router.all("*", function (req, res, next) {
   // Use `x-forwarded-proto` if available, otherwise use `req.protocol`
   const reqProtocol = req.get("x-forwarded-proto")
     ? req.get("x-forwarded-proto").split(",")[0]
@@ -227,6 +254,6 @@ router.all("*", function(req, res, next) {
   }
   console.log(`Updated appUrl to ${config.appUrl}`);
   next();
-  });
+});
 
 module.exports = router;
