@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
-import { Search, Clock } from 'lucide-react';
+import { Search, Clock, Facebook, Instagram } from 'lucide-react';
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import TemplateMessage, { TemplateMessageProps } from '@/components/TemplateMessage';
@@ -12,22 +12,27 @@ import EmojiPicker, { EmojiClickData, Theme } from 'emoji-picker-react';
 
 
 
-// --- Instagram Profile Picture Component ---
-const InstagramProfilePic = ({
+// --- Profile Picture Component ---
+const ProfilePic = ({
   src,
   alt,
   size = "w-12 h-12",
-  borderSize = "p-0.5"
+  borderSize = "p-0.5",
+  platform = "instagram"
 }: {
   src?: string;
   alt: string;
   size?: string;
   borderSize?: string;
+  platform?: 'instagram' | 'facebook';
 }) => {
   const [imageError, setImageError] = useState(false);
+  const borderBg = platform === 'facebook'
+    ? 'bg-gradient-to-tr from-blue-600 to-blue-400'
+    : 'bg-gradient-to-tr from-yellow-400 via-red-500 to-pink-500';
 
   return (
-    <div className={`${size} rounded-full bg-gradient-to-tr from-yellow-400 via-red-500 to-pink-500 ${borderSize} flex-shrink-0`}>
+    <div className={`${size} rounded-full ${borderBg} ${borderSize} flex-shrink-0`}>
       <div className="w-full h-full rounded-full bg-white p-0.5">
         {src && !imageError ? (
           <img
@@ -48,8 +53,8 @@ const InstagramProfilePic = ({
               strokeLinejoin="round"
               className="w-3/5 h-3/5 text-gray-400"
             >
-              <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
-              <circle cx="12" cy="7" r="4"/>
+              <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+              <circle cx="12" cy="7" r="4" />
             </svg>
           </div>
         )}
@@ -79,6 +84,7 @@ interface Contact {
   name: string;
   profile_pic?: string;
   chatMode: 'chat' | 'human';
+  platform?: 'instagram' | 'facebook';
   lastMessage?: {
     message: string;
     response: string;
@@ -96,6 +102,7 @@ interface Message {
   message: string;
   response?: string;
   Timestamp: string;
+  platform?: 'instagram' | 'facebook';
   audioUrl?: string;
   transcription?: string;
   carouselData?: {
@@ -239,6 +246,7 @@ export default function LiveChat() {
   const [selectedContact, setSelectedContact] = useState<Contact | null>(null);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
+  const [platformFilter, setPlatformFilter] = useState<'all' | 'instagram' | 'facebook'>('all');
   const [messages, setMessages] = useState<Message[]>([]);
   const [newMessage, setNewMessage] = useState('');
   const [sendingMessage, setSendingMessage] = useState(false);
@@ -588,7 +596,7 @@ export default function LiveChat() {
     wsService.onConnect(handleConnect);
 
     if (!wsService.isConnected()) {
-      const appUrl = process.env.REACT_APP_API_URL || 'https://app.instaxbot.com';
+      const appUrl = process.env.REACT_APP_API_URL || window.location.origin;
       wsService.connect(appUrl);
     }
 
@@ -731,12 +739,30 @@ export default function LiveChat() {
       const searchTerms = searchQuery.toLowerCase();
       const name = contact.name?.toLowerCase() || '';
       const username = contact.username?.toLowerCase() || '';
-      return name.includes(searchTerms) || username.includes(searchTerms);
+      const matchesSearch = name.includes(searchTerms) || username.includes(searchTerms);
+
+      const contactPlatform = contact.platform || 'instagram';
+      const matchesPlatform = platformFilter === 'all' || contactPlatform === platformFilter;
+
+      return matchesSearch && matchesPlatform;
     })
     .sort((a, b) => {
       const aTime = a.lastMessage?.Timestamp || a.createdAt;
       const bTime = b.lastMessage?.Timestamp || b.createdAt;
       return new Date(bTime).getTime() - new Date(aTime).getTime();
+    });
+
+  const filteredHumanAgentContacts = humanAgentContacts
+    .filter(contact => {
+      const searchTerms = searchQuery.toLowerCase();
+      const name = contact.name?.toLowerCase() || '';
+      const username = contact.username?.toLowerCase() || '';
+      const matchesSearch = name.includes(searchTerms) || username.includes(searchTerms);
+
+      const contactPlatform = contact.platform || 'instagram';
+      const matchesPlatform = platformFilter === 'all' || contactPlatform === platformFilter;
+
+      return matchesSearch && matchesPlatform;
     });
 
   const formatMessageDate = (timestamp: string) => {
@@ -1014,6 +1040,42 @@ export default function LiveChat() {
         </div>
 
         <div className="overflow-y-auto flex-1 pr-1 pb-20 md:pb-0">
+          {/* Platform filter tabs */}
+          <div className="flex mb-4 gap-2 flex-shrink-0">
+            <button
+              onClick={() => setPlatformFilter('all')}
+              className={`flex-1 py-1.5 px-3 text-xs font-semibold rounded-xl border transition-all ${
+                platformFilter === 'all'
+                  ? 'bg-orange-500 text-white border-orange-500 shadow-sm'
+                  : 'bg-white text-gray-600 border-gray-200 hover:bg-gray-50'
+              }`}
+            >
+              All
+            </button>
+            <button
+              onClick={() => setPlatformFilter('instagram')}
+              className={`flex-1 py-1.5 px-2 text-xs font-semibold rounded-xl border flex items-center justify-center gap-1 transition-all ${
+                platformFilter === 'instagram'
+                  ? 'bg-[#E4405F] text-white border-[#E4405F] shadow-sm'
+                  : 'bg-white text-gray-600 border-gray-200 hover:bg-gray-50'
+              }`}
+            >
+              <Instagram className="w-3.5 h-3.5" />
+              Instagram
+            </button>
+            <button
+              onClick={() => setPlatformFilter('facebook')}
+              className={`flex-1 py-1.5 px-2 text-xs font-semibold rounded-xl border flex items-center justify-center gap-1 transition-all ${
+                platformFilter === 'facebook'
+                  ? 'bg-[#1877F2] text-white border-[#1877F2] shadow-sm'
+                  : 'bg-white text-gray-600 border-gray-200 hover:bg-gray-50'
+              }`}
+            >
+              <Facebook className="w-3.5 h-3.5" />
+              Facebook
+            </button>
+          </div>
+
           {loading ? (
             <div className="flex justify-center items-center py-4">
               <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-orange-500" />
@@ -1022,26 +1084,32 @@ export default function LiveChat() {
             <>
               {activeTab === 'humanAgent' ? (
                 <>
-                  {humanAgentContacts.length > 0 ? (
-                    humanAgentContacts.map((contact) => (
+                  {filteredHumanAgentContacts.length > 0 ? (
+                    filteredHumanAgentContacts.map((contact) => (
                       <div
                         key={contact._id}
                         onClick={() => handleContactSelect(contact)}
                         className={`flex items-start p-3 rounded-xl cursor-pointer hover:bg-gray-50 mb-2 transition-colors ${selectedContact?.senderId === contact.senderId ? 'bg-orange-50' : ''}`}
                       >
-                        <InstagramProfilePic
+                        <ProfilePic
                           src={contact.profile_pic}
                           alt={contact.name === "Nil" ? contact.username : contact.name}
                           size="w-12 h-12"
+                          platform={contact.platform}
                         />
                         <div className="ml-3 flex-1 min-w-0 overflow-hidden">
                           <div className="flex justify-between items-start gap-2">
                             {/* ── Contact name: lg+ keeps original, mobile matches ProductInventory label size (14px bold) ── */}
                             <span
-                              className="truncate lg:font-semibold lg:text-sm font-bold text-[14px] text-gray-800"
+                              className="truncate lg:font-semibold lg:text-sm font-bold text-[14px] text-gray-800 flex items-center gap-1"
                               style={{ wordBreak: 'break-word', overflowWrap: 'anywhere' }}
                             >
                               {contact.name === "Nil" ? contact.username : contact.name}
+                              {contact.platform === 'facebook' ? (
+                                <Facebook className="w-3.5 h-3.5 text-[#1877F2] shrink-0" />
+                              ) : (
+                                <Instagram className="w-3.5 h-3.5 text-[#E4405F] shrink-0" />
+                              )}
                             </span>
                             <span className="text-xs text-gray-400 flex-shrink-0 whitespace-nowrap">
                               {contact.lastMessage ? formatLastMessageTime(contact.lastMessage.Timestamp) : formatLastMessageTime(contact.createdAt)}
@@ -1054,7 +1122,7 @@ export default function LiveChat() {
                   ) : (
                     <div className="text-gray-500 text-center p-4">No support agents available</div>
                   )}
-                  {humanAgentContacts.length > 0 && (
+                  {filteredHumanAgentContacts.length > 0 && (
                     <div className="mt-3 flex space-x-4">
                       {hasMoreHumanAgents && (
                         <Button onClick={loadMoreHumanAgents} disabled={isLoadingMoreHumanAgents} className="flex-1 bg-white text-orange-500 hover:text-orange-600 border border-orange-500 hover:bg-orange-50">
@@ -1071,34 +1139,44 @@ export default function LiveChat() {
                 </>
               ) : (
                 <>
-                  {filteredContacts.map((contact) => (
-                    <div
-                      key={contact._id}
-                      onClick={() => handleContactSelect(contact)}
-                      className={`flex items-start p-3 rounded-xl cursor-pointer hover:bg-gray-50 mb-2 transition-colors ${selectedContact?.senderId === contact.senderId ? 'bg-orange-50' : ''}`}
-                    >
-                      <InstagramProfilePic
-                        src={contact.profile_pic}
-                        alt={contact.name === "Nil" ? contact.username : contact.name}
-                        size="w-12 h-12"
-                      />
-                      <div className="ml-3 flex-1 min-w-0 overflow-hidden">
-                        <div className="flex justify-between items-start gap-2">
-                          {/* ── Contact name: lg+ keeps original, mobile matches ProductInventory label size (14px bold) ── */}
-                          <span
-                            className="truncate lg:font-semibold lg:text-sm font-bold text-[14px] text-gray-800"
-                            style={{ wordBreak: 'break-word', overflowWrap: 'anywhere' }}
-                          >
-                            {contact.name === "Nil" ? contact.username : contact.name}
-                          </span>
-                          <span className="text-xs text-gray-400 flex-shrink-0 whitespace-nowrap">
-                            {contact.lastMessage ? formatLastMessageTime(contact.lastMessage.Timestamp) : formatLastMessageTime(contact.createdAt)}
-                          </span>
+                  {filteredContacts.length > 0 ? (
+                    filteredContacts.map((contact) => (
+                      <div
+                        key={contact._id}
+                        onClick={() => handleContactSelect(contact)}
+                        className={`flex items-start p-3 rounded-xl cursor-pointer hover:bg-gray-50 mb-2 transition-colors ${selectedContact?.senderId === contact.senderId ? 'bg-orange-50' : ''}`}
+                      >
+                        <ProfilePic
+                          src={contact.profile_pic}
+                          alt={contact.name === "Nil" ? contact.username : contact.name}
+                          size="w-12 h-12"
+                          platform={contact.platform}
+                        />
+                        <div className="ml-3 flex-1 min-w-0 overflow-hidden">
+                          <div className="flex justify-between items-start gap-2">
+                            {/* ── Contact name: lg+ keeps original, mobile matches ProductInventory label size (14px bold) ── */}
+                            <span
+                              className="truncate lg:font-semibold lg:text-sm font-bold text-[14px] text-gray-800 flex items-center gap-1"
+                              style={{ wordBreak: 'break-word', overflowWrap: 'anywhere' }}
+                            >
+                              {contact.name === "Nil" ? contact.username : contact.name}
+                              {contact.platform === 'facebook' ? (
+                                <Facebook className="w-3.5 h-3.5 text-[#1877F2] shrink-0" />
+                              ) : (
+                                <Instagram className="w-3.5 h-3.5 text-[#E4405F] shrink-0" />
+                              )}
+                            </span>
+                            <span className="text-xs text-gray-400 flex-shrink-0 whitespace-nowrap">
+                              {contact.lastMessage ? formatLastMessageTime(contact.lastMessage.Timestamp) : formatLastMessageTime(contact.createdAt)}
+                            </span>
+                          </div>
+                          <p className="text-sm text-gray-500 truncate">{renderLastMessage(contact)}</p>
                         </div>
-                        <p className="text-sm text-gray-500 truncate">{renderLastMessage(contact)}</p>
                       </div>
-                    </div>
-                  ))}
+                    ))
+                  ) : (
+                    <div className="text-gray-500 text-center p-4">No contacts found</div>
+                  )}
                   {hasMore && (
                     <Button onClick={loadMoreContacts} disabled={isLoadingMore} className="bg-white text-orange-500 hover:text-orange-600 border border-orange-500 hover:bg-orange-50 w-full mt-2">
                       {isLoadingMore ? <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-orange-500" /> : 'Load More'}
@@ -1134,15 +1212,21 @@ export default function LiveChat() {
                     <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m15 18-6-6 6-6" /></svg>
                   </button>
                   <div className="flex-shrink-0">
-                    <InstagramProfilePic
+                    <ProfilePic
                       src={selectedContact.profile_pic}
                       alt={selectedContact.name === "Nil" ? selectedContact.username : selectedContact.name}
                       size="w-9 h-9 sm:w-10 sm:h-10"
+                      platform={selectedContact.platform}
                     />
                   </div>
                   <div className="ml-2 sm:ml-4 min-w-0 flex-1 overflow-hidden">
-                    <div className="font-bold text-sm sm:text-lg text-gray-900" style={{ wordBreak: 'break-word', overflowWrap: 'anywhere' }}>
+                    <div className="font-bold text-sm sm:text-lg text-gray-900 flex items-center gap-1.5" style={{ wordBreak: 'break-word', overflowWrap: 'anywhere' }}>
                       {selectedContact.name === "Nil" ? selectedContact.username : selectedContact.name}
+                      {selectedContact.platform === 'facebook' ? (
+                        <Facebook className="w-4.5 h-4.5 text-[#1877F2] shrink-0" />
+                      ) : (
+                        <Instagram className="w-4.5 h-4.5 text-[#E4405F] shrink-0" />
+                      )}
                     </div>
                   </div>
                 </div>
@@ -1290,11 +1374,12 @@ export default function LiveChat() {
                             {message.senderId === selectedContact?.senderId && message.message && (
                               <div className="flex justify-start items-end mb-1">
                                 <div className="flex-shrink-0 mr-2">
-                                  <InstagramProfilePic
+                                  <ProfilePic
                                     src={selectedContact.profile_pic}
                                     alt="profile"
                                     size="w-8 h-8"
                                     borderSize="p-[2px]"
+                                    platform={selectedContact.platform}
                                   />
                                 </div>
                                 <div
@@ -1367,8 +1452,8 @@ export default function LiveChat() {
                         onClick={() => setShowEmojiPicker(!showEmojiPicker)}
                       >
                         <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                          <circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/>
-                          <line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/>
+                          <circle cx="12" cy="12" r="10" /><path d="M8 14s1.5 2 4 2 4-2 4-2" />
+                          <line x1="9" y1="9" x2="9.01" y2="9" /><line x1="15" y1="9" x2="15.01" y2="9" />
                         </svg>
                       </button>
                       {showEmojiPicker && (
@@ -1391,8 +1476,8 @@ export default function LiveChat() {
                     {/* Image Attachment */}
                     <label htmlFor="image-upload" className="p-1 text-gray-400 hover:text-gray-600 cursor-pointer mx-1 flex-shrink-0">
                       <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                        <rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/>
-                        <path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/>
+                        <rect width="18" height="18" x="3" y="3" rx="2" ry="2" /><circle cx="9" cy="9" r="2" />
+                        <path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21" />
                       </svg>
                       <input id="image-upload" type="file" accept="image/*" onChange={handleImageUpload} className="hidden" />
                     </label>
@@ -1405,7 +1490,7 @@ export default function LiveChat() {
                         disabled={sendingMessage}
                       >
                         <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                          <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>
+                          <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" />
                         </svg>
                       </button>
                     )}
@@ -1415,11 +1500,10 @@ export default function LiveChat() {
                   <Button
                     onClick={handleSend}
                     disabled={sendingMessage || (!newMessage.trim() && !uploadingMedia)}
-                    className={`h-[50px] w-[50px] flex-shrink-0 rounded-xl flex items-center justify-center transition-all shadow-md ${
-                      newMessage.trim()
+                    className={`h-[50px] w-[50px] flex-shrink-0 rounded-xl flex items-center justify-center transition-all shadow-md ${newMessage.trim()
                         ? 'bg-gradient-to-r from-red-600 to-orange-400 hover:shadow-lg hover:opacity-90'
                         : 'bg-gray-200 cursor-not-allowed'
-                    }`}
+                      }`}
                   >
                     {sendingMessage
                       ? <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-white" />

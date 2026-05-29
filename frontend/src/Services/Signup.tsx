@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -7,8 +7,13 @@ import axios from 'axios';
 import { useNavigate, Link } from 'react-router-dom';
 import InstaxbotLogo from '../assets/Instaxbot_Logo2.jpeg';
 import RobotImage from '../assets/signup.png';
+import { clearStorage } from '../utils/storage';
 
 export default function SignupPage(): JSX.Element {
+  useEffect(() => {
+    clearStorage();
+  }, []);
+
   const [email, setEmail] = useState<string>('');
   const [password, setPassword] = useState<string>('');
   const [name, setName] = useState<string>('');
@@ -24,7 +29,7 @@ export default function SignupPage(): JSX.Element {
   const handleSignUp = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
-      const response = await axios.post('https://app.instaxbot.com/api/auth/signup', {
+      const response = await axios.post('/api/auth/signup', {
         name,
         email,
         password,

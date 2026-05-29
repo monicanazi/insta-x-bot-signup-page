@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
   Bot, ShoppingBag, Activity,
   MessageSquare, Package, IndianRupee, GalleryHorizontal, Send,
@@ -10,8 +11,8 @@ import { Button } from "@/components/ui/button";
 import EmojiPicker, { EmojiClickData, Theme } from 'emoji-picker-react';
 
 // ----------------- CONFIG -----------------
-const API_BASE_URL_CHATBOT = "https://app.instaxbot.com/api/dashboardroute/chatbot";
-const API_BASE_URL_DASHBOARD = "https://app.instaxbot.com/api/dashboardroute";
+const API_BASE_URL_CHATBOT = "/api/dashboardroute/chatbot";
+const API_BASE_URL_DASHBOARD = "/api/dashboardroute";
 
 // ----------------- TYPES -----------------
 interface Message {
@@ -106,8 +107,8 @@ const MiniDonut = ({
             <stop offset="100%" stopColor={color === '#E86C15' ? '#D63031' : color} />
           </linearGradient>
         </defs>
-        <circle cx={size/2} cy={size/2} r={radius} stroke="#F3E9E2" strokeWidth={strokeWidth} fill="transparent" strokeLinecap="round" />
-        <circle cx={size/2} cy={size/2} r={radius} stroke={`url(#${id})`} strokeWidth={strokeWidth} fill="transparent"
+        <circle cx={size / 2} cy={size / 2} r={radius} stroke="#F3E9E2" strokeWidth={strokeWidth} fill="transparent" strokeLinecap="round" />
+        <circle cx={size / 2} cy={size / 2} r={radius} stroke={`url(#${id})`} strokeWidth={strokeWidth} fill="transparent"
           strokeDasharray={circumference} strokeDashoffset={offset} strokeLinecap="round"
           className="transition-all duration-1000 ease-out" />
       </svg>
@@ -300,7 +301,7 @@ function Chatbot() {
               <div className="flex justify-start mb-3">
                 <div className="w-6 h-6 rounded-full bg-gradient-to-r from-[#F57F26] to-[#D63031] flex items-center justify-center text-white mr-2"><Bot size={12} /></div>
                 <div className="bg-white p-3 rounded-2xl rounded-bl-none shadow-sm flex gap-1 items-center">
-                  {[0,1,2].map(i => <div key={i} className="w-1.5 h-1.5 bg-gray-400 rounded-full" style={{ animation: `bounce 1s infinite ${i * 0.2}s` }} />)}
+                  {[0, 1, 2].map(i => <div key={i} className="w-1.5 h-1.5 bg-gray-400 rounded-full" style={{ animation: `bounce 1s infinite ${i * 0.2}s` }} />)}
                 </div>
               </div>
             )}
@@ -339,6 +340,7 @@ function Chatbot() {
 
 // =================== MAIN DASHBOARD ===================
 export default function Dashboard() {
+  const navigate = useNavigate();
   const [tenentId] = useState<string | null>(() => localStorage.getItem('tenentid'));
   const [timeframe, setTimeframe] = useState<'today' | 'last7days' | 'last30days'>('today');
   const [statsLoading, setStatsLoading] = useState(true);
@@ -355,11 +357,19 @@ export default function Dashboard() {
     })
       .then(r => r.json())
       .then(result => {
-        if (result.success) setInstagramData({ profile: result.data.profile, loading: false, error: null });
-        else setInstagramData({ profile: null, loading: false, error: result.message || 'Failed' });
+        if (result.success) {
+          setInstagramData({ profile: result.data.profile, loading: false, error: null });
+        } else {
+          setInstagramData({ profile: null, loading: false, error: result.message || 'Failed' });
+          // Instagram is not connected (e.g. 404 or expired token) — block dashboard access
+          localStorage.removeItem(`ig_onboarding_done_${tenentId}`);
+          navigate('/embed');
+        }
       })
-      .catch(() => setInstagramData({ profile: null, loading: false, error: 'Network error' }));
-  }, [tenentId]);
+      .catch(() => {
+        setInstagramData({ profile: null, loading: false, error: 'Network error' });
+      });
+  }, [tenentId, navigate]);
 
   useEffect(() => {
     if (!tenentId) return;
@@ -376,20 +386,20 @@ export default function Dashboard() {
       .then(d => {
         if (!d.success) throw new Error(d.message || 'API returned success:false');
         setStats({
-          totalResponses:    d.totalResponses    ?? 0,
-          botMessages:       d.botMessages       ?? 0,
-          robotMessages:     d.robotMessages     ?? 0,
-          templateMessages:  d.templateMessages  ?? 0,
-          carouselMessages:  d.carouselMessages  ?? 0,
-          commentReplies:    d.commentReplies    ?? 0,
-          totalOrders:       d.totalOrders       ?? 0,
-          totalOrderAmount:  d.totalOrderAmount  ?? 0,
+          totalResponses: d.totalResponses ?? 0,
+          botMessages: d.botMessages ?? 0,
+          robotMessages: d.robotMessages ?? 0,
+          templateMessages: d.templateMessages ?? 0,
+          carouselMessages: d.carouselMessages ?? 0,
+          commentReplies: d.commentReplies ?? 0,
+          totalOrders: d.totalOrders ?? 0,
+          totalOrderAmount: d.totalOrderAmount ?? 0,
           loading: false,
           allTimeStats: {
-            totalOrders:        d.allTimeStats?.totalOrders        ?? 0,
-            totalRevenue:       d.allTimeStats?.totalRevenue       ?? 0,
-            totalCount:         d.allTimeStats?.totalCount         ?? 0,
-            activeCustomers:    d.allTimeStats?.activeCustomers    ?? 0,
+            totalOrders: d.allTimeStats?.totalOrders ?? 0,
+            totalRevenue: d.allTimeStats?.totalRevenue ?? 0,
+            totalCount: d.allTimeStats?.totalCount ?? 0,
+            activeCustomers: d.allTimeStats?.activeCustomers ?? 0,
             totalStoryComments: d.allTimeStats?.totalStoryComments ?? 0,
           },
           monthlyRevenueData: Array.isArray(d.monthlyRevenueData) ? d.monthlyRevenueData : [],
@@ -407,18 +417,18 @@ export default function Dashboard() {
 
   const formatCount = (num: number) =>
     num >= 1_000_000 ? (num / 1_000_000).toFixed(1) + 'M'
-    : num >= 1_000   ? (num / 1_000).toFixed(1) + 'k'
-    : String(num);
+      : num >= 1_000 ? (num / 1_000).toFixed(1) + 'k'
+        : String(num);
 
-  const yAxisLabels    = ['50k', '40k', '30k', '20k', '10k', '0'];
-  const MAX_CHART_VAL  = 50000;
-  const ordersDonutPct = stats.totalOrders       > 0 ? Math.min((stats.totalOrders / 50) * 100, 100)         : 0;
-  const revenueDonutPct= stats.totalOrderAmount  > 0 ? Math.min((stats.totalOrderAmount / 10000) * 100, 100) : 0;
-  const timeLabel      = timeframe === 'today' ? 'Today' : timeframe === 'last7days' ? 'Last 7 Days' : 'Last 30 Days';
+  const yAxisLabels = ['50k', '40k', '30k', '20k', '10k', '0'];
+  const MAX_CHART_VAL = 50000;
+  const ordersDonutPct = stats.totalOrders > 0 ? Math.min((stats.totalOrders / 50) * 100, 100) : 0;
+  const revenueDonutPct = stats.totalOrderAmount > 0 ? Math.min((stats.totalOrderAmount / 10000) * 100, 100) : 0;
+  const timeLabel = timeframe === 'today' ? 'Today' : timeframe === 'last7days' ? 'Last 7 Days' : 'Last 30 Days';
 
-  const cardBase  = 'bg-white rounded-[20px] shadow-[0_4px_20px_rgb(0,0,0,0.03)] border border-gray-100 flex flex-col';
+  const cardBase = 'bg-white rounded-[20px] shadow-[0_4px_20px_rgb(0,0,0,0.03)] border border-gray-100 flex flex-col';
   const innerCard = 'bg-[#F9FAFB] rounded-[16px] p-3 flex flex-col justify-between relative hover:bg-gray-100 transition-colors border border-transparent hover:border-gray-200/50 overflow-visible';
-  const iconBox   = 'bg-[#FFF7ED] rounded-xl w-8 h-8 flex items-center justify-center text-[#E86C15] shadow-sm shrink-0';
+  const iconBox = 'bg-[#FFF7ED] rounded-xl w-8 h-8 flex items-center justify-center text-[#E86C15] shadow-sm shrink-0';
 
   if (!tenentId) return (
     <div className="h-screen w-screen flex items-center justify-center bg-[#F6F6F6] text-gray-500 font-medium font-['Poppins']">
@@ -433,9 +443,9 @@ export default function Dashboard() {
       </h2>
       <div className="mobile-profile-stats flex items-stretch mt-4 w-full pt-3">
         {[
-          { val: instagramData.profile?.media_count     ?? 0, label: 'Posts',     fmt: undefined },
+          { val: instagramData.profile?.media_count ?? 0, label: 'Posts', fmt: undefined },
           { val: instagramData.profile?.followers_count ?? 0, label: 'Followers', fmt: formatCount },
-          { val: instagramData.profile?.follows_count   ?? 0, label: 'Following', fmt: undefined },
+          { val: instagramData.profile?.follows_count ?? 0, label: 'Following', fmt: undefined },
         ].map(({ val, label, fmt }, i) => (
           <div
             key={label}
@@ -728,11 +738,11 @@ export default function Dashboard() {
                 </div>
                 <div className="flex-1 ml-9 mr-2 relative flex items-end justify-between border-b border-gray-300 z-10 pb-1">
                   {statsLoading ? (
-                    Array.from({ length: 12 }).map((_, i) => <div key={i} className="w-3 xl:w-4 bg-gray-200 animate-pulse rounded-t-sm" style={{ height: `${[38,52,28,60,42,68,35,55,45,58,32,50][i]}%` }} />)
+                    Array.from({ length: 12 }).map((_, i) => <div key={i} className="w-3 xl:w-4 bg-gray-200 animate-pulse rounded-t-sm" style={{ height: `${[38, 52, 28, 60, 42, 68, 35, 55, 45, 58, 32, 50][i]}%` }} />)
                   ) : stats.monthlyRevenueData.length > 0 ? (
                     stats.monthlyRevenueData.map((data, idx) => {
                       const totalH = Math.min((data.revenue / MAX_CHART_VAL) * 100, 100);
-                      const costH  = Math.min((data.cost   / MAX_CHART_VAL) * 100, 100);
+                      const costH = Math.min((data.cost / MAX_CHART_VAL) * 100, 100);
                       return (
                         <div key={idx} className="flex flex-col items-center justify-end h-full w-full group relative pt-2">
                           <div className="w-3 xl:w-4 h-full flex flex-col justify-end transition-transform group-hover:scale-105 duration-200 origin-bottom">

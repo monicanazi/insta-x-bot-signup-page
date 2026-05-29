@@ -79,6 +79,7 @@ const f3engineapiRoutes = require('./f3engineapiRoutes');
 const dashboardnotificationRoutes = require('./dashboardnotificationRoutes');
 const commentmoderationRoutes = require('./commentmoderationRoutes');
 const analyticsRoutes = require('./analyticsRoutes');
+const configRoute = require('./configRoute');
 //const websocketRoutes = require('./websocketRoutes');
 //const franc = require('franc-min');
 //const WebSocket = require('ws');
@@ -93,7 +94,7 @@ router.use(cors({
 let mode;
 const processedMessages = new Set();
 const processedPayloads = new Set();
-const TIME_WINDOW_MS = 10*60;
+const TIME_WINDOW_MS = 10 * 60;
 let lastProcessedTime = 0;
 
 //const WebSocket = require('ws');
@@ -106,7 +107,7 @@ const OPENAI_API_KEY = process.env.OPENAI_API_KEY;
 const openai = new OpenAI({
   apiKey: OPENAI_API_KEY // This is the default and can be omitted
 });
-const appUrl = process.env.APP_URL || 'https://app.instaxbot.com';
+const appUrl = process.env.APP_URL || '';
 const regex = /\w+/g;
 let vectorDB = [];
 const config = require("../services/config");
@@ -144,13 +145,13 @@ router.use('/uploadmedia', uploadmediaRoutes);
 router.use('/urlconfigurationroute', urlconfigurationRoutes);
 router.use('/imageproxyroutes', imageProxyRoutes);
 router.use('/commentAutomationroute', commentAutomationRoutes);
-router.use('/productinventoryroute',productinventoryRoutes);
-router.use('/productinventorysizeroute',productinventorysizeRoutes);
-router.use('/checkoutroute',checkoutRoutes);
-router.use('/shippingmethodroute',shippingmethodRoutes);
-router.use('/productroute',productRoutes);
-router.use('/productsizeroute',productsizeRoutes);
-router.use('/verifysecurityaccesstokenroute',verifysecurityaccessTokenRoutes);
+router.use('/productinventoryroute', productinventoryRoutes);
+router.use('/productinventorysizeroute', productinventorysizeRoutes);
+router.use('/checkoutroute', checkoutRoutes);
+router.use('/shippingmethodroute', shippingmethodRoutes);
+router.use('/productroute', productRoutes);
+router.use('/productsizeroute', productsizeRoutes);
+router.use('/verifysecurityaccesstokenroute', verifysecurityaccessTokenRoutes);
 router.use('/webhookroute', webhookRoutes);
 router.use('/templatemessageroute', templatemessageRoutes);
 router.use('/cartroute', cartRoutes);
@@ -175,6 +176,7 @@ router.use('/f3engineapiroute', f3engineapiRoutes);
 router.use('/dashboardnotificationroute', dashboardnotificationRoutes);
 router.use('/commentmoderationroute', commentmoderationRoutes);
 router.use('/analyticsroute', analyticsRoutes);
+router.use('/config', configRoute);
 
 const getJwtIdentity = (req, res, next) => {
   // Get token from Authorization header (Bearer token)
@@ -211,7 +213,7 @@ function authenticateJWT(req, res, next) {
     next();  // Proceed to the next middleware or route handler
   });
 }
-router.all("*", function(req, res, next) {
+router.all("*", function (req, res, next) {
   // Use `x-forwarded-proto` if available, otherwise use `req.protocol`
   const reqProtocol = req.get("x-forwarded-proto")
     ? req.get("x-forwarded-proto").split(",")[0]
@@ -227,6 +229,6 @@ router.all("*", function(req, res, next) {
   }
   console.log(`Updated appUrl to ${config.appUrl}`);
   next();
-  });
+});
 
 module.exports = router;

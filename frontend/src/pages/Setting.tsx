@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { useLocation } from "react-router-dom";
 import {
   FileUp,
   MessageSquareText,
@@ -19,7 +20,7 @@ import {
 } from "lucide-react";
 
 
-import Frontpage from "./Embed";
+import ManageInstagramAccount from "./ManageInstagramAccount";
 import WebsiteURLConfiguration from "./WebsiteUrlConfiguration";
 import ShippingPage from "./ShippingPage";
 import RazorpayConnect from "./RazorpayConnect";
@@ -49,7 +50,7 @@ interface SettingSection {
 }
 
 const sections: SettingSection[] = [
-  
+
   {
     label: "Commerce",
     items: [
@@ -93,10 +94,10 @@ const sections: SettingSection[] = [
     items: [
       {
         icon: Instagram,
-        title: "Instagram Connect",
-        description: "Connect and embed your Instagram account",
-        key: "embed",
-        component: Frontpage,
+        title: "Manage Connected Account",
+        description: "View and manage your connected Instagram account",
+        key: "manage-instagram",
+        component: ManageInstagramAccount,
       },
     ],
   },
@@ -219,26 +220,23 @@ function SidebarNav({
                 <button
                   key={item.key}
                   onClick={() => onSelect(item.key)}
-                  className={`ui-module-list-item ${
-                    isActive
-                      ? "ui-module-list-item-active"
-                      : ""
-                  }`}
+                  className={`ui-module-list-item ${isActive
+                    ? "ui-module-list-item-active"
+                    : ""
+                    }`}
                 >
                   <div
                     className="ui-module-icon-badge"
                   >
                     <item.icon
-                      className={`w-4 h-4 ${
-                        isActive ? "text-[#E87028]" : "text-gray-400"
-                      }`}
+                      className={`w-4 h-4 ${isActive ? "text-[#E87028]" : "text-gray-400"
+                        }`}
                     />
                   </div>
                   <div className="min-w-0 flex-1">
                     <p
-                      className={`text-sm font-medium leading-tight truncate ${
-                        isActive ? "text-[#E87028]" : "text-gray-700"
-                      }`}
+                      className={`text-sm font-medium leading-tight truncate ${isActive ? "text-[#E87028]" : "text-gray-700"
+                        }`}
                     >
                       {item.title}
                     </p>
@@ -260,8 +258,26 @@ function SidebarNav({
 }
 
 export default function Setting() {
-  const [activeKey, setActiveKey] = useState<string>(allItems[0].key);
+  const location = useLocation();
+  const getTabFromUrl = () => {
+    const params = new URLSearchParams(location.search);
+    const tab = params.get("tab");
+    if (tab && allItems.some((item) => item.key === tab)) {
+      return tab;
+    }
+    return allItems[0].key;
+  };
+
+  const [activeKey, setActiveKey] = useState<string>(getTabFromUrl);
   const [drawerOpen, setDrawerOpen] = useState(false);
+
+  useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    const tab = params.get("tab");
+    if (tab && allItems.some((item) => item.key === tab)) {
+      setActiveKey(tab);
+    }
+  }, [location.search]);
 
   const activeItem = allItems.find((i) => i.key === activeKey) ?? allItems[0];
   const ActiveComponent = activeItem.component;
@@ -295,9 +311,8 @@ export default function Setting() {
 
       {/* ── Mobile Drawer ── */}
       <div
-        className={`md:hidden fixed top-[57px] left-0 z-50 w-[260px] bg-white shadow-xl transform transition-transform duration-300 ease-in-out overflow-y-auto ${
-          drawerOpen ? "translate-x-0" : "-translate-x-full"
-        }`}
+        className={`md:hidden fixed top-[57px] left-0 z-50 w-[260px] bg-white shadow-xl transform transition-transform duration-300 ease-in-out overflow-y-auto ${drawerOpen ? "translate-x-0" : "-translate-x-full"
+          }`}
         style={{ height: "calc(100% - 57px - 80px)", paddingBottom: "12px" }}
       >
         <div className="flex items-center justify-end px-5 pt-3 pb-2">
@@ -332,4 +347,5 @@ export default function Setting() {
     </div>
   );
 }
+
 

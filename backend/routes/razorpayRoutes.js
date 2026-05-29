@@ -9,8 +9,15 @@ const crypto = require('crypto');
 const axios = require('axios');
 const router = express.Router();
 const LongToken = require('../models/LongToken');
-const BASE_URL = 'https://app.instaxbot.com';
 const mongoose = require('mongoose');
+
+function getBaseUrl(req) {
+  if (process.env.APP_URL) return process.env.APP_URL;
+  const protocol = req.get("x-forwarded-proto")
+    ? req.get("x-forwarded-proto").split(",")[0]
+    : req.protocol;
+  return protocol + "://" + req.get("host");
+}
 // SMS Configuration
 const SMS_CONFIG = {
   authkey: process.env.MSG91_AUTH_KEY || '',
@@ -37,17 +44,17 @@ async function sendInstagramMessage(igId, userAccessToken, recipientId, messageT
       },
       timeout: 10000 // 10 second timeout
     });
-    
+
     console.log('Instagram message sent successfully', response.data);
     return { success: true, message: messageTextWithEmoji };
-    
+
   } catch (error) {
     console.error('Instagram message sending failed:', {
       error: error.response?.data || error.message,
       status: error.response?.status,
       recipientId: recipientId
     });
-    
+
     throw new Error(`Instagram message failed: ${error.response?.data?.error?.message || error.message}`);
   }
 }
@@ -55,14 +62,14 @@ async function sendInstagramMessage(igId, userAccessToken, recipientId, messageT
 // ✅ Improved address splitting function
 function splitAddressIntoThreeParts(address) {
   if (!address || typeof address !== 'string') return ['', '', ''];
-  
+
   const maxLength = 40; // Max length per part for SMS
   const trimmedAddress = address.trim();
-  
+
   if (trimmedAddress.length <= maxLength) {
     return [trimmedAddress, '', ''];
   }
-  
+
   if (trimmedAddress.length <= maxLength * 2) {
     const midPoint = Math.ceil(trimmedAddress.length / 2);
     return [
@@ -71,7 +78,7 @@ function splitAddressIntoThreeParts(address) {
       ''
     ];
   }
-  
+
   // Split into 3 parts
   const thirdLength = Math.ceil(trimmedAddress.length / 3);
   return [
@@ -89,14 +96,14 @@ function formatAddressForSMS(order) {
     order.city,
     order.state
   ].filter(part => part && part.toString().trim().length > 0);
-  
+
   return addressParts.join(', ');
 }
 
 // ✅ Enhanced product formatting function
 function formatProductsForSMS(products) {
   console.log('formatProductsForSMS input:', products);
-  
+
   if (!products || products.length === 0) {
     return { part1: 'Your items', part2: '' };
   }
@@ -107,40 +114,40 @@ function formatProductsForSMS(products) {
       const qty = product.quantity || 1;
       return `${name} (x${qty})`;
     });
-    
+
     const allProducts = productNames.join(', ');
     console.log('All products combined:', allProducts);
 
     // Split products into 2 parts if too long
     const maxLength = 80; // Adjust based on SMS character limits
-    
+
     if (allProducts.length <= maxLength) {
       return { part1: allProducts, part2: '' };
     }
-    
+
     // Find a good split point (preferably at a comma)
     const halfLength = Math.ceil(allProducts.length / 2);
     let splitIndex = halfLength;
-    
+
     // Try to find a comma near the middle
     const nearbyComma = allProducts.lastIndexOf(', ', halfLength + 20);
     if (nearbyComma > halfLength - 20 && nearbyComma > 0) {
       splitIndex = nearbyComma + 2; // +2 to skip the comma and space
     }
-    
+
     const part1 = allProducts.substring(0, splitIndex).trim();
     const part2 = allProducts.substring(splitIndex).trim();
-    
+
     console.log('Products split - Part 1:', part1);
     console.log('Products split - Part 2:', part2);
-    
+
     return { part1, part2 };
   }
 
   if (typeof products === 'string') {
     return { part1: products, part2: '' };
   }
-  
+
   return { part1: 'Your items', part2: '' };
 }
 
@@ -357,17 +364,17 @@ async function sendOrderConfirmation(order) {
 router.post('/authorize', async (req, res) => {
   try {
     console.log("triggered");
-    
+
     // Get tenant ID from request body or header
     const tenentId = req.body.tenentId || req.headers['x-tenant-id'];
-    
+
     if (!tenentId) {
       return res.status(401).json({ error: 'Unauthorized - No tenant ID provided' });
     }
 
     // Generate unique state for OAuth 
     const state = crypto.randomUUID();
-    
+
     // Create or update Razorpay document with state
     await Razorpay.findOneAndUpdate(
       { tenentId: tenentId },
@@ -381,20 +388,21 @@ router.post('/authorize', async (req, res) => {
 
     // Construct Razorpay auth URL
     const authUrl = new URL('https://auth.razorpay.com/authorize');
+    const baseUrl = getBaseUrl(req);
     authUrl.searchParams.append('client_id', process.env.NEXT_RAZORPAY_CLIENT_ID);
-    authUrl.searchParams.append('redirect_uri', `${BASE_URL}/api/razorpayroute/callback`);
+    authUrl.searchParams.append('redirect_uri', `${baseUrl}/api/razorpayroute/callback`);
     authUrl.searchParams.append('response_type', 'code');
     authUrl.searchParams.append('scope', 'read_write');
     authUrl.searchParams.append('state', state);
-    
+
     console.log(authUrl, "url");
 
     return res.status(200).json({ authUrl: authUrl.toString() });
   } catch (error) {
     console.error('Error initiating Razorpay authorization:', error);
-    return res.status(500).json({ 
+    return res.status(500).json({
       error: 'Server error initiating Razorpay authorization',
-      message: error.message 
+      message: error.message
     });
   }
 });
@@ -402,7 +410,7 @@ router.post('/authorize', async (req, res) => {
 router.get('/callback', async (req, res) => {
   try {
     console.log("trigg the callback");
-    
+
     // Get state and code from query parameters
     const state = req.query.state;
     const code = req.query.code;
@@ -415,8 +423,9 @@ router.get('/callback', async (req, res) => {
     });
 
     // Validate state parameter and check if it's expired
+    const baseUrl = getBaseUrl(req);
     if (!razorpayRecord) {
-      return res.redirect(`${BASE_URL}/dashboard?razorpay=invalid`);
+      return res.redirect(`${baseUrl}/dashboard?razorpay=invalid`);
     }
 
     try {
@@ -429,7 +438,7 @@ router.get('/callback', async (req, res) => {
           grant_type: 'authorization_code',
           client_id: process.env.NEXT_RAZORPAY_CLIENT_ID,
           client_secret: process.env.NEXT_RAZORPAY_CLIENT_SECRET,
-          redirect_uri: `${BASE_URL}/api/razorpayroute/callback`
+          redirect_uri: `${baseUrl}/api/razorpayroute/callback`
         })
       });
 
@@ -445,7 +454,7 @@ router.get('/callback', async (req, res) => {
       if (tokenData.access_token && tokenData.razorpay_account_id) {
         try {
           console.log("Fetching Razorpay keys for account:", tokenData.razorpay_account_id);
-          
+
           // Store this key_id in your database
           await Razorpay.findByIdAndUpdate(razorpayRecord._id, {
             razorpayAccessToken: tokenData.access_token || null,
@@ -456,10 +465,10 @@ router.get('/callback', async (req, res) => {
             razorpayState: null,
             razorpayStateExpiresAt: null
           });
-          
+
         } catch (keyError) {
           console.error('Could not fetch Razorpay keys:', keyError);
-          
+
           // Continue without the key_id, store other information
           await Razorpay.findByIdAndUpdate(razorpayRecord._id, {
             razorpayAccessToken: tokenData.access_token || null,
@@ -472,7 +481,7 @@ router.get('/callback', async (req, res) => {
         }
       } else {
         console.warn("Missing access_token or account_id in token response");
-        
+
         // Store whatever information we have
         await Razorpay.findByIdAndUpdate(razorpayRecord._id, {
           razorpayAccessToken: tokenData.access_token || null,
@@ -493,13 +502,13 @@ router.get('/callback', async (req, res) => {
               'Authorization': `Bearer ${tokenData.access_token}`
             }
           });
-          
+
           const webhooksData = await webhooksResponse.json();
-          
+
           // If webhooks exist, store the secret of the first active one
           if (webhooksData.items && webhooksData.items.length > 0) {
             const activeWebhook = webhooksData.items.find(webhook => webhook.active === true);
-            
+
             if (activeWebhook && activeWebhook.secret) {
               await Razorpay.findByIdAndUpdate(razorpayRecord._id, {
                 razorpayWebhookSecret: activeWebhook.secret
@@ -513,14 +522,14 @@ router.get('/callback', async (req, res) => {
       }
 
       // Store tenentId in a cookie or URL parameter to use for client-side redirect
-      return res.redirect(`${BASE_URL}/dashboard?razorpay=connected&tenentId=${razorpayRecord.tenentId}`);
+      return res.redirect(`${baseUrl}/dashboard?razorpay=connected&tenentId=${razorpayRecord.tenentId}`);
     } catch (error) {
       console.error('Razorpay OAuth error:', error.message);
-      return res.redirect(`${BASE_URL}/dashboard?razorpay=error`);
+      return res.redirect(`${baseUrl}/dashboard?razorpay=error`);
     }
   } catch (error) {
     console.error('Error in Razorpay callback:', error);
-    return res.redirect(`${BASE_URL}/dashboard?razorpay=error`);
+    return res.redirect(`${baseUrl}/dashboard?razorpay=error`);
   }
 });
 
@@ -529,20 +538,20 @@ router.get('/check-connection', async (req, res) => {
   try {
     // Get tenant ID from request header or query parameter
     const tenentId = req.headers['x-tenant-id'] || req.query.tenentId;
-    
+
     if (!tenentId) {
       return res.status(401).json({ error: 'Unauthorized - No tenant ID provided' });
     }
- 
+
     // Find the Razorpay record for this tenant
     const razorpayRecord = await Razorpay.findOne(
       { tenentId: tenentId }
     );
     console.log("razorpayRecord", razorpayRecord);
-    
+
     const isConnected = !!razorpayRecord?.razorpayAccessToken;
     console.log("isConnected", isConnected);
-    
+
     // Return more detailed connection data for the frontend
     return res.status(200).json({
       isConnected: isConnected,
@@ -561,14 +570,14 @@ router.post('/disconnect', async (req, res) => {
   try {
     // Get tenant ID from request body or header
     const tenentId = req.body.tenentId || req.headers['x-tenant-id'];
-    
+
     if (!tenentId) {
       return res.status(401).json({ error: 'Unauthorized - No tenant ID provided' });
     }
 
     // Find the Razorpay record for this tenant
     const razorpayRecord = await Razorpay.findOne({ tenentId: tenentId });
-    
+
     if (!razorpayRecord) {
       return res.status(404).json({ error: 'No Razorpay connection found for this tenant' });
     }
@@ -583,15 +592,15 @@ router.post('/disconnect', async (req, res) => {
       razorpayWebhookSecret: null,
     });
 
-    return res.status(200).json({ 
-      success: true, 
-      message: 'Razorpay connection successfully removed' 
+    return res.status(200).json({
+      success: true,
+      message: 'Razorpay connection successfully removed'
     });
   } catch (error) {
     console.error('Error disconnecting from Razorpay:', error);
-    return res.status(500).json({ 
+    return res.status(500).json({
       error: 'Server error disconnecting from Razorpay',
-      message: error.message 
+      message: error.message
     });
   }
 });
@@ -620,154 +629,154 @@ router.post('/webhook', async (req, res) => {
     console.log('Processing webhook event:', webhookData.event);
 
     switch (webhookData.event) {
-     case 'payment_link.paid': {
-  const billNo = webhookData.payload.payment_link?.entity.notes.bill_no;
-  if (!billNo) {
-    throw new Error('Invalid bill number in payment link notes');
-  }
-
-  const amount = webhookData.payload.payment_link.entity.amount / 100;
-  const paymentId = webhookData.payload.payment?.entity.id;
-
-  // Start database transaction for atomic operations
-  const session = await mongoose.startSession();
-  session.startTransaction();
-
-  try {
-    // Step 1: Update order status
-    const order = await Order.findOneAndUpdate(
-      { bill_no: billNo },
-      {
-        amount: amount,
-        paymentStatus: 'PAID',
-        paymentMethod: 'razorpay_link',
-        razorpayPaymentId: paymentId,
-        status: 'PROCESSING'
-      },
-      { new: true, session }
-    );
-    
-    if (!order) {
-      throw new Error(`Order with bill_no ${billNo} not found`);
-    }
-
-    // Step 2: Reduce inventory
-    console.log('🔄 Starting inventory reduction...');
-    
-    for (const orderProduct of order.products) {
-      console.log(`\n📦 Processing: ${orderProduct.product_name}`);
-      console.log(`   Order SKU: ${orderProduct.sku}`);
-      console.log(`   Quantity: ${orderProduct.quantity}`);
-
-      let stockReduced = false;
-
-      // TYPE 1: Check if order SKU matches a unit SKU (unit-level stock)
-      const productWithUnit = await ProductDetail.findOne({ 
-        tenentId: order.tenentId, 
-        'units.sku': orderProduct.sku 
-      }).session(session);
-
-      if (productWithUnit) {
-        const unit = productWithUnit.units.find(u => u.sku === orderProduct.sku);
-        
-        if (unit) {
-          const currentStock = unit.quantityInStock || 0;
-          const newQuantity = Math.max(0, currentStock - orderProduct.quantity);
-          
-          await ProductDetail.updateOne(
-            { 
-              tenentId: order.tenentId, 
-              'units.sku': orderProduct.sku 
-            },
-            { 
-              $set: { 'units.$[elem].quantityInStock': newQuantity } 
-            },
-            { 
-              arrayFilters: [{ 'elem.sku': orderProduct.sku }],
-              session 
-            }
-          );
-          
-          console.log(`   ✅ Unit stock reduced: ${currentStock} → ${newQuantity} (unit: ${unit.unit})`);
-          
-          if (currentStock < orderProduct.quantity) {
-            console.warn(`   ⚠️  Overselling detected! Stock was ${currentStock}, tried to reduce by ${orderProduct.quantity}`);
-          }
-          
-          stockReduced = true;
+      case 'payment_link.paid': {
+        const billNo = webhookData.payload.payment_link?.entity.notes.bill_no;
+        if (!billNo) {
+          throw new Error('Invalid bill number in payment link notes');
         }
-      }
 
-      // TYPE 2: Check if order SKU matches product SKU (product-level stock)
-      if (!stockReduced) {
-        const productDetail = await ProductDetail.findOne({ 
-          tenentId: order.tenentId, 
-          sku: orderProduct.sku 
-        }).session(session);
+        const amount = webhookData.payload.payment_link.entity.amount / 100;
+        const paymentId = webhookData.payload.payment?.entity.id;
 
-        if (productDetail) {
-          const currentStock = productDetail.quantityInStock || 0;
-          const newQuantity = Math.max(0, currentStock - orderProduct.quantity);
-          
-          await ProductDetail.updateOne(
-            { tenentId: order.tenentId, sku: orderProduct.sku },
-            { $set: { quantityInStock: newQuantity } },
+        // Start database transaction for atomic operations
+        const session = await mongoose.startSession();
+        session.startTransaction();
+
+        try {
+          // Step 1: Update order status
+          const order = await Order.findOneAndUpdate(
+            { bill_no: billNo },
+            {
+              amount: amount,
+              paymentStatus: 'PAID',
+              paymentMethod: 'razorpay_link',
+              razorpayPaymentId: paymentId,
+              status: 'PROCESSING'
+            },
+            { new: true, session }
+          );
+
+          if (!order) {
+            throw new Error(`Order with bill_no ${billNo} not found`);
+          }
+
+          // Step 2: Reduce inventory
+          console.log('🔄 Starting inventory reduction...');
+
+          for (const orderProduct of order.products) {
+            console.log(`\n📦 Processing: ${orderProduct.product_name}`);
+            console.log(`   Order SKU: ${orderProduct.sku}`);
+            console.log(`   Quantity: ${orderProduct.quantity}`);
+
+            let stockReduced = false;
+
+            // TYPE 1: Check if order SKU matches a unit SKU (unit-level stock)
+            const productWithUnit = await ProductDetail.findOne({
+              tenentId: order.tenentId,
+              'units.sku': orderProduct.sku
+            }).session(session);
+
+            if (productWithUnit) {
+              const unit = productWithUnit.units.find(u => u.sku === orderProduct.sku);
+
+              if (unit) {
+                const currentStock = unit.quantityInStock || 0;
+                const newQuantity = Math.max(0, currentStock - orderProduct.quantity);
+
+                await ProductDetail.updateOne(
+                  {
+                    tenentId: order.tenentId,
+                    'units.sku': orderProduct.sku
+                  },
+                  {
+                    $set: { 'units.$[elem].quantityInStock': newQuantity }
+                  },
+                  {
+                    arrayFilters: [{ 'elem.sku': orderProduct.sku }],
+                    session
+                  }
+                );
+
+                console.log(`   ✅ Unit stock reduced: ${currentStock} → ${newQuantity} (unit: ${unit.unit})`);
+
+                if (currentStock < orderProduct.quantity) {
+                  console.warn(`   ⚠️  Overselling detected! Stock was ${currentStock}, tried to reduce by ${orderProduct.quantity}`);
+                }
+
+                stockReduced = true;
+              }
+            }
+
+            // TYPE 2: Check if order SKU matches product SKU (product-level stock)
+            if (!stockReduced) {
+              const productDetail = await ProductDetail.findOne({
+                tenentId: order.tenentId,
+                sku: orderProduct.sku
+              }).session(session);
+
+              if (productDetail) {
+                const currentStock = productDetail.quantityInStock || 0;
+                const newQuantity = Math.max(0, currentStock - orderProduct.quantity);
+
+                await ProductDetail.updateOne(
+                  { tenentId: order.tenentId, sku: orderProduct.sku },
+                  { $set: { quantityInStock: newQuantity } },
+                  { session }
+                );
+
+                console.log(`   ✅ Product stock reduced: ${currentStock} → ${newQuantity}`);
+
+                if (currentStock < orderProduct.quantity) {
+                  console.warn(`   ⚠️  Overselling detected! Stock was ${currentStock}, tried to reduce by ${orderProduct.quantity}`);
+                }
+
+                stockReduced = true;
+              }
+            }
+
+            // Error if product not found in either type
+            if (!stockReduced) {
+              const errorMsg = `Product not found for SKU: ${orderProduct.sku}`;
+              console.error(`   ❌ ${errorMsg}`);
+              throw new Error(errorMsg);
+            }
+          }
+
+          // Step 3: Clear cart
+          await Cart.findOneAndUpdate(
+            { senderId: order.senderId, tenentId: order.tenentId },
+            { $set: { items: [] } },
             { session }
           );
-          
-          console.log(`   ✅ Product stock reduced: ${currentStock} → ${newQuantity}`);
-          
-          if (currentStock < orderProduct.quantity) {
-            console.warn(`   ⚠️  Overselling detected! Stock was ${currentStock}, tried to reduce by ${orderProduct.quantity}`);
-          }
-          
-          stockReduced = true;
+
+          // Commit transaction
+          await session.commitTransaction();
+          session.endSession();
+
+          console.log('\n✅ Transaction committed successfully');
+
+          // Step 4: Send notification (non-blocking)
+          sendOrderConfirmation(order)
+            .then(result => {
+              console.log('📧 Notification result:', result);
+            })
+            .catch(err => {
+              console.error('📧 Notification failed:', err.message);
+            });
+
+          break;
+
+        } catch (error) {
+          // Rollback transaction on any error
+          await session.abortTransaction();
+          session.endSession();
+
+          console.error('\n❌ Transaction aborted due to error:', error.message);
+          console.error('📋 Stack trace:', error.stack);
+
+          throw error;
         }
       }
-
-      // Error if product not found in either type
-      if (!stockReduced) {
-        const errorMsg = `Product not found for SKU: ${orderProduct.sku}`;
-        console.error(`   ❌ ${errorMsg}`);
-        throw new Error(errorMsg);
-      }
-    }
-
-    // Step 3: Clear cart
-    await Cart.findOneAndUpdate(
-      { senderId: order.senderId, tenentId: order.tenentId },
-      { $set: { items: [] } },
-      { session }
-    );
-
-    // Commit transaction
-    await session.commitTransaction();
-    session.endSession();
-
-    console.log('\n✅ Transaction committed successfully');
-
-    // Step 4: Send notification (non-blocking)
-    sendOrderConfirmation(order)
-      .then(result => {
-        console.log('📧 Notification result:', result);
-      })
-      .catch(err => {
-        console.error('📧 Notification failed:', err.message);
-      });
-
-    break;
-
-  } catch (error) {
-    // Rollback transaction on any error
-    await session.abortTransaction();
-    session.endSession();
-    
-    console.error('\n❌ Transaction aborted due to error:', error.message);
-    console.error('📋 Stack trace:', error.stack);
-    
-    throw error;
-  }
-}
 
       case 'payment.authorized':
       case 'payment.captured': {
@@ -843,7 +852,7 @@ router.post('/webhook', async (req, res) => {
       }
     }
 
-    return res.status(200).json({ 
+    return res.status(200).json({
       status: 'success',
       event: webhookData.event,
       processedAt: new Date().toISOString()
@@ -851,8 +860,8 @@ router.post('/webhook', async (req, res) => {
 
   } catch (error) {
     console.error('Webhook processing error:', error);
-    return res.status(500).json({ 
-      error: 'Webhook processing failed', 
+    return res.status(500).json({
+      error: 'Webhook processing failed',
       message: error.message || 'Unknown error',
       timestamp: new Date().toISOString()
     });

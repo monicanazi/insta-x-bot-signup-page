@@ -5,7 +5,7 @@ const InstaxBotSystemMenu = require('../models/InstaxBotSystemMenu');
 const Signup = require('../models/Signup');
 
 // Add the app URL configuration
-const appUrl = process.env.APP_URL || 'https://app.instaxbot.com';
+const appUrl = process.env.APP_URL || '';
 
 // ============================================
 // MIDDLEWARE FUNCTIONS
@@ -217,12 +217,12 @@ router.get('/get-system-menu/:tenentId', validateTenentId, async (req, res) => {
             value: 'https://vaseegravedha.com/'
           }
         ];
-      
+
         const payloadTypesCount = {
           payload: defaultPayloads.filter(p => p.type === 'payload').length,
           'web-url': defaultPayloads.filter(p => p.type === 'web-url').length
         };
-      
+
         return res.status(200).json({
           success: true,
           message: 'No system menu found. Returning default template.',
@@ -245,7 +245,7 @@ router.get('/get-system-menu/:tenentId', validateTenentId, async (req, res) => {
           appUrl
         });
       }
-      
+
 
       console.log(`No system menu found, returning default for tenentId: ${tenentId}`);
       return res.status(200).json({

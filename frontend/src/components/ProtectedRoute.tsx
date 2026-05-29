@@ -60,6 +60,18 @@ const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
     />;
   }
 
+  // Enforce Instagram onboarding for non-admin logged-in users
+  const isAdmin = localStorage.getItem('isAdmin') === 'true';
+  const tenantId = localStorage.getItem('tenentid');
+  if (token && !isAdmin && !isInInstagram()) {
+    const onboardingDoneKey = `ig_onboarding_done_${tenantId}`;
+    const isOnboardingDone = localStorage.getItem(onboardingDoneKey) === 'true';
+    if (!isOnboardingDone && location.pathname !== '/embed') {
+      console.warn('Instagram onboarding not completed. Redirecting to /embed');
+      return <Navigate to="/embed" replace />;
+    }
+  }
+
   // Render the protected element
   return React.cloneElement(element, { path });
 };

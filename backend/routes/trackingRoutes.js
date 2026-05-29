@@ -36,17 +36,17 @@ async function sendInstagramMessage(igId, userAccessToken, recipientId, messageT
       },
       timeout: 10000
     });
-    
+
     console.log('Instagram message sent successfully', response.data);
     return { success: true, message: messageTextWithEmoji };
-    
+
   } catch (error) {
     console.error('Instagram message sending failed:', {
       error: error.response?.data || error.message,
       status: error.response?.status,
       recipientId: recipientId
     });
-    
+
     throw new Error(`Instagram message failed: ${error.response?.data?.error?.message || error.message}`);
   }
 }
@@ -65,14 +65,14 @@ function determineShippingPartner(trackingNumber) {
   if (tracking.startsWith("10000")) return "TRACKON";
   if (/^10(?!000)/.test(trackingNumber)) return "TRACKON";
   if (tracking.startsWith("SM")) return "SINGPOST";
-  if (tracking.startsWith("33")) return "ECOM";  
-  if (tracking.startsWith("SR") || tracking.startsWith("EP")) return "EKART";  
-  if (tracking.startsWith("14")) return "XPRESSBEES";  
-  if (tracking.startsWith("S")) return "SHIP ROCKET";  
+  if (tracking.startsWith("33")) return "ECOM";
+  if (tracking.startsWith("SR") || tracking.startsWith("EP")) return "EKART";
+  if (tracking.startsWith("14")) return "XPRESSBEES";
+  if (tracking.startsWith("S")) return "SHIP ROCKET";
   if (tracking.startsWith("1")) return "SHIP ROCKET";
   if (tracking.startsWith("7")) return "DELHIVERY";
   if (tracking.startsWith("JT")) return "J&T";
-  
+
   return "Unknown";
 }
 
@@ -106,7 +106,7 @@ function getTrackingUrl(shippingPartner, trackingNumber) {
 // Format products for shipped notification
 function formatProductsForShippedSMS(products) {
   console.log('formatProductsForShippedSMS input:', JSON.stringify(products, null, 2));
-  
+
   if (!products || !Array.isArray(products) || products.length === 0) {
     return 'Your items';
   }
@@ -117,13 +117,13 @@ function formatProductsForShippedSMS(products) {
       const productName = product.product_name || product.name || 'Item';
       const selectedUnit = product.selectedunit || product.selected_unit || product.unit;
       const quantity = product.quantity || 1;
-      
+
       // Build the product name with unit if available
       let fullProductName = productName;
       if (selectedUnit && selectedUnit.trim()) {
         fullProductName = `${productName} (${selectedUnit.trim()})`;
       }
-      
+
       // Add quantity to show individual product quantities
       return `${fullProductName} x${quantity}`;
     };
@@ -163,7 +163,7 @@ async function sendShippedSMSFallback(phoneNumber, companyName, products, tracki
       templateId: SMS_CONFIG.templates.ORDER_SHIPPED,
       url: SMS_CONFIG.url
     });
-    
+
     if (!phoneNumber || !SMS_CONFIG.authkey) {
       throw new Error(`Missing required data: phoneNumber=${!!phoneNumber}, authkey=${!!SMS_CONFIG.authkey}`);
     }
@@ -265,7 +265,7 @@ async function sendShippedSMSFallback(phoneNumber, companyName, products, tracki
     console.error('=== SMS ERROR DETAILS ===');
     console.error('Error Type:', error.constructor.name);
     console.error('Error Message:', error.message);
-    
+
     if (error.response) {
       console.error('HTTP Response Error:');
       console.error('Status:', error.response.status);
@@ -278,10 +278,10 @@ async function sendShippedSMSFallback(phoneNumber, companyName, products, tracki
     } else {
       console.error('Setup Error:', error.message);
     }
-    
+
     console.error('Error Stack:', error.stack);
     console.error('=== END SMS ERROR DETAILS ===');
-    
+
     throw error;
   }
 }
@@ -339,7 +339,7 @@ async function sendOrderShippedNotification(order, trackingNumber, weight) {
     if (latestToken && latestToken.userAccessToken && latestToken.Instagramid) {
       const productsText = formatProductsForShippedSMS(order.products);
       const weightKg = (parseFloat(weight) / 1000).toFixed(2);
-      
+
       const messageText = `🚚 Order Shipped! 🚚\n\nOrder ID: ${order.orderId}\nProducts: ${productsText}\nStatus: In Transit\nCourier: ${shippingPartner}\nTracking ID: ${trackingNumber}\nWeight: ${weightKg} kg\n\n📦 Track your order: ${trackingUrl}\n\nYour order has been shipped with ${shippingPartner}. You can track your package using the Tracking ID above.\n\nThank you for choosing ${username}! 🙏`;
 
       await sendInstagramMessage(
@@ -364,10 +364,10 @@ async function sendOrderShippedNotification(order, trackingNumber, weight) {
     // ✅ SMS Fallback using phone_number field specifically
     try {
       console.log('=== SMS FALLBACK ATTEMPT ===');
-      
+
       // Use the phone_number field from the schema
       const phoneNumber = order.phone_number;
-      
+
       console.log('Phone number extracted:', phoneNumber);
       console.log('Phone number validation:', {
         exists: !!phoneNumber,
@@ -381,7 +381,7 @@ async function sendOrderShippedNotification(order, trackingNumber, weight) {
       }
 
       console.log('Calling sendShippedSMSFallback with phone:', phoneNumber);
-      
+
       const smsResult = await sendShippedSMSFallback(
         phoneNumber,
         username,
@@ -477,9 +477,9 @@ router.post('/update-tracking', async (req, res) => {
     }
 
     // Find the order
-    const query = { 
+    const query = {
       orderId: orderNumber,
-      tenentId: tenentId 
+      tenentId: tenentId
     };
 
     console.log('=== SEARCHING FOR ORDER ===');
@@ -489,7 +489,7 @@ router.post('/update-tracking', async (req, res) => {
 
     if (!existingOrder) {
       console.log('❌ Order not found');
-      return res.status(404).json({ 
+      return res.status(404).json({
         success: false,
         message: `Order not found for tenant ${tenentId}`
       });
@@ -512,7 +512,7 @@ router.post('/update-tracking', async (req, res) => {
     // ADD YOUR SPECIFIC TENANT ID HERE
     // =====================================
     const BYPASS_TENENT_ID = "9359d235-437d-46e4-95eb-a90195091aba";
-    
+
     // Check for CREATED status - Payment pending
     if (currentStatus === 'CREATED') {
       return res.status(400).json({
@@ -563,7 +563,7 @@ router.post('/update-tracking', async (req, res) => {
     if (tenentId === BYPASS_TENENT_ID) {
       validStatuses.push('PROCESSING', 'PRINTED');
     }
-    
+
     if (!validStatuses.includes(currentStatus)) {
       return res.status(400).json({
         success: false,
@@ -606,7 +606,7 @@ router.post('/update-tracking', async (req, res) => {
     const updatedOrder = await Order.findOneAndUpdate(
       query,
       updateData,
-      { 
+      {
         new: true,
         runValidators: true
       }
@@ -653,7 +653,7 @@ router.post('/update-tracking', async (req, res) => {
     console.error('=== UPDATE TRACKING ERROR ===');
     console.error('Error:', error);
     console.error('Stack:', error.stack);
-    
+
     res.status(500).json({
       success: false,
       message: 'Internal server error while updating tracking information',
@@ -686,15 +686,15 @@ router.post('/force-update-tracking', async (req, res) => {
     }
 
     // Find the order
-    const query = { 
+    const query = {
       orderId: orderNumber,
-      tenentId: tenentId 
+      tenentId: tenentId
     };
 
     const existingOrder = await Order.findOne(query);
 
     if (!existingOrder) {
-      return res.status(404).json({ 
+      return res.status(404).json({
         success: false,
         message: `Order not found for tenant ${tenentId}`
       });
@@ -735,7 +735,7 @@ router.post('/force-update-tracking', async (req, res) => {
     const updatedOrder = await Order.findOneAndUpdate(
       query,
       updateData,
-      { 
+      {
         new: true,
         runValidators: true
       }
@@ -783,7 +783,7 @@ router.post('/force-update-tracking', async (req, res) => {
     console.error('=== FORCE UPDATE TRACKING ERROR ===');
     console.error('Error:', error);
     console.error('Stack:', error.stack);
-    
+
     res.status(500).json({
       success: false,
       message: 'Internal server error while force updating tracking information',
@@ -811,9 +811,9 @@ router.get('/get-tracking/:orderNumber/:tenentId', async (req, res) => {
     }
 
     // Build the query with mandatory tenentId
-    const query = { 
+    const query = {
       orderId: orderNumber,
-      tenentId: tenentId 
+      tenentId: tenentId
     };
 
     // Find the order and select only tracking-related fields
@@ -846,7 +846,7 @@ router.get('/get-tracking/:orderNumber/:tenentId', async (req, res) => {
 
   } catch (error) {
     console.error('Error fetching tracking information:', error);
-    
+
     res.status(500).json({
       success: false,
       message: 'Internal server error while fetching tracking information',
@@ -902,7 +902,7 @@ router.get('/pending-tracking/:tenentId', async (req, res) => {
 
   } catch (error) {
     console.error('Error fetching pending tracking orders:', error);
-    
+
     res.status(500).json({
       success: false,
       message: 'Internal server error while fetching pending tracking orders',
@@ -960,7 +960,7 @@ router.post('/bulk-update-tracking', async (req, res) => {
     // Check for duplicate tracking numbers within the batch
     const trackingNumbers = orders.map(o => o.trackingNumber);
     const duplicatesInBatch = trackingNumbers.filter((item, index) => trackingNumbers.indexOf(item) !== index);
-    
+
     if (duplicatesInBatch.length > 0) {
       return res.status(400).json({
         success: false,
@@ -988,9 +988,9 @@ router.post('/bulk-update-tracking', async (req, res) => {
     // Process each order
     for (const orderData of orders) {
       try {
-        const query = { 
+        const query = {
           orderId: orderData.orderNumber,
-          tenentId: tenentId 
+          tenentId: tenentId
         };
 
         const updateData = {
@@ -1015,7 +1015,7 @@ router.post('/bulk-update-tracking', async (req, res) => {
             weight: orderData.weight,
             tenentId: updatedOrder.tenentId
           });
-          
+
           console.log(`Bulk updated: OrderID=${orderData.orderNumber}, TrackingNumber=${orderData.trackingNumber}, Weight=${orderData.weight}gms, TenentID=${tenentId}`);
         } else {
           errors.push({
@@ -1046,7 +1046,7 @@ router.post('/bulk-update-tracking', async (req, res) => {
 
   } catch (error) {
     console.error('Error in bulk tracking update:', error);
-    
+
     res.status(500).json({
       success: false,
       message: 'Internal server error during bulk tracking update',
@@ -1069,14 +1069,14 @@ router.post('/update-shipping-partner', async (req, res) => {
 
     console.log(`Updating shipping partner for order: ${orderNumber}, tenentId: ${tenentId}`);
 
-    const query = { 
+    const query = {
       orderId: orderNumber,
-      tenentId: tenentId 
+      tenentId: tenentId
     };
 
     const updatedOrder = await Order.findOneAndUpdate(
       query,
-      { 
+      {
         shipping_partner: shippingPartner,
         updated_at: new Date()
       },
@@ -1104,7 +1104,7 @@ router.post('/update-shipping-partner', async (req, res) => {
 
   } catch (error) {
     console.error('Error updating shipping partner:', error);
-    
+
     res.status(500).json({
       success: false,
       message: 'Internal server error while updating shipping partner',
@@ -1136,11 +1136,13 @@ router.get('/tracking-stats/:tenentId', async (req, res) => {
           shippedOrders: {
             $sum: {
               $cond: [
-                { $and: [
-                  { $ne: ["$tracking_number", null] },
-                  { $ne: ["$tracking_number", ""] },
-                  { $exists: ["$tracking_number", true] }
-                ]},
+                {
+                  $and: [
+                    { $ne: ["$tracking_number", null] },
+                    { $ne: ["$tracking_number", ""] },
+                    { $exists: ["$tracking_number", true] }
+                  ]
+                },
                 1,
                 0
               ]
@@ -1149,17 +1151,23 @@ router.get('/tracking-stats/:tenentId', async (req, res) => {
           pendingTracking: {
             $sum: {
               $cond: [
-                { $and: [
-                  { $or: [
-                    { $in: ["$status", ["PACKED", "packed", "PROCESSING", "processing", "PAID", "paid"]] },
-                    { $eq: ["$packing_status", "COMPLETED"] }
-                  ]},
-                  { $or: [
-                    { $eq: ["$tracking_number", null] },
-                    { $eq: ["$tracking_number", ""] },
-                    { $not: { $exists: ["$tracking_number", true] } }
-                  ]}
-                ]},
+                {
+                  $and: [
+                    {
+                      $or: [
+                        { $in: ["$status", ["PACKED", "packed", "PROCESSING", "processing", "PAID", "paid"]] },
+                        { $eq: ["$packing_status", "COMPLETED"] }
+                      ]
+                    },
+                    {
+                      $or: [
+                        { $eq: ["$tracking_number", null] },
+                        { $eq: ["$tracking_number", ""] },
+                        { $not: { $exists: ["$tracking_number", true] } }
+                      ]
+                    }
+                  ]
+                },
                 1,
                 0
               ]
@@ -1205,7 +1213,7 @@ router.get('/tracking-stats/:tenentId', async (req, res) => {
 
   } catch (error) {
     console.error('Error fetching tracking statistics:', error);
-    
+
     res.status(500).json({
       success: false,
       message: 'Internal server error while fetching tracking statistics',
@@ -1245,7 +1253,7 @@ router.get('/search-by-tracking/:tenentId/:trackingNumber', async (req, res) => 
 
   } catch (error) {
     console.error('Error searching by tracking number:', error);
-    
+
     res.status(500).json({
       success: false,
       message: 'Internal server error while searching orders',

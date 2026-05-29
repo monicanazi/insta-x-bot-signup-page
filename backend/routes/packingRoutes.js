@@ -33,17 +33,17 @@ async function sendInstagramMessage(igId, userAccessToken, recipientId, messageT
       },
       timeout: 10000
     });
-    
+
     console.log('Instagram message sent successfully', response.data);
     return { success: true, message: messageTextWithEmoji };
-    
+
   } catch (error) {
     console.error('Instagram message sending failed:', {
       error: error.response?.data || error.message,
       status: error.response?.status,
       recipientId: recipientId
     });
-    
+
     throw new Error(`Instagram message failed: ${error.response?.data?.error?.message || error.message}`);
   }
 }
@@ -51,7 +51,7 @@ async function sendInstagramMessage(igId, userAccessToken, recipientId, messageT
 // Format products for packed notification
 function formatProductsForPackedSMS(products) {
   console.log('formatProductsForPackedSMS input:', JSON.stringify(products, null, 2));
-  
+
   if (!products || !Array.isArray(products) || products.length === 0) {
     console.log('No products found, returning default');
     return { productName: 'Your items', quantity: '1' };
@@ -61,14 +61,14 @@ function formatProductsForPackedSMS(products) {
     if (products.length === 1) {
       const product = products[0];
       let productName = product.product_name || product.name || product.title || 'Item';
-      
+
       // ✅ Add selectedunit to product name if it exists
       if (product.selectedunit) {
         productName += ` (${product.selectedunit})`;
       }
-      
+
       const quantity = (product.quantity || 1).toString();
-      
+
       console.log('Single product formatted:', { productName, quantity });
       return { productName, quantity };
     } else {
@@ -82,15 +82,15 @@ function formatProductsForPackedSMS(products) {
         const qty = p.quantity || 1;
         return `${name} x${qty}`;
       });
-      
+
       // For SMS, limit the text length
-      const combinedDetails = productDetails.length > 2 
+      const combinedDetails = productDetails.length > 2
         ? `${productDetails.slice(0, 2).join(', ')} +${productDetails.length - 2} more`
         : productDetails.join(', ');
-      
+
       // Calculate total quantity for the quantity field
       const totalQty = products.reduce((sum, p) => sum + (parseInt(p.quantity) || 1), 0);
-      
+
       console.log('Multiple products formatted:', { productName: combinedDetails, quantity: totalQty.toString() });
       return { productName: combinedDetails, quantity: totalQty.toString() };
     }
@@ -225,7 +225,7 @@ async function sendOrderPackedNotification(order) {
 
     if (latestToken && latestToken.userAccessToken && latestToken.Instagramid) {
       const productData = formatProductsForPackedSMS(order.products);
-      
+
       const messageText = `📦 Order Packed & Ready! 📦\n\nOrder ID: ${order.orderId}\nProducts: ${productData.productName} (Qty: ${productData.quantity})\nStatus: Packed and Ready for Dispatch\n\nGreat news! Your order has been carefully packed and is ready for shipment. Our team has prepared your items with care.\n\n🚚 Your order will be dispatched soon!\n\nThank you for choosing ${username}!`;
 
       await sendInstagramMessage(
@@ -298,7 +298,7 @@ router.post('/fetch-products/:orderNumber', async (req, res) => {
     const { orderNumber } = req.params;
     const { tenentId } = req.body;
     console.log("tenentId", tenentId);
-    
+
     if (!orderNumber || !tenentId) {
       return res.status(400).json({
         success: false,
@@ -309,9 +309,9 @@ router.post('/fetch-products/:orderNumber', async (req, res) => {
     console.log(`Fetching products for order: ${orderNumber}, tenentId: ${tenentId}`);
 
     // Find the order by orderNumber and tenentId
-    const order = await Order.findOne({ 
+    const order = await Order.findOne({
       orderId: orderNumber,
-      tenentId: tenentId 
+      tenentId: tenentId
     }).lean();
 
     if (!order) {
@@ -326,7 +326,7 @@ router.post('/fetch-products/:orderNumber', async (req, res) => {
     let statusMessage = '';
     let shouldFetchProducts = true;
     console.log("orderStatus", orderStatus);
-    
+
     switch (orderStatus) {
       case 'CREATED':
         return res.status(200).json({
@@ -366,7 +366,7 @@ router.post('/fetch-products/:orderNumber', async (req, res) => {
     if (order.packing_status === 'PENDING') {
       await Order.updateOne(
         { _id: order._id },
-        { 
+        {
           packing_status: 'IN_PROGRESS',
           is_packed: false
         }
@@ -380,7 +380,7 @@ router.post('/fetch-products/:orderNumber', async (req, res) => {
       order.products.map(async (orderProduct) => {
         try {
           console.log("Processing orderProduct:", JSON.stringify(orderProduct, null, 2));
-          
+
           const productDetail = await ProductDetail.findOne({
             tenentId: tenentId,
             productName: orderProduct.product_name
@@ -393,13 +393,13 @@ router.post('/fetch-products/:orderNumber', async (req, res) => {
             // Check if product has unit-specific selection
             if (orderProduct.selectedunit && productDetail.units && productDetail.units.length > 0) {
               console.log(`Product ${orderProduct.product_name} has selected unit: ${orderProduct.selectedunit}`);
-              
+
               // Find the matching unit
-              const matchingUnit = productDetail.units.find(unit => 
-                unit.unit === orderProduct.selectedunit || 
+              const matchingUnit = productDetail.units.find(unit =>
+                unit.unit === orderProduct.selectedunit ||
                 unit.unit.toLowerCase() === orderProduct.selectedunit.toLowerCase()
               );
-              
+
               if (matchingUnit) {
                 finalSku = matchingUnit.sku;
                 finalImage = matchingUnit.imageUrl || productDetail.productPhotoUrl || productDetail.productPhoto || '';
@@ -417,7 +417,7 @@ router.post('/fetch-products/:orderNumber', async (req, res) => {
           }
 
           console.log(`Final SKU for ${orderProduct.product_name}: ${finalSku}`);
-          
+
           return {
             name: orderProduct.product_name,
             sku: finalSku,
@@ -475,7 +475,7 @@ router.post('/verify-sku/:orderNumber', async (req, res) => {
     }
 
     console.log(`Verifying SKUs for order: ${orderNumber}, tenentId: ${tenentId}`);
-    
+
     // Parse skuInputs if it's a string
     let parsedSkuInputs = skuInputs;
     if (typeof skuInputs === 'string') {
@@ -488,19 +488,19 @@ router.post('/verify-sku/:orderNumber', async (req, res) => {
         });
       }
     }
-    
+
     if (!Array.isArray(parsedSkuInputs)) {
       return res.status(400).json({
         success: false,
         message: 'SKU inputs must be an array'
       });
     }
-    
+
     console.log('SKU inputs:', parsedSkuInputs);
 
     // Find the order
-    const order = await Order.findOne({ 
-      orderId: orderNumber, 
+    const order = await Order.findOne({
+      orderId: orderNumber,
       tenentId: tenentId
     }).lean();
 
@@ -516,13 +516,13 @@ router.post('/verify-sku/:orderNumber', async (req, res) => {
 
     // ✅ Enhanced SKU generation using helper function
     const orderSkus = [];
-    
+
     for (const orderProduct of order.products) {
       // Use helper function to get correct SKU
       const productSku = await getProductSku(orderProduct, tenentId);
-      
+
       console.log(`Product ${orderProduct.product_name} final SKU: ${productSku}, quantity: ${orderProduct.quantity}`);
-      
+
       // Add the SKU for each quantity
       for (let i = 0; i < orderProduct.quantity; i++) {
         orderSkus.push(productSku);
@@ -541,17 +541,17 @@ router.post('/verify-sku/:orderNumber', async (req, res) => {
     });
 
     // Check if all products have been verified
-    const allProductsVerified = 
-      sortedOrderSkus.length === sortedInputSkus.length && 
+    const allProductsVerified =
+      sortedOrderSkus.length === sortedInputSkus.length &&
       sortedOrderSkus.every((sku, index) => sku === sortedInputSkus[index]);
 
     if (!allProductsVerified) {
       // Provide detailed mismatch information
       const missing = sortedOrderSkus.filter(sku => !sortedInputSkus.includes(sku));
       const extra = sortedInputSkus.filter(sku => !sortedOrderSkus.includes(sku));
-      
+
       console.log("SKU verification failed:", { missing, extra });
-      
+
       return res.status(400).json({
         success: false,
         message: 'Not all products have been verified correctly',
@@ -565,7 +565,7 @@ router.post('/verify-sku/:orderNumber', async (req, res) => {
     }
 
     // ✅ Prepare update object - preserve COMPLETED status if it exists
-    let updateObj = { 
+    let updateObj = {
       packing_status: 'COMPLETED',
       is_packed: true,
       updated_at: new Date()
@@ -604,7 +604,7 @@ router.post('/verify-sku/:orderNumber', async (req, res) => {
     }
 
     // ✅ Different response message based on whether status was changed
-    const responseMessage = order.status === 'COMPLETED' 
+    const responseMessage = order.status === 'COMPLETED'
       ? 'All products verified successfully (order already shipped - status preserved)'
       : 'All products verified successfully and packed notification sent';
 
@@ -628,20 +628,20 @@ router.post('/verify-sku/:orderNumber', async (req, res) => {
 async function getProductSku(orderProduct, tenentId) {
   try {
     let finalSku = orderProduct.sku || 'unknown';
-    
+
     // Check if product has unit-specific selection
     if (orderProduct.selectedunit) {
       const productDetail = await ProductDetail.findOne({
         tenentId: tenentId,
         productName: orderProduct.product_name
       }).lean();
-      
+
       if (productDetail && productDetail.units && productDetail.units.length > 0) {
-        const matchingUnit = productDetail.units.find(unit => 
-          unit.unit === orderProduct.selectedunit || 
+        const matchingUnit = productDetail.units.find(unit =>
+          unit.unit === orderProduct.selectedunit ||
           unit.unit.toLowerCase() === orderProduct.selectedunit.toLowerCase()
         );
-        
+
         if (matchingUnit) {
           finalSku = matchingUnit.sku;
           console.log(`Using unit-specific SKU: ${finalSku} for unit: ${orderProduct.selectedunit}`);
@@ -659,12 +659,12 @@ async function getProductSku(orderProduct, tenentId) {
         tenentId: tenentId,
         productName: orderProduct.product_name
       }).lean();
-      
+
       if (productDetail && productDetail.sku) {
         finalSku = productDetail.sku;
       }
     }
-    
+
     return finalSku;
   } catch (error) {
     console.error(`Error getting SKU for product ${orderProduct.product_name}:`, error);
@@ -675,7 +675,7 @@ async function getProductSku(orderProduct, tenentId) {
 router.get('/pending-packing/:tenentId', async (req, res) => {
   try {
     const { tenentId } = req.params;
-    
+
     if (!tenentId) {
       return res.status(400).json({
         success: false,
@@ -686,7 +686,7 @@ router.get('/pending-packing/:tenentId', async (req, res) => {
     const pendingOrders = await Order.find({
       tenentId: tenentId,
       $or: [
-        { 
+        {
           status: { $in: ['paid', 'processing', 'PAID', 'PROCESSING'] },
           $or: [{ is_packed: false }, { is_packed: { $exists: false } }]
         },
@@ -697,9 +697,9 @@ router.get('/pending-packing/:tenentId', async (req, res) => {
       ],
       packing_status: { $in: ['PENDING', 'IN_PROGRESS'] }
     })
-    .sort({ created_at: 1 })
-    .select('orderId status packing_status created_at customer_name is_packed')
-    .lean();
+      .sort({ created_at: 1 })
+      .select('orderId status packing_status created_at customer_name is_packed')
+      .lean();
 
     res.status(200).json({
       success: true,
@@ -737,13 +737,13 @@ router.post('/update-packing-status/:orderNumber', async (req, res) => {
 
     const is_packed = status === 'COMPLETED' ? true : false;
     const orderStatus = status === 'COMPLETED' ? 'PACKED' : undefined;
-    
-    const updateObj = { 
+
+    const updateObj = {
       packing_status: status,
       is_packed: is_packed,
       updated_at: new Date()
     };
-    
+
     if (orderStatus) {
       updateObj.status = orderStatus;
     }
@@ -799,18 +799,18 @@ router.post('/set-packed/:orderNumber', async (req, res) => {
       });
     }
 
-    const isPacked_bool = typeof isPacked === 'string' ? 
+    const isPacked_bool = typeof isPacked === 'string' ?
       isPacked.toLowerCase() === 'true' : Boolean(isPacked);
-    
+
     const packingStatus = isPacked_bool ? 'COMPLETED' : 'IN_PROGRESS';
     const orderStatus = isPacked_bool ? 'PACKED' : undefined;
-    
-    const updateObj = { 
+
+    const updateObj = {
       is_packed: isPacked_bool,
       packing_status: packingStatus,
       updated_at: new Date()
     };
-    
+
     if (orderStatus) {
       updateObj.status = orderStatus;
     }

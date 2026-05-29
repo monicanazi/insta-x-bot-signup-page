@@ -1,7 +1,7 @@
 const mongoose = require('mongoose');
 
 const connectWithRetry = async () => {
-  const mongoURI = "mongodb+srv://techvaseegrah:sangari4321*@cluster0.wdewh.mongodb.net/?retryWrites=true&w=majority&appName=chatbot_websocket";
+  const mongoURI = "mongodb://techvaseegrah:sangari4321*@cluster0-shard-00-00.cv0v1.mongodb.net:27017,cluster0-shard-00-01.cv0v1.mongodb.net:27017,cluster0-shard-00-02.cv0v1.mongodb.net:27017/test?ssl=true&replicaSet=atlas-v8wqnc-shard-0&authSource=admin&retryWrites=true&w=majority";
 
   try {
     await mongoose.connect(mongoURI, {

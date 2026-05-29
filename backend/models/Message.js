@@ -53,6 +53,11 @@ const messageSchema = new mongoose.Schema({
     type: String, 
     required: true 
   },
+  platform: {
+    type: String,
+    enum: ['instagram', 'facebook'],
+    default: 'instagram'
+  },
   messageid: { 
     type: String 
   },

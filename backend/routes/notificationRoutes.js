@@ -57,7 +57,7 @@ const notifhandlers = {
       }));
     }
   },
-  async markAsRead(ws, data) {
+  async markAsRead(ws, data, broadcast) {
     const { id, tenentId } = data;
     console.log("id,tenentId",id, tenentId);
     if (!tenentId || !id) {
@@ -93,12 +93,9 @@ const notifhandlers = {
       // Send to requesting client
       ws.send(JSON.stringify(response));
       // Broadcast update to all connected clients for this tenant
-      /*if (broadcast) {
-      broadcast(tenentId, {
-        type: 'notification_update',
-        status: 'success',
-        data: notification
-      });}*/
+      if (broadcast) {
+        broadcast(tenentId, response);
+      }
 
     } catch (error) {
       console.error('Error marking notification as read:', error);

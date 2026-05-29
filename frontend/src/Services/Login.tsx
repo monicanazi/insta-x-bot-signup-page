@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -7,9 +7,13 @@ import axios from 'axios';
 import { useNavigate, Link } from 'react-router-dom';
 import InstaxbotLogo from '../assets/Instaxbot_Logo2.jpeg';
 import loginpic from '../assets/loginpic.png';
-import { saveWithExpiry } from '../utils/storage';
+import { saveWithExpiry, clearStorage } from '../utils/storage';
 
 export default function LoginPage(): JSX.Element {
+  useEffect(() => {
+    clearStorage();
+  }, []);
+
   const [email, setEmail] = useState<string>('');
   const [password, setPassword] = useState<string>('');
   const [error, setError] = useState<string | null>(null);
@@ -19,21 +23,21 @@ export default function LoginPage(): JSX.Element {
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
-      const response = await axios.post('https://app.instaxbot.com/api/auth/login', {
+      const response = await axios.post('/api/auth/login', {
         email,
         password,
       });
 
       if (response.status === 200) {
-        const { 
-          tenentId, 
-          token, 
-          wstoken, 
-          isAdmin, 
-          blocked, 
-          type, 
+        const {
+          tenentId,
+          token,
+          wstoken,
+          isAdmin,
+          blocked,
+          type,
           commentmoderation,
-          phonenumber        // ✅ destructure phonenumber
+          phonenumber
         } = response.data;
 
         console.log('Logged in successfully. Tenant ID:', tenentId, token);
@@ -45,18 +49,36 @@ export default function LoginPage(): JSX.Element {
         saveWithExpiry('blocked', String(blocked), 30);
         saveWithExpiry('type', type, 30);
         saveWithExpiry('commentmoderation', String(commentmoderation !== false), 30);
-        saveWithExpiry('phonenumber', phonenumber ?? '', 30);   // ✅ save phonenumber, fallback to empty string
-        console.log('blocked:', blocked);
+        saveWithExpiry('phonenumber', phonenumber ?? '', 30);
 
         if (isAdmin) {
           navigate('/admin');
-        } else {
-          if (blocked) {
-            navigate('/login');
-          } else {
-            navigate('/dashboard');
-          }
+          return;
         }
+
+        if (blocked) {
+          navigate('/login');
+          return;
+        }
+
+        // Call the backend to check if this tenant has a connected Instagram account
+        try {
+          const statusRes = await axios.get(
+            `/api/dashboardroute/instagram-data?tenentId=${tenentId}`,
+            { headers: { 'ngrok-skip-browser-warning': 'true' } }
+          );
+          if (statusRes.data && statusRes.data.success && statusRes.data.data?.profile) {
+            // Already connected! Save status and go straight to dashboard
+            localStorage.setItem(`ig_onboarding_done_${tenentId}`, 'true');
+            navigate('/dashboard');
+            return;
+          }
+        } catch (error) {
+          console.log('Instagram connection check failed or not connected:', error);
+        }
+
+        // First time or not yet connected — show Instagram setup screen
+        navigate('/embed');
       }
     } catch (err) {
       if (axios.isAxiosError(err)) {

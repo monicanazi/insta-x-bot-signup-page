@@ -153,7 +153,6 @@ const Header = (_props: HeaderProps) => {
   const location = useLocation();
   const navigate = useNavigate();
   const currentTitle = getPageTitle(location.pathname);
-  const isNotificationRoute = location.pathname.includes('/notifications');
 
   // FIX: relative /api — works permanently on app.instaxbot.com, no ngrok needed
   const API_BASE_URL = "/api";
@@ -285,8 +284,7 @@ const Header = (_props: HeaderProps) => {
     }
   };
 
-  const defaultBadgeCount = 12;
-  const shouldShowBadge = !isNotificationRoute;
+
 
   return (
     <>
@@ -382,7 +380,7 @@ const Header = (_props: HeaderProps) => {
               onClick={() => navigate('/profile')}
               className="flex items-center justify-center bg-white rounded-full shadow-md border border-gray-200 p-1 flex-shrink-0 cursor-pointer active:scale-95 transition-transform"
             >
-              {igProfile ? (
+              {igProfile && igProfile.profile_picture_url ? (
                 <div className="relative p-[2px] rounded-full bg-gradient-to-tr from-yellow-400 via-red-500 to-purple-600 flex-shrink-0">
                   <img
                     src={igProfile.profile_picture_url}
@@ -433,15 +431,8 @@ const Header = (_props: HeaderProps) => {
             </div>
 
             {/* Notification icon — desktop */}
-            <div className="relative w-7 h-7 flex items-center justify-center bg-white border border-gray-200 rounded-full shadow-md cursor-pointer">
-              <div className="w-5 h-5 text-gray-700 flex items-center justify-center">
-                <NotificationIcon />
-              </div>
-              {shouldShowBadge && (
-                <span className="absolute -top-1 -right-1 bg-red-500 text-white text-[9px] font-bold rounded-full h-4 w-4 flex items-center justify-center border-2 border-white">
-                  {defaultBadgeCount}
-                </span>
-              )}
+            <div className="relative flex-shrink-0 flex items-center justify-center">
+              <NotificationIcon />
             </div>
 
             {/* Profile chip — desktop */}
@@ -451,15 +442,19 @@ const Header = (_props: HeaderProps) => {
             >
               {igProfile ? (
                 <>
-                  <div className="relative p-[2px] rounded-full bg-gradient-to-tr from-yellow-400 via-red-500 to-purple-600 flex-shrink-0">
-                    <img
-                      src={igProfile.profile_picture_url}
-                      alt={igProfile.name}
-                      className="w-5 h-5 rounded-full border-2 border-white object-cover"
-                    />
-                  </div>
+                  {igProfile.profile_picture_url ? (
+                    <div className="relative p-[2px] rounded-full bg-gradient-to-tr from-yellow-400 via-red-500 to-purple-600 flex-shrink-0">
+                      <img
+                        src={igProfile.profile_picture_url}
+                        alt={igProfile.name}
+                        className="w-5 h-5 rounded-full border-2 border-white object-cover"
+                      />
+                    </div>
+                  ) : (
+                    <FallbackAvatar size="sm" />
+                  )}
                   <div className="ml-2 flex flex-col items-start leading-none whitespace-nowrap">
-                    <span className="text-xs font-bold text-gray-900">{igProfile.name}</span>
+                    <span className="text-xs font-bold text-gray-900">{igProfile.name || igProfile.username || 'Instagram User'}</span>
                     <span className="text-[9px] text-gray-500 font-medium mt-0.5 capitalize">
                       Instagram {igProfile.account_type === 'MEDIA_CREATOR' ? 'Influencer' : 'Business'}
                     </span>

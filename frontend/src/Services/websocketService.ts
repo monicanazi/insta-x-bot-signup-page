@@ -4,7 +4,7 @@ export class WebSocketService {
   private socket: WebSocket | null = null;
   private messageHandlers: ((data: any) => void)[] = [];
   private connectHandlers: (() => void)[] = [];
-  
+
   private token: string;
   private isAuthenticated: boolean = false;
   private reconnectAttempts: number = 0;
@@ -12,33 +12,42 @@ export class WebSocketService {
   private reconnectDelay: number = 1000;
   private isIntentionalClosure: boolean = false;
 
-  constructor(token: string) {
-    this.token = token;
+  constructor(token: string | null) {
+    this.token = token || '';
   }
 
   static getInstance(): WebSocketService {
+    const token = localStorage.getItem('wstoken') || localStorage.getItem('token') || '';
     if (!WebSocketService.instance) {
-      const token = localStorage.getItem('token');
-      if (!token) throw new Error('No token available');
       WebSocketService.instance = new WebSocketService(token);
+    } else if (WebSocketService.instance.token !== token) {
+      console.log('WebSocketService: Token changed, updating WebSocketService instance.');
+      WebSocketService.instance.disconnect();
+      WebSocketService.instance.token = token;
     }
     return WebSocketService.instance;
   }
 
   public connect(appUrl: string): void {
+    if (!this.token) {
+      console.warn('WebSocketService: No token available, connection aborted.');
+      return;
+    }
+
     if (this.socket?.readyState === WebSocket.OPEN) {
       return;
     }
-    
+
     if (this.socket?.readyState === WebSocket.CONNECTING) {
       return;
     }
-  
+
     this.isIntentionalClosure = false;
     try {
       const url = new URL(appUrl);
-      const websocketUrl = `wss://${url.host}/ws`;
-      
+      const protocol = url.protocol === 'https:' ? 'wss:' : 'ws:';
+      const websocketUrl = `${protocol}//${url.host}/ws`;
+
       this.socket = new WebSocket(websocketUrl);
 
       this.socket.onopen = () => {
@@ -51,17 +60,17 @@ export class WebSocketService {
       };
 
       this.socket.onmessage = (event: MessageEvent) => {
-  try {
-    const data = JSON.parse(event.data);
-    console.log('WebSocket received message:', data);
-    if (data.type === 'new_contact') {
-      console.log('New contact websocket message received:', data);
-    }
-    this.messageHandlers.forEach(handler => handler(data));
-  } catch (error) {
-    console.error('Error parsing message:', error);
-  }
-};
+        try {
+          const data = JSON.parse(event.data);
+          console.log('WebSocket received message:', data);
+          if (data.type === 'new_contact') {
+            console.log('New contact websocket message received:', data);
+          }
+          this.messageHandlers.forEach(handler => handler(data));
+        } catch (error) {
+          console.error('Error parsing message:', error);
+        }
+      };
 
       this.socket.onerror = (error: Event) => {
         console.error('WebSocket error:', error);
@@ -77,11 +86,11 @@ export class WebSocketService {
 
   private handleDisconnect(event: CloseEvent, appUrl: string): void {
     console.log('WebSocket disconnected:', event.code, event.reason);
-    
+
     if (!this.isIntentionalClosure && this.reconnectAttempts < this.maxReconnectAttempts) {
       const delay = this.reconnectDelay * Math.pow(2, this.reconnectAttempts);
       console.log(`Attempting to reconnect in ${delay}ms...`);
-      
+
       setTimeout(() => {
         this.reconnectAttempts++;
         this.connect(appUrl);
@@ -146,7 +155,7 @@ export class WebSocketService {
     this.disconnect();
     this.connect(appUrl);
   }
-  
+
 }
 
 // Helper function to get WebSocket service instance

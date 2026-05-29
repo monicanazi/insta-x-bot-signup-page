@@ -25,5 +25,12 @@ export const clearStorage = () => {
     localStorage.removeItem(key);
     localStorage.removeItem(`${key}_expiry`);
   });
+  // Clear any ig_onboarding_done_ keys
+  for (let i = localStorage.length - 1; i >= 0; i--) {
+    const key = localStorage.key(i);
+    if (key && key.startsWith('ig_onboarding_done_')) {
+      localStorage.removeItem(key);
+    }
+  }
 };
 

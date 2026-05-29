@@ -180,7 +180,7 @@ const CartPage: React.FC = () => {
     if (tenentId) localStorage.setItem('tenentId', tenentId);
   }, [tenentId]);
 
-  const appUrl = process.env.REACT_APP_API_URL || 'https://app.instaxbot.com';
+  const appUrl = process.env.REACT_APP_API_URL || window.location.origin;
 
   useEffect(() => {
     const verifySecurity = async () => {

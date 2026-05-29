@@ -35,7 +35,7 @@ import {
 } from 'recharts';
 
 // ─── CONFIG ───────────────────────────────────────────────────────────────────
-const API_BASE = 'https://app.instaxbot.com/api';
+const API_BASE = `${window.location.origin}/api`;
 
 // ─── TYPES ────────────────────────────────────────────────────────────────────
 interface BillingAnalytics {
