@@ -334,7 +334,7 @@ router.get("/rules-by-media", async (req, res) => {
       let mediaType = rule.media_type || "";
 
       try {
-        const igUrl = `https://graph.instagram.com/v21.0/${rule.mediaId}?fields=id,media_type,media_url,thumbnail_url,caption,timestamp,permalink&access_token=${latestToken.userAccessToken}`;
+        const igUrl = `https://graph.instagram.com/v23.0/${rule.mediaId}?fields=id,media_type,media_url,thumbnail_url,caption,timestamp,permalink&access_token=${latestToken.userAccessToken}`;
         const response = await axios.get(igUrl);
         const media = response.data;
 
@@ -593,7 +593,7 @@ router.post("/comment-automation", async (req, res) => {
       let mediaData = {};
       try {
         const mediaResponse = await axios.get(
-          `https://graph.instagram.com/v21.0/${mediaId}?fields=id,media_type,media_url,thumbnail_url,permalink&access_token=${accessToken}`
+          `https://graph.instagram.com/v23.0/${mediaId}?fields=id,media_type,media_url,thumbnail_url,permalink&access_token=${accessToken}`
         );
         mediaData = mediaResponse.data;
       } catch (err) {
@@ -795,7 +795,7 @@ router.get("/update-thumbnail/:ruleId", async (req, res) => {
       return res.status(404).json({ success: false, message: "Access token not found for this tenant" });
     }
 
-    const igUrl = `https://graph.instagram.com/v21.0/${rule.mediaId}?fields=id,media_type,media_url,thumbnail_url,caption,timestamp,permalink&access_token=${latestToken.userAccessToken}`;
+    const igUrl = `https://graph.instagram.com/v23.0/${rule.mediaId}?fields=id,media_type,media_url,thumbnail_url,caption,timestamp,permalink&access_token=${latestToken.userAccessToken}`;
     const response = await axios.get(igUrl);
     const media = response.data;
 

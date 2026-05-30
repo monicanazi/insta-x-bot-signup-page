@@ -6,7 +6,6 @@ const WelcomePage = require('../models/WelcomePage');
 const Signup = require('../models/Signup');
 const ProductList = require('../models/ProductList');
 const ProductType = require('../models/ProductType');
-const MessengerToken = require('../models/MessengerToken');
 const InstaxBotSystemMenu = require('../models/InstaxBotSystemMenu');
 const Mainmode = require('../models/Mainmode');
 const Icebreaker = require('../models/Icebreaker');
@@ -878,13 +877,5 @@ module.exports = {
   sendInstagramTemplateMessage,
   sendInstagramProduct_type_quick_reply,
   sendInstagramQuickReplyMessage,
-  createWelcomeMessageResponse,
-  sendFacebookMessage,
-  sendFacebookQuickReplyMessage,
-  sendFacebookCarousel,
-  sendFacebookTemplateMessage,
-  sendFacebookTypingIndicator,
-  setFacebookPersistentMenu,
-  setFacebookIceBreakers,
-  sendFacebookProductTemplateMessage
+  createWelcomeMessageResponse
 };

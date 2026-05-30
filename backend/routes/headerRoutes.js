@@ -52,6 +52,19 @@ router.get('/tenant-status', async (req, res) => {
       }
       fs.writeFileSync('debug_graph_api.txt', out);
       console.log('✅ Debug output written to debug_graph_api.txt');
+
+      // Dump DB records to db_diagnostics.txt to inspect user signup and tokens
+      try {
+        const Signup = require('../models/Signup');
+        const signups = await Signup.find({ tenentId });
+        const tokens = await LongToken.find({ tenentId });
+        let dbDiag = `=== SIGNUPS FOR TENANT: ${tenentId} ===\n${JSON.stringify(signups, null, 2)}\n\n`;
+        dbDiag += `=== LONG TOKENS FOR TENANT: ${tenentId} ===\n${JSON.stringify(tokens, null, 2)}\n\n`;
+        fs.writeFileSync('db_diagnostics.txt', dbDiag);
+        console.log('✅ DB diagnostics written to db_diagnostics.txt');
+      } catch (dbErr) {
+        console.error('Failed to write db_diagnostics.txt:', dbErr);
+      }
     }
   } catch (e) {
     console.error('Debug injection failed', e);
@@ -194,7 +207,7 @@ router.get('/instagram-profile', async (req, res) => {
     let meData = null;
 
     try {
-      const meResponse = await axios.get(`https://graph.instagram.com/v24.0/me`, {
+      const meResponse = await axios.get(`https://graph.instagram.com/v23.0/me`, {
         params: {
           fields: 'id,username',
           access_token: accessToken
@@ -212,7 +225,7 @@ router.get('/instagram-profile', async (req, res) => {
     let profileData = null;
 
     try {
-      const profileResponse = await axios.get(`https://graph.instagram.com/v24.0/${igUserId}`, {
+      const profileResponse = await axios.get(`https://graph.instagram.com/v23.0/${igUserId}`, {
         params: {
           fields: fields,
           access_token: accessToken
@@ -222,7 +235,7 @@ router.get('/instagram-profile', async (req, res) => {
     } catch (profileError) {
       console.warn(`⚠️ Failed to fetch full Instagram profile for ${igUserId} in headerRoute, trying minimal fields fallback:`, profileError.response?.data || profileError.message);
       try {
-        const fallbackResponse = await axios.get(`https://graph.instagram.com/v24.0/${igUserId}`, {
+        const fallbackResponse = await axios.get(`https://graph.instagram.com/v23.0/${igUserId}`, {
           params: {
             fields: 'id,username,account_type,media_count',
             access_token: accessToken

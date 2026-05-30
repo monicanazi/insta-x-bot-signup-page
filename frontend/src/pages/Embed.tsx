@@ -47,18 +47,12 @@ export default function Embed() {
         return;
       }
       try {
-        const [igRes, fbRes] = await Promise.all([
-          fetch(`${window.location.origin}/api/dashboardroute/instagram-data?tenentId=${tenentId}`, { headers: { 'ngrok-skip-browser-warning': 'true' } }),
-          fetch(`${window.location.origin}/api/dashboardroute/facebook-data?tenentId=${tenentId}`, { headers: { 'ngrok-skip-browser-warning': 'true' } })
-        ]);
-
+        const igRes = await fetch(`${window.location.origin}/api/dashboardroute/instagram-data?tenentId=${tenentId}`, { headers: { 'ngrok-skip-browser-warning': 'true' } });
         const igResult = await igRes.json();
-        const fbResult = await fbRes.json();
 
         const hasInstagram = igResult.success && igResult.data && igResult.data.profile;
-        const hasFacebook = fbResult.success && fbResult.data && fbResult.data.profile;
 
-        if (hasInstagram || hasFacebook) {
+        if (hasInstagram) {
           // Auto-mark onboarding done and go to dashboard directly
           localStorage.setItem(`ig_onboarding_done_${tenentId}`, 'true');
           navigate('/dashboard');
@@ -75,14 +69,16 @@ export default function Embed() {
   // Listen for OAuth popup success/failure messages
   useEffect(() => {
     const handleMessage = (event: MessageEvent) => {
-      if (event.data === 'instagramConnected' || event.data === 'facebookConnected') {
-        const platform = event.data === 'instagramConnected' ? 'instagram' : 'facebook';
-        setConnectedPlatform(platform);
+      if (event.data === 'instagramConnected') {
+        setConnectedPlatform('instagram');
         console.log('Account successfully connected!', event.data);
         const tenentId = localStorage.getItem('tenentid');
         if (tenentId) {
           localStorage.setItem(`ig_onboarding_done_${tenentId}`, 'true');
         }
+
+        // Notify Header/Layout to update profile details
+        window.dispatchEvent(new Event('instagram-account-updated'));
 
         // Advance to Step 3 (Success)
         setIsConnecting(false);
@@ -96,50 +92,11 @@ export default function Embed() {
         console.error('Instagram account connection failed:', event.data.error);
         setIsConnecting(false);
         setErrorMsg(event.data.error || 'Instagram connection failed. Please try again.');
-      } else if (event.data && event.data.type === 'facebookConnectionFailed') {
-        console.error('Facebook connection failed:', event.data.error);
-        setIsConnecting(false);
-        setErrorMsg(event.data.error || 'Facebook Page connection failed. Please try again.');
       }
     };
     window.addEventListener('message', handleMessage);
     return () => window.removeEventListener('message', handleMessage);
   }, [navigate]);
-
-  const handleConnectFacebook = () => {
-    setErrorMsg('');
-    setIsConnecting(true);
-
-    const tenantId = localStorage.getItem('tenentid');
-    const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent) || window.innerWidth < 768;
-    const flowType = isMobile ? 'mobile' : 'desktop';
-    const sourceScreen = 'embed';
-
-    const redirectUri = encodeURIComponent(
-      `${window.location.origin}/api/instagram_authroute/auth/facebook/callback`
-    );
-    const scopes = [
-      'email',
-      'pages_messaging',
-      'pages_read_engagement',
-      'pages_manage_metadata',
-      'pages_show_list',
-      'instagram_business_basic',
-      'instagram_business_manage_messages',
-      'instagram_business_manage_comments'
-    ].join(',');
-
-    const fbAppId = oauthConfig?.facebookAppId || '1081720330011136';
-    const facebookOAuthUrl =
-      'https://www.facebook.com/dialog/oauth?' +
-      `client_id=${fbAppId}` +
-      `&redirect_uri=${redirectUri}` +
-      `&response_type=code` +
-      `&scope=${encodeURIComponent(scopes)}` +
-      `&state=${tenantId || ''}:${flowType}:${sourceScreen}`;
-
-    openPopup(facebookOAuthUrl, isMobile);
-  };
 
   const handleConnectInstagram = () => {
     setErrorMsg('');
@@ -340,25 +297,9 @@ export default function Embed() {
                   <ellipse cx="150" cy="71" rx="62" ry="10" fill="url(#topTop)" />
                 </svg>
 
-                {/* Floating 3D Facebook Card */}
-                <div className="absolute left-[18%] top-[12px] w-[56px] h-[56px] bg-white rounded-2xl shadow-[0_8px_20px_rgba(0,0,0,0.06)] border border-gray-100/50 flex items-center justify-center rotate-[-12deg] transition-all hover:scale-105 hover:rotate-[-6deg] duration-300">
-                  <svg viewBox="0 0 24 24" className="w-9 h-9 text-[#1877F2]" fill="currentColor">
-                    <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.469h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.469h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z" />
-                  </svg>
-                </div>
-
-                {/* Overlocking metallic Chain Link in center */}
-                <div className="absolute left-1/2 top-[30px] -translate-x-1/2 z-10 pointer-events-none">
-                  <svg viewBox="0 0 100 100" className="w-12 h-12 drop-shadow-[0_4px_6px_rgba(0,0,0,0.15)]" fill="none">
-                    <rect x="25" y="42" width="40" height="16" rx="8" transform="rotate(-35 45 50)" stroke="#B3C0CD" strokeWidth="7" />
-                    <rect x="35" y="42" width="40" height="16" rx="8" transform="rotate(35 55 50)" stroke="#E5EBF4" strokeWidth="7" />
-                    <path d="M 52 35 A 8 8 0 0 1 58 45" stroke="#E5EBF4" strokeWidth="7" strokeLinecap="round" />
-                  </svg>
-                </div>
-
-                {/* Floating 3D Instagram Card */}
-                <div className="absolute right-[18%] top-[12px] w-[56px] h-[56px] bg-white rounded-2xl shadow-[0_8px_20px_rgba(0,0,0,0.06)] border border-gray-100/50 flex items-center justify-center rotate-[12deg] transition-all hover:scale-105 hover:rotate-[6deg] duration-300">
-                  <svg viewBox="0 0 24 24" className="w-9 h-9 text-[#E4405F]" fill="currentColor">
+                {/* Floating 3D Instagram Card (now centered and slightly larger) */}
+                <div className="absolute left-1/2 -translate-x-1/2 top-[12px] w-[64px] h-[64px] bg-white rounded-2xl shadow-[0_8px_20px_rgba(0,0,0,0.06)] border border-gray-100/50 flex items-center justify-center transition-all hover:scale-105 duration-300">
+                  <svg viewBox="0 0 24 24" className="w-10 h-10 text-[#E4405F]" fill="currentColor">
                     <path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zM12 0C8.741 0 8.333.014 7.053.072 2.695.272.273 2.69.073 7.052.014 8.333 0 8.741 0 12c0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98C8.333 23.986 8.741 24 12 24c3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98C15.668.014 15.259 0 12 0zm0 5.838a6.162 6.162 0 100 12.324 6.162 6.162 0 000-12.324zM12 16a4 4 0 110-8 4 4 0 010 8zm6.406-11.845a1.44 1.44 0 100 2.881 1.44 1.44 0 000-2.881z" />
                   </svg>
                 </div>
@@ -374,83 +315,51 @@ export default function Embed() {
                 </p>
               </div>
 
-              {/* Mockup Styled Rows */}
-              <div className="space-y-3 mb-6">
-
-                {/* Row 1: Connect Facebook */}
-                <button
-                  onClick={handleConnectFacebook}
-                  disabled={isConnecting}
-                  className="w-full flex items-center justify-between p-4 bg-white border border-gray-100 rounded-2xl hover:bg-slate-50/50 hover:border-slate-200 transition-all duration-200 shadow-[0_2px_8px_rgba(0,0,0,0.02)] text-left group disabled:opacity-75 disabled:cursor-not-allowed"
-                >
-                  <div className="flex items-center gap-3.5">
-                    <div className="w-10 h-10 rounded-full bg-[#1877F2] flex items-center justify-center shrink-0 shadow-sm shadow-[#1877F2]/20">
-                      <svg viewBox="0 0 24 24" className="w-5.5 h-5.5 text-white" fill="currentColor">
-                        <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.469h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.469h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z" />
-                      </svg>
-                    </div>
-                    <div>
-                      <p className="text-sm font-bold text-gray-800 leading-tight">Connect Facebook</p>
-                      <p className="text-xs text-gray-400 mt-0.5">We use Facebook to authorize your instagram.</p>
-                    </div>
+              {/* Features Checklist */}
+              <div className="space-y-4 mb-8 bg-slate-50/50 p-4 rounded-2xl border border-slate-100">
+                <div className="flex items-center gap-3">
+                  <div className="w-5 h-5 rounded-full bg-orange-100 flex items-center justify-center shrink-0">
+                    <Check className="w-3.5 h-3.5 text-orange-600" strokeWidth={3} />
                   </div>
-                  {isConnecting ? (
-                    <Loader2 className="w-4.5 h-4.5 text-orange-500 animate-spin shrink-0" />
-                  ) : (
-                    <ChevronRight className="w-4.5 h-4.5 text-gray-300 group-hover:text-gray-400 transition-colors shrink-0" />
-                  )}
-                </button>
-
-                {/* Row 2: Link Instagram Business Account */}
-                <button
-                  onClick={handleConnectInstagram}
-                  disabled={isConnecting}
-                  className="w-full flex items-center justify-between p-4 bg-white border border-gray-100 rounded-2xl hover:bg-slate-50/50 hover:border-slate-200 transition-all duration-200 shadow-[0_2px_8px_rgba(0,0,0,0.02)] text-left group disabled:opacity-75 disabled:cursor-not-allowed"
-                >
-                  <div className="flex items-center gap-3.5">
-                    <div className="w-10 h-10 rounded-full bg-gradient-to-tr from-[#FFB800] via-[#FF007A] to-[#7A00FF] flex items-center justify-center shrink-0 shadow-sm shadow-[#FF007A]/20">
-                      <svg viewBox="0 0 24 24" className="w-5.5 h-5.5 text-white" fill="currentColor">
-                        <path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zM12 0C8.741 0 8.333.014 7.053.072 2.695.272.273 2.69.073 7.052.014 8.333 0 8.741 0 12c0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98C8.333 23.986 8.741 24 12 24c3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98C15.668.014 15.259 0 12 0zm0 5.838a6.162 6.162 0 100 12.324 6.162 6.162 0 000-12.324zM12 16a4 4 0 110-8 4 4 0 010 8zm6.406-11.845a1.44 1.44 0 100 2.881 1.44 1.44 0 000-2.881z" />
-                      </svg>
-                    </div>
-                    <div>
-                      <p className="text-sm font-bold text-gray-800 leading-tight">Link Instagram Business account</p>
-                      <p className="text-xs text-gray-400 mt-0.5">Connect your Instagram Business account.</p>
-                    </div>
+                  <p className="text-xs font-semibold text-gray-700">Automate comments & replies</p>
+                </div>
+                <div className="flex items-center gap-3">
+                  <div className="w-5 h-5 rounded-full bg-orange-100 flex items-center justify-center shrink-0">
+                    <Check className="w-3.5 h-3.5 text-orange-600" strokeWidth={3} />
                   </div>
-                  {isConnecting ? (
-                    <Loader2 className="w-4.5 h-4.5 text-orange-500 animate-spin shrink-0" />
-                  ) : (
-                    <ChevronRight className="w-4.5 h-4.5 text-gray-300 group-hover:text-gray-400 transition-colors shrink-0" />
-                  )}
-                </button>
-
-                {/* Row 3: Grant Required Permissions */}
-                <button
-                  onClick={handleConnectFacebook}
-                  disabled={isConnecting}
-                  className="w-full flex items-center justify-between p-4 bg-white border border-gray-100 rounded-2xl hover:bg-slate-50/50 hover:border-slate-200 transition-all duration-200 shadow-[0_2px_8px_rgba(0,0,0,0.02)] text-left group disabled:opacity-75 disabled:cursor-not-allowed"
-                >
-                  <div className="flex items-center gap-3.5">
-                    <div className="w-10 h-10 rounded-full bg-[#E86C15] flex items-center justify-center shrink-0 shadow-sm shadow-[#E86C15]/20">
-                      <svg viewBox="0 0 24 24" className="w-5.5 h-5.5 text-white" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-                      </svg>
-                    </div>
-                    <div>
-                      <p className="text-sm font-bold text-gray-800 leading-tight">Grant required permissions</p>
-                      <p className="text-xs text-gray-400 mt-0.5">Allow necessary permissions for automation.</p>
-
-                    </div>
+                  <p className="text-xs font-semibold text-gray-700">Manage real-time Live Chat conversations</p>
+                </div>
+                <div className="flex items-center gap-3">
+                  <div className="w-5 h-5 rounded-full bg-orange-100 flex items-center justify-center shrink-0">
+                    <Check className="w-3.5 h-3.5 text-orange-600" strokeWidth={3} />
                   </div>
-                  {isConnecting ? (
-                    <Loader2 className="w-4.5 h-4.5 text-orange-500 animate-spin shrink-0" />
-                  ) : (
-                    <ChevronRight className="w-4.5 h-4.5 text-gray-300 group-hover:text-gray-400 transition-colors shrink-0" />
-                  )}
-                </button>
-
+                  <p className="text-xs font-semibold text-gray-700">Receive instant webhook notifications</p>
+                </div>
               </div>
+
+              {/* Action Button: Link Instagram Business Account */}
+              <button
+                onClick={handleConnectInstagram}
+                disabled={isConnecting}
+                className="w-full flex items-center justify-between p-4 bg-gradient-to-r from-orange-500 to-red-500 hover:from-orange-600 hover:to-red-600 text-white rounded-2xl transition-all duration-200 shadow-md hover:shadow-lg text-left group disabled:opacity-75 disabled:cursor-not-allowed"
+              >
+                <div className="flex items-center gap-3.5">
+                  <div className="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center shrink-0 shadow-inner">
+                    <svg viewBox="0 0 24 24" className="w-5.5 h-5.5 text-white" fill="currentColor">
+                      <path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zM12 0C8.741 0 8.333.014 7.053.072 2.695.272.273 2.69.073 7.052.014 8.333 0 8.741 0 12c0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98C8.333 23.986 8.741 24 12 24c3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98C15.668.014 15.259 0 12 0zm0 5.838a6.162 6.162 0 100 12.324 6.162 6.162 0 000-12.324zM12 16a4 4 0 110-8 4 4 0 010 8zm6.406-11.845a1.44 1.44 0 100 2.881 1.44 1.44 0 000-2.881z" />
+                    </svg>
+                  </div>
+                  <div>
+                    <p className="text-sm font-bold leading-tight">Link Instagram Account</p>
+                    <p className="text-xs text-white/80 mt-0.5">Secure authorization via Instagram OAuth</p>
+                  </div>
+                </div>
+                {isConnecting ? (
+                  <Loader2 className="w-4.5 h-4.5 text-white animate-spin shrink-0" />
+                ) : (
+                  <ChevronRight className="w-4.5 h-4.5 text-white/80 group-hover:text-white transition-colors shrink-0" />
+                )}
+              </button>
 
               {errorMsg && (
                 <div className="p-3 bg-red-50 border border-red-100 rounded-xl mb-4 text-xs text-red-600 flex items-center gap-2">

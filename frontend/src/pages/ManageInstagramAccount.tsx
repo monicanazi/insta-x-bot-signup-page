@@ -1,7 +1,6 @@
 import { useState, useEffect } from 'react';
 import {
   Instagram,
-  Facebook,
   CheckCircle2,
   AlertCircle,
   Trash2,
@@ -17,10 +16,6 @@ export default function ManageInstagramAccount() {
   const [instagramConnected, setInstagramConnected] = useState(false);
   const [instagramUsername, setInstagramUsername] = useState('');
   const [isDisconnecting, setIsDisconnecting] = useState(false);
-
-  const [facebookConnected, setFacebookConnected] = useState(false);
-  const [facebookPageName, setFacebookPageName] = useState('');
-  const [isDisconnectingFb, setIsDisconnectingFb] = useState(false);
 
   const [oauthConfig, setOAuthConfig] = useState<{ facebookAppId: string; instagramClientId: string } | null>(null);
 
@@ -59,30 +54,9 @@ export default function ManageInstagramAccount() {
     }
   };
 
-  const fetchFacebookStatus = async () => {
-    const tenentId = localStorage.getItem('tenentid');
-    if (!tenentId) return;
-    try {
-      const response = await fetch(
-        `${window.location.origin}/api/dashboardroute/facebook-data?tenentId=${tenentId}`,
-        { headers: { 'ngrok-skip-browser-warning': 'true' } }
-      );
-      const result = await response.json();
-      if (result.success && result.data && result.data.profile) {
-        setFacebookConnected(true);
-        setFacebookPageName(result.data.profile.name || 'Facebook Page');
-      } else {
-        setFacebookConnected(false);
-        setFacebookPageName('');
-      }
-    } catch (error) {
-      console.error('Error checking Facebook status:', error);
-    }
-  };
-
   const fetchStatus = async () => {
     setIsChecking(true);
-    await Promise.all([fetchInstagramStatus(), fetchFacebookStatus()]);
+    await fetchInstagramStatus();
     setIsChecking(false);
   };
 
@@ -93,15 +67,13 @@ export default function ManageInstagramAccount() {
   // Listen for OAuth popup success/failure messages in case they reconnect
   useEffect(() => {
     const handleMessage = (event: MessageEvent) => {
-      if (event.data === 'instagramConnected' || event.data === 'facebookConnected') {
+      if (event.data === 'instagramConnected') {
         console.log('Account successfully connected/reconnected!', event.data);
+        window.dispatchEvent(new Event('instagram-account-updated'));
         fetchStatus();
       } else if (event.data && event.data.type === 'instagramConnectionFailed') {
         console.error('Instagram account reconnection failed:', event.data.error);
         alert(event.data.error || 'Instagram connection failed. Please try again.');
-      } else if (event.data && event.data.type === 'facebookConnectionFailed') {
-        console.error('Facebook page reconnection failed:', event.data.error);
-        alert(event.data.error || 'Facebook connection failed. Please try again.');
       }
     };
     window.addEventListener('message', handleMessage);
@@ -147,55 +119,7 @@ export default function ManageInstagramAccount() {
     }, 1500);
   };
 
-  const handleConnectFacebook = () => {
-    const tenantId = localStorage.getItem('tenentid');
-    const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent) || window.innerWidth < 768;
-    const flowType = isMobile ? 'mobile' : 'desktop';
-    const sourceScreen = 'settings';
 
-    const redirectUri = encodeURIComponent(
-      `${window.location.origin}/api/instagram_authroute/auth/facebook/callback`
-    );
-    const scopes = [
-      'email',
-      'pages_messaging',
-      'pages_read_engagement',
-      'pages_manage_metadata',
-      'pages_show_list',
-      'instagram_business_basic',
-      'instagram_business_manage_messages',
-      'instagram_business_manage_comments'
-    ].join(',');
-
-    const fbAppId = oauthConfig?.facebookAppId || '1081720330011136';
-    const facebookOAuthUrl =
-      'https://www.facebook.com/dialog/oauth?' +
-      `client_id=${fbAppId}&redirect_uri=${redirectUri}&response_type=code` +
-      `&scope=${encodeURIComponent(scopes)}` +
-      `&state=${tenantId || ''}:${flowType}:${sourceScreen}`;
-
-    if (isMobile) {
-      window.open(facebookOAuthUrl, 'FacebookOAuth');
-      return;
-    }
-
-    const popupWidth = 600;
-    const popupHeight = 700;
-    const popupLeft = window.screenX + (window.innerWidth - popupWidth) / 2;
-    const popupTop = window.screenY + (window.innerHeight - popupHeight) / 2;
-
-    const popup = window.open(
-      'https://www.facebook.com/logout.php',
-      'FacebookOAuth',
-      `width=${popupWidth},height=${popupHeight},left=${popupLeft},top=${popupTop},resizable,scrollbars`
-    );
-
-    setTimeout(() => {
-      if (popup && !popup.closed) {
-        popup.location.href = facebookOAuthUrl;
-      }
-    }, 1500);
-  };
 
   const handleDisconnectInstagram = async () => {
     if (!window.confirm('Are you sure you want to disconnect your Instagram Business account? Instagram automations will stop.')) return;
@@ -210,10 +134,10 @@ export default function ManageInstagramAccount() {
       if (result.success) {
         setInstagramConnected(false);
         setInstagramUsername('');
-        // If Facebook is also disconnected, remove onboarding flag
-        if (!facebookConnected && tenentId) {
+        if (tenentId) {
           localStorage.removeItem(`ig_onboarding_done_${tenentId}`);
         }
+        window.dispatchEvent(new Event('instagram-account-updated'));
       } else {
         alert(result.message || 'Failed to disconnect Instagram account');
       }
@@ -222,34 +146,6 @@ export default function ManageInstagramAccount() {
       alert('An error occurred while disconnecting Instagram.');
     } finally {
       setIsDisconnecting(false);
-    }
-  };
-
-  const handleDisconnectFacebook = async () => {
-    if (!window.confirm('Are you sure you want to disconnect your Facebook Page? Facebook automations will stop.')) return;
-    setIsDisconnectingFb(true);
-    const tenentId = localStorage.getItem('tenentid');
-    try {
-      const response = await fetch(
-        `${window.location.origin}/api/dashboardroute/facebook-data?tenentId=${tenentId}`,
-        { method: 'DELETE', headers: { 'ngrok-skip-browser-warning': 'true' } }
-      );
-      const result = await response.json();
-      if (result.success) {
-        setFacebookConnected(false);
-        setFacebookPageName('');
-        // If Instagram is also disconnected, remove onboarding flag
-        if (!instagramConnected && tenentId) {
-          localStorage.removeItem(`ig_onboarding_done_${tenentId}`);
-        }
-      } else {
-        alert(result.message || 'Failed to disconnect Facebook Page');
-      }
-    } catch (error) {
-      console.error('Error disconnecting Facebook page:', error);
-      alert('An error occurred while disconnecting Facebook Page.');
-    } finally {
-      setIsDisconnectingFb(false);
     }
   };
 
@@ -367,89 +263,7 @@ export default function ManageInstagramAccount() {
             )}
           </div>
 
-          {/* Facebook Page Panel */}
-          <div className="bg-white rounded-2xl border border-gray-100 p-6 shadow-sm space-y-5">
-            <div className="flex items-center gap-2.5 border-b border-gray-50 pb-3">
-              <Facebook className="w-5 h-5 text-[#1877F2]" />
-              <h2 className="text-base font-bold text-gray-800">Facebook Messenger Status</h2>
-            </div>
 
-            {facebookConnected ? (
-              <div className="space-y-5">
-                <div className="flex items-center justify-between gap-4">
-                  <div className="flex items-center gap-3.5">
-                    <div className="w-12 h-12 bg-[#1877F2] rounded-2xl p-0.5 flex items-center justify-center shadow-sm">
-                      <div className="w-full h-full bg-white rounded-[10px] flex items-center justify-center">
-                        <Facebook className="w-6 h-6 text-[#1877F2]" />
-                      </div>
-                    </div>
-                    <div>
-                      <h3 className="text-sm font-bold text-gray-900 flex items-center gap-2">
-                        {facebookPageName}
-                        <span className="flex items-center gap-1 text-[10px] font-semibold text-green-700 bg-green-50 px-2 py-0.5 rounded-full border border-green-200">
-                          <span className="w-1 h-1 rounded-full bg-green-500 animate-pulse"></span>
-                          Active
-                        </span>
-                      </h3>
-                      <p className="text-[11px] text-gray-400 mt-0.5">Connected: Facebook Page Messenger</p>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Facebook Permissions */}
-                <div className="bg-slate-50/50 rounded-xl p-4 space-y-2.5">
-                  <h4 className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">Active Permissions</h4>
-                  <div className="space-y-2">
-                    <div className="flex items-start gap-2 text-xs text-gray-600">
-                      <CheckCircle2 className="w-4 h-4 text-green-600 shrink-0 mt-0.5" />
-                      <span><span className="font-medium text-gray-800">Messenger Integration</span> — Automated AI answers for Page messages.</span>
-                    </div>
-                    <div className="flex items-start gap-2 text-xs text-gray-600">
-                      <CheckCircle2 className="w-4 h-4 text-green-600 shrink-0 mt-0.5" />
-                      <span><span className="font-medium text-gray-800">Menu & Buttons</span> — Live chat persistence menu, quick replies and templates.</span>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-3 border-t border-gray-50 pt-4">
-                  <button
-                    onClick={handleConnectFacebook}
-                    className="inline-flex items-center gap-2 px-3 py-1.5 text-xs font-semibold text-gray-700 bg-white border border-gray-200 rounded-xl hover:bg-gray-50 transition-colors shadow-sm"
-                  >
-                    <RefreshCw className="w-3.5 h-3.5" />
-                    Reconnect
-                  </button>
-                  <button
-                    onClick={handleDisconnectFacebook}
-                    disabled={isDisconnectingFb}
-                    className="inline-flex items-center gap-2 px-3 py-1.5 text-xs font-semibold text-red-600 bg-white border border-red-50 rounded-xl hover:bg-red-100/50 transition-colors shadow-sm ml-auto"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                    {isDisconnectingFb ? 'Disconnecting...' : 'Disconnect'}
-                  </button>
-                </div>
-              </div>
-            ) : (
-              <div className="bg-slate-50/50 rounded-2xl p-6 text-center space-y-4">
-                <div className="w-12 h-12 bg-rose-50 rounded-xl flex items-center justify-center mx-auto text-[#1877F2]">
-                  <AlertCircle className="w-6 h-6" />
-                </div>
-                <div>
-                  <h3 className="text-sm font-bold text-gray-900">Facebook Messenger Disconnected</h3>
-                  <p className="text-xs text-gray-500 max-w-sm mx-auto mt-1 leading-relaxed">
-                    Connect your Facebook Page to automate incoming messages, persistent menus, and quick replies.
-                  </p>
-                </div>
-                <button
-                  onClick={handleConnectFacebook}
-                  className="inline-flex items-center justify-center gap-1.5 px-4 py-2 bg-[#1877F2] text-white text-xs font-bold rounded-xl shadow hover:opacity-95 transition-opacity"
-                >
-                  Connect Facebook
-                  <ExternalLink className="w-3.5 h-3.5" />
-                </button>
-              </div>
-            )}
-          </div>
 
         </div>
 
@@ -470,7 +284,7 @@ export default function ManageInstagramAccount() {
               </div>
               <div className="flex items-center justify-between text-xs">
                 <span className="text-gray-500">API Endpoint</span>
-                <span className="text-gray-700 font-medium">v21.0 / v24.0</span>
+                <span className="text-gray-700 font-medium">v23.0</span>
               </div>
             </div>
           </div>

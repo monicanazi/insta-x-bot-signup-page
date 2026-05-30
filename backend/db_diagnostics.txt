@@ -1,0 +1,93 @@
+=== SIGNUPS FOR TENANT: 0af71c19-e57c-416f-aa0f-6f87b8274506 ===
+[
+  {
+    "commentmoderation": true,
+    "_id": "67e67589dea01afde37ec27a",
+    "name": "sangari",
+    "email": "testuser2@gmail.com",
+    "password": "12345678",
+    "tenentId": "0af71c19-e57c-416f-aa0f-6f87b8274506",
+    "isAdmin": false,
+    "blocked": false,
+    "createdAt": "2025-03-28T10:10:17.362Z",
+    "updatedAt": "2026-05-26T12:28:06.847Z",
+    "__v": 0,
+    "subscriptionExpiry": "2026-05-31T23:00:00.000Z",
+    "subscriptionPlan": "pro",
+    "subscriptionStatus": "active",
+    "subscriptionStartDate": "2026-05-26T12:28:06.808Z",
+    "lastPaymentDate": "2026-05-26T12:28:06.808Z",
+    "lastPaymentId": "pay_Stuz9TOknz2EhP",
+    "paymentHistory": [
+      {
+        "paymentId": "pay_SsiQXdwfvlHusY",
+        "amount": 99900,
+        "currency": "INR",
+        "status": "success",
+        "paidAt": "2026-05-23T11:31:54.976Z",
+        "plan": "pro",
+        "_id": "6a11902a08fee154fb23c3f7"
+      },
+      {
+        "paymentId": "pay_Ssj9gLZI54aUg1",
+        "amount": 999,
+        "currency": "INR",
+        "status": "success",
+        "paidAt": "2026-05-23T12:14:36.360Z",
+        "plan": "pro",
+        "_id": "6a119a2c366e04b321275250"
+      },
+      {
+        "paymentId": "pay_SskdeIHJjrVjWw",
+        "amount": 999,
+        "currency": "INR",
+        "status": "success",
+        "paidAt": "2026-05-23T13:41:41.465Z",
+        "plan": "pro",
+        "_id": "6a11ae95b7a7a2466d4b1932"
+      },
+      {
+        "paymentId": "pay_Stux1wWvnrt21H",
+        "amount": 999,
+        "currency": "INR",
+        "status": "success",
+        "paidAt": "2026-05-26T12:26:03.197Z",
+        "plan": "pro",
+        "_id": "6a15915bab40a3035d0fca92"
+      },
+      {
+        "paymentId": "pay_Stuxd3HDble5au",
+        "amount": 999,
+        "currency": "INR",
+        "status": "success",
+        "paidAt": "2026-05-26T12:26:37.003Z",
+        "plan": "pro",
+        "_id": "6a15917dab40a3035d0fcabc"
+      },
+      {
+        "paymentId": "pay_Stuz9TOknz2EhP",
+        "amount": 999,
+        "currency": "INR",
+        "status": "success",
+        "paidAt": "2026-05-26T12:28:06.808Z",
+        "plan": "pro",
+        "_id": "6a1591d6ab40a3035d0fcb39"
+      }
+    ]
+  }
+]
+
+=== LONG TOKENS FOR TENANT: 0af71c19-e57c-416f-aa0f-6f87b8274506 ===
+[
+  {
+    "_id": "6a1abd7b59fc6493ca1e4185",
+    "userAccessToken": "IGQWRhX0FNZAlJRcEdKNGlSdVVybmRSWG8yRUFTUXNYbzZArOUx6S3dhbHV3MUdpT0hYSmdkSDVUck9IYU5fZAC1WcUR5S2s3bkZA0UUlkUHl1d215NlVnLVU1d3JQdkoxak9ObzlQeW84LW1DZAwZDZD",
+    "Instagramid": "28919583874310623",
+    "tenentId": "0af71c19-e57c-416f-aa0f-6f87b8274506",
+    "tenantId": "0af71c19-e57c-416f-aa0f-6f87b8274506",
+    "createdAt": "2026-05-30T10:35:39.164Z",
+    "updatedAt": "2026-05-30T10:35:39.164Z",
+    "__v": 0
+  }
+]
+

@@ -4,14 +4,14 @@ const mongoURI = "mongodb://techvaseegrah:sangari4321*@cluster0-shard-00-00.cv0v
 async function run() {
   await mongoose.connect(mongoURI);
   console.log('Connected to MongoDB');
-  
+
   const LongToken = mongoose.model('LongToken', new mongoose.Schema({}, { strict: false }));
   const Signup = mongoose.model('Signup', new mongoose.Schema({}, { strict: false }));
-  
+
   const tokens = await LongToken.find({});
   console.log('--- LONG TOKENS ---');
   console.log(JSON.stringify(tokens, null, 2));
-  
+
   const signups = await Signup.find({});
   console.log('--- SIGNUPS ---');
   console.log(JSON.stringify(signups.map(s => ({ _id: s._id, email: s.email, name: s.name, fullname: s.fullname, username: s.username })), null, 2));

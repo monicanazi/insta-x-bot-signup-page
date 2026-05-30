@@ -224,6 +224,13 @@ const Header = (_props: HeaderProps) => {
   }, [fetchTenantStatus, fetchInstagramProfile]);
 
   useEffect(() => {
+    window.addEventListener('instagram-account-updated', fetchInstagramProfile);
+    return () => {
+      window.removeEventListener('instagram-account-updated', fetchInstagramProfile);
+    };
+  }, [fetchInstagramProfile]);
+
+  useEffect(() => {
     const interval = setInterval(fetchTenantStatus, 10 * 60 * 1000);
     return () => clearInterval(interval);
   }, [fetchTenantStatus]);

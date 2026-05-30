@@ -27,7 +27,7 @@ router.use(cors({
 
 async function getInstagramUserProfileInformation(senderId, tenentId) {
   const IGSID = senderId;
-  const API_VERSION = 'v21.0';
+  const API_VERSION = 'v23.0';
   
   console.log('Fetching profile for sender:', IGSID);
 

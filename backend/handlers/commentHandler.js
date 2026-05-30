@@ -739,7 +739,7 @@ async function getUserProfileFollowInformation(senderId, tenentId) {
 
     // ✅ Instagram Graph API call - always fetch fresh data
     const response = await axios.get(
-      `https://graph.instagram.com/v24.0/${IGSID}`,
+      `https://graph.instagram.com/v23.0/${IGSID}`,
       {
         params: {
           fields: 'name,username,profile_pic,follower_count,is_user_follow_business,is_business_follow_user',

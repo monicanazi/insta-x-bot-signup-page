@@ -15,7 +15,6 @@ const Comment = require('../models/Comment');
 const Order = require('../models/Order');
 const ProductDetail = require('../models/ProductDetail');
 const LongToken = require('../models/LongToken');
-const MessengerToken = require('../models/MessengerToken');
 
 // --- MIDDLEWARE ---
 router.use(cors());
@@ -1331,7 +1330,7 @@ router.get('/instagram-data', async (req, res) => {
     let meData = null;
 
     try {
-      const meResponse = await axios.get(`https://graph.instagram.com/v24.0/me`, {
+      const meResponse = await axios.get(`https://graph.instagram.com/v23.0/me`, {
         params: {
           fields: 'id,username',
           access_token: accessToken
@@ -1348,13 +1347,13 @@ router.get('/instagram-data', async (req, res) => {
       }
     }
 
-    console.log(`✅ Retrieved/using Instagram User ID: ${igUserId}`);
+    console.log(`%c Retrieved/using Instagram User ID: ${igUserId}`);
 
     const fields = 'name,username,profile_picture_url,followers_count,follows_count,media_count,account_type';
     let profileData = null;
 
     try {
-      const profileResponse = await axios.get(`https://graph.instagram.com/v24.0/${igUserId}`, {
+      const profileResponse = await axios.get(`https://graph.instagram.com/v23.0/${igUserId}`, {
         params: {
           fields: fields,
           access_token: accessToken
@@ -1364,7 +1363,7 @@ router.get('/instagram-data', async (req, res) => {
     } catch (profileError) {
       console.warn(`⚠️ Failed to fetch full Instagram profile for ${igUserId}, trying minimal fields fallback:`, profileError.response?.data || profileError.message);
       try {
-        const fallbackResponse = await axios.get(`https://graph.instagram.com/v24.0/${igUserId}`, {
+        const fallbackResponse = await axios.get(`https://graph.instagram.com/v23.0/${igUserId}`, {
           params: {
             fields: 'id,username,account_type,media_count',
             access_token: accessToken
@@ -1444,66 +1443,33 @@ router.delete('/instagram-data', async (req, res) => {
   }
 
   try {
+    // 1. Fetch the connected Instagramid(s) for this tenant to clean up cached profile records
+    const tokens = await LongToken.find({ tenentId: tenentId }).select('Instagramid').lean();
+    const igIds = tokens.map(t => t.Instagramid).filter(Boolean);
+
+    if (igIds.length > 0) {
+      const Profile = require('../models/Profile');
+      const deletedProfiles = await Profile.deleteMany({ recipientId: { $in: igIds } });
+      console.log(`🗑️ Deleted ${deletedProfiles.deletedCount} cached profile records for Instagram IDs: ${igIds.join(', ')}`);
+    }
+
+    // 2. Delete all tokens
     const deleted = await LongToken.deleteMany({ tenentId: tenentId });
     console.log(`🗑️ Deleted ${deleted.deletedCount} Instagram tokens for tenant: ${tenentId}`);
+
+    // 3. Clear all related tenant messaging data
+    const Newuser = require('../models/Newuser');
+    const Notification = require('../models/Notification');
+
+    const deletedNewusers = await Newuser.deleteMany({ tenentId: tenentId });
+    const deletedMessages = await Message.deleteMany({ tenentId: tenentId });
+    const deletedNotifications = await Notification.deleteMany({ tenentId: tenentId });
+    console.log(`🗑️ Cleaned up data for tenant ${tenentId} on disconnect: ${deletedNewusers.deletedCount} contacts, ${deletedMessages.deletedCount} messages, ${deletedNotifications.deletedCount} notifications.`);
+
     return res.json({ success: true, message: 'Instagram account disconnected successfully' });
   } catch (error) {
     console.error('Error disconnecting Instagram account:', error);
     return res.status(500).json({ success: false, message: 'Failed to disconnect Instagram account' });
-  }
-});
-
-router.get('/facebook-data', async (req, res) => {
-  const { tenentId } = req.query;
-
-  if (!tenentId) {
-    return res.status(400).json({ success: false, message: 'Missing tenentId' });
-  }
-
-  try {
-    const tokenRecord = await MessengerToken.findOne({ tenentId: tenentId, isActive: true })
-      .sort({ createdAt: -1 })
-      .limit(1);
-
-    if (!tokenRecord || !tokenRecord.pageAccessToken) {
-      return res.status(404).json({
-        success: false,
-        message: 'No Facebook Page token found for this tenant. Please connect your Facebook account.'
-      });
-    }
-
-    return res.json({
-      success: true,
-      data: {
-        profile: {
-          id: tokenRecord.pageId,
-          name: tokenRecord.pageName || 'Facebook Page',
-          username: tokenRecord.pageName || 'facebook_page',
-          profile_picture_url: ''
-        }
-      }
-    });
-
-  } catch (error) {
-    console.error('❌ Facebook Data Error:', error.message);
-    return res.status(500).json({ success: false, message: 'Failed to retrieve Facebook data' });
-  }
-});
-
-router.delete('/facebook-data', async (req, res) => {
-  const { tenentId } = req.query;
-
-  if (!tenentId) {
-    return res.status(400).json({ success: false, message: 'Missing tenentId' });
-  }
-
-  try {
-    const deleted = await MessengerToken.deleteMany({ tenentId: tenentId });
-    console.log(`🗑️ Deleted ${deleted.deletedCount} Facebook tokens for tenant: ${tenentId}`);
-    return res.json({ success: true, message: 'Facebook Page disconnected successfully' });
-  } catch (error) {
-    console.error('Error disconnecting Facebook account:', error);
-    return res.status(500).json({ success: false, message: 'Failed to disconnect Facebook Page' });
   }
 });
 

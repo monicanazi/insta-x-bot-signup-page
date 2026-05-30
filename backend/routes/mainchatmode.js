@@ -184,7 +184,7 @@ const mainchathandlers = {
             };
           }
 
-          const url = `https://graph.instagram.com/v21.0/${recipientID}/messenger_profile`;
+          const url = `https://graph.instagram.com/v23.0/${recipientID}/messenger_profile`;
 
           console.log('Making API call to Instagram with payload:', JSON.stringify(persistentMenuPayload, null, 2));
 

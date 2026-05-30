@@ -4,8 +4,6 @@ require("dotenv").config();
 const Message = require('../models/Message');
 const Newuser = require('../models/Newuser');
 const LongToken = require('../models/LongToken');
-const MessengerToken = require('../models/MessengerToken');
-const { sendFacebookMessage } = require('../instagram/messaging');
 const Mode = require('../models/Mode');
 const Comment = require('../models/Comment');
 const CommentNewuser = require('../models/CommentNewuser');
@@ -46,12 +44,7 @@ const initializeWebSocket = (server) => {
   const getConnectedIds = async (tenentId) => {
     try {
       const connectedIgAccounts = await LongToken.find({ tenentId }).select('Instagramid').lean();
-      const connectedFbAccounts = await MessengerToken.find({ tenentId }).select('pageId instagramAccountId').lean();
-      return [
-        ...connectedIgAccounts.map(token => token.Instagramid),
-        ...connectedFbAccounts.map(token => token.pageId),
-        ...connectedFbAccounts.map(token => token.instagramAccountId)
-      ].filter(Boolean);
+      return connectedIgAccounts.map(token => token.Instagramid).filter(Boolean);
     } catch (err) {
       console.error('Error fetching connected IDs:', err);
       return [];
@@ -856,46 +849,25 @@ const initializeWebSocket = (server) => {
             tenentId = data.tenentId;
             senderId = data.senderId;
             try {
-              const contactUser = await Newuser.findOne({ senderId: senderId, tenentId: tenentId });
-              const isFb = contactUser?.platform === 'facebook';
-
-              if (isFb) {
-                const tokenRecord = await MessengerToken.findOne({ tenentId: tenentId, isActive: true })
-                  .sort({ createdAt: -1 })
-                  .limit(1);
-
-                if (!tokenRecord) {
-                  console.error(`[Message WS] No active Facebook Page token found for tenant: ${tenentId}`);
-                  break;
-                }
-
-                const pageId = tokenRecord.pageId;
-                const pageAccessToken = tokenRecord.pageAccessToken;
-                const message = data.message;
-
-                console.log(`[Message WS] Sending Facebook message from Page ${pageId} to User ${senderId}`);
-                await sendFacebookMessage(pageId, pageAccessToken, senderId, message);
-              } else {
-                const data2 = await LongToken.findOne({ tenentId: tenentId }).sort({ createdAt: -1 }).limit(1);
-                if (!data2) {
-                  console.error(`[Message WS] No active Instagram token found for tenant: ${tenentId}`);
-                  break;
-                }
-
-                const recipientID = data2.Instagramid;
-                const timestamp1 = data.timestamp;
-                const message = data.message;
-
-                console.log(`[Message WS] Sending Instagram message from Account ${recipientID} to User ${senderId}`);
-                await sendInstagramMessage(
-                  recipientID,
-                  data2.userAccessToken,
-                  senderId,
-                  message,
-                  timestamp1,
-                  tenentId
-                );
+              const data2 = await LongToken.findOne({ tenentId: tenentId }).sort({ createdAt: -1 }).limit(1);
+              if (!data2) {
+                console.error(`[Message WS] No active Instagram token found for tenant: ${tenentId}`);
+                break;
               }
+
+              const recipientID = data2.Instagramid;
+              const timestamp1 = data.timestamp;
+              const message = data.message;
+
+              console.log(`[Message WS] Sending Instagram message from Account ${recipientID} to User ${senderId}`);
+              await sendInstagramMessage(
+                recipientID,
+                data2.userAccessToken,
+                senderId,
+                message,
+                timestamp1,
+                tenentId
+              );
             } catch (err) {
               console.error('Error sending message via WS:', err);
             }

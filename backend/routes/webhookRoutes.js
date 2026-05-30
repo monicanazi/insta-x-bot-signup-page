@@ -11,7 +11,6 @@ const CommentAutomationLog = require('../models/CommentAutomationLog');
 const Icebreaker = require('../models/Icebreaker');
 const Tokeninfo = require('../models/Tokeninfo');
 const LongToken = require('../models/LongToken');
-const MessengerToken = require('../models/MessengerToken');
 const Mode = require('../models/Mode');
 const Mainmode = require('../models/Mainmode');
 const Profile = require('../models/Profile');
@@ -116,95 +115,6 @@ let sendInstagramTemplateMessage = messaging.sendInstagramTemplateMessage;
 let sendInstagramProduct_type_quick_reply = messaging.sendInstagramProduct_type_quick_reply;
 let sendInstagramQuickReplyMessage = messaging.sendInstagramQuickReplyMessage;
 const createWelcomeMessageResponse = messaging.createWelcomeMessageResponse;
-const sendFacebookMessage = messaging.sendFacebookMessage;
-const sendFacebookQuickReplyMessage = messaging.sendFacebookQuickReplyMessage;
-const sendFacebookCarousel = messaging.sendFacebookCarousel;
-const sendFacebookTemplateMessage = messaging.sendFacebookTemplateMessage;
-const sendFacebookTypingIndicator = messaging.sendFacebookTypingIndicator;
-const sendFacebookProductTemplateMessage = messaging.sendFacebookProductTemplateMessage;
-
-// Wrap outgoing messaging functions to dynamically support Facebook Messenger
-const originalSendInstagramMessage = sendInstagramMessage;
-sendInstagramMessage = async (igId, userAccessToken, recipientId, messageText1) => {
-  const isFb = await MessengerToken.findOne({ pageId: igId });
-  if (isFb) {
-    return sendFacebookMessage(igId, userAccessToken, recipientId, messageText1);
-  }
-  return originalSendInstagramMessage(igId, userAccessToken, recipientId, messageText1);
-};
-
-const originalSendInstagramProductTemplateMessage = sendInstagramProductTemplateMessage;
-sendInstagramProductTemplateMessage = async (igId, userAccessToken, recipientId, tenentId, firstresponse) => {
-  const isFb = await MessengerToken.findOne({ pageId: igId });
-  if (isFb) {
-    return sendFacebookProductTemplateMessage(igId, userAccessToken, recipientId, tenentId, firstresponse);
-  }
-  return originalSendInstagramProductTemplateMessage(igId, userAccessToken, recipientId, tenentId, firstresponse);
-};
-
-const originalSendInstagramCarousel = sendInstagramCarousel;
-sendInstagramCarousel = async (senderID, recipientId, tenentId, userAccessToken, elements) => {
-  const isFb = await MessengerToken.findOne({ pageId: recipientId });
-  if (isFb) {
-    return sendFacebookCarousel(senderID, recipientId, tenentId, userAccessToken, elements);
-  }
-  return originalSendInstagramCarousel(senderID, recipientId, tenentId, userAccessToken, elements);
-};
-
-const originalSendInstagramTemplateMessage = sendInstagramTemplateMessage;
-sendInstagramTemplateMessage = async (igId, userAccessToken, recipientId, tenentId) => {
-  const isFb = await MessengerToken.findOne({ pageId: igId });
-  if (isFb) {
-    return sendFacebookTemplateMessage(igId, userAccessToken, recipientId, tenentId);
-  }
-  return originalSendInstagramTemplateMessage(igId, userAccessToken, recipientId, tenentId);
-};
-
-const originalSendInstagramQuickReplyMessage = sendInstagramQuickReplyMessage;
-sendInstagramQuickReplyMessage = async (igId, userAccessToken, recipientId, text, quickReplies, tenentId, messageId, timestamp) => {
-  const isFb = await MessengerToken.findOne({ pageId: igId });
-  if (isFb) {
-    return sendFacebookQuickReplyMessage(igId, userAccessToken, recipientId, text, quickReplies);
-  }
-  return originalSendInstagramQuickReplyMessage(igId, userAccessToken, recipientId, text, quickReplies, tenentId, messageId, timestamp);
-};
-
-// Wrap Message model creation methods to dynamically set platform
-const originalCreateText = Message.createTextMessage;
-Message.createTextMessage = async function(data) {
-  if (!data.platform) {
-    const isFb = await MessengerToken.findOne({ $or: [{ pageId: data.senderId }, { pageId: data.recipientId }] });
-    data.platform = isFb ? 'facebook' : 'instagram';
-  }
-  return originalCreateText.call(this, data);
-};
-
-const originalCreateTemplate = Message.createTemplateMessage;
-Message.createTemplateMessage = async function(data) {
-  if (!data.platform) {
-    const isFb = await MessengerToken.findOne({ $or: [{ pageId: data.senderId }, { pageId: data.recipientId }] });
-    data.platform = isFb ? 'facebook' : 'instagram';
-  }
-  return originalCreateTemplate.call(this, data);
-};
-
-const originalCreateCarousel = Message.createCarouselMessage;
-Message.createCarouselMessage = async function(data) {
-  if (!data.platform) {
-    const isFb = await MessengerToken.findOne({ $or: [{ pageId: data.senderId }, { pageId: data.recipientId }] });
-    data.platform = isFb ? 'facebook' : 'instagram';
-  }
-  return originalCreateCarousel.call(this, data);
-};
-
-const originalCreateProductTemplate = Message.createProductTemplateMessage;
-Message.createProductTemplateMessage = async function(data) {
-  if (!data.platform) {
-    const isFb = await MessengerToken.findOne({ $or: [{ pageId: data.senderId }, { pageId: data.recipientId }] });
-    data.platform = isFb ? 'facebook' : 'instagram';
-  }
-  return originalCreateProductTemplate.call(this, data);
-};
 const {
   sendNewContact,
   sendNewMessage,
@@ -1014,29 +924,8 @@ async function getUserProfileInformation(senderId, tenentId, platformOrRecipient
     return cachedProfile;
   }
 
+  // Only Instagram is supported
   let platform = 'instagram';
-  if (platformOrRecipientId === 'facebook' || platformOrRecipientId === 'instagram') {
-    platform = platformOrRecipientId;
-  } else if (platformOrRecipientId) {
-    const isFb = await MessengerToken.findOne({ pageId: platformOrRecipientId });
-    if (isFb) platform = 'facebook';
-  } else {
-    const user = await Newuser.findOne({ senderId, tenentId });
-    if (user?.platform) {
-      platform = user.platform;
-    }
-  }
-
-  if (platform === 'facebook') {
-    const tokenRecord = await MessengerToken.findOne({ tenentId, isActive: true })
-      .sort({ createdAt: -1 })
-      .limit(1);
-    if (!tokenRecord) {
-      console.log('No token found for tenant:', tenentId);
-      return { username: "Nil", name: "Nil", profile_pic: null };
-    }
-    return getFacebookUserProfileInformation(senderId, tokenRecord.pageAccessToken, tenentId);
-  }
 
   const latestToken = await LongToken.findOne({ tenentId: tenentId })
     .sort({ createdAt: -1 })
@@ -1143,7 +1032,7 @@ async function getUserProfileFollowInformation(senderId, tenentId) {
 
     // ✅ Instagram Graph API call - always fetch fresh data
     const response = await axios.get(
-      `https://graph.instagram.com/v24.0/${IGSID}`,
+      `https://graph.instagram.com/v23.0/${IGSID}`,
       {
         params: {
           fields: 'name,username,profile_pic,follower_count,is_user_follow_business,is_business_follow_user',
@@ -1334,28 +1223,15 @@ function handleProcessingError(error, context) {
 
 async function getCredentials(recipientID, senderID, isEcho, platform) {
   const targetId = isEcho ? senderID : recipientID;
-  if (platform === 'facebook') {
-    const tokenRecord = await MessengerToken.findOne({ pageId: targetId })
-      .sort({ createdAt: -1 })
-      .limit(1);
-    if (tokenRecord) {
-      return {
-        tenentId: tokenRecord.tenentId,
-        accessToken: tokenRecord.pageAccessToken,
-        platform: 'facebook'
-      };
-    }
-  } else {
-    const tokenRecord = await LongToken.findOne({ Instagramid: targetId })
-      .sort({ createdAt: -1 })
-      .limit(1);
-    if (tokenRecord) {
-      return {
-        tenentId: tokenRecord.tenentId,
-        accessToken: tokenRecord.userAccessToken,
-        platform: 'instagram'
-      };
-    }
+  const tokenRecord = await LongToken.findOne({ Instagramid: targetId })
+    .sort({ createdAt: -1 })
+    .limit(1);
+  if (tokenRecord) {
+    return {
+      tenentId: tokenRecord.tenentId,
+      accessToken: tokenRecord.userAccessToken,
+      platform: 'instagram'
+    };
   }
   return null;
 }
@@ -3313,128 +3189,6 @@ router.post('/webhook', async (req, res) => {
       }
     } catch (error) {
       console.error('Error processing webhook:', error);
-    }
-  } else if (body.object === 'page') {
-    // Acknowledge receipt immediately
-    res.status(200).send('EVENT_RECEIVED');
-
-    try {
-      for (const entry of body.entry) {
-        const pageId = entry.id; // Facebook Page ID
-        const tokenRecord = await MessengerToken.findOne({ pageId: pageId, isActive: true })
-          .sort({ createdAt: -1 })
-          .limit(1);
-
-        if (!tokenRecord || !tokenRecord.pageAccessToken) {
-          console.error(`[Webhook] No active Page token found for Page: ${pageId}`);
-          continue;
-        }
-
-        const tenentId = tokenRecord.tenentId;
-        const pageAccessToken = tokenRecord.pageAccessToken;
-
-        if (!entry.messaging) {
-          console.warn('No messaging field in Facebook entry');
-          continue;
-        }
-
-        for (const webhookEvent of entry.messaging) {
-          const recipientID = webhookEvent.recipient.id;
-          const messageId = webhookEvent.message?.mid;
-          const timestamp = webhookEvent.timestamp;
-          const senderID = webhookEvent.sender.id;
-
-          // Process Echoes (bot/agent responses)
-          if (webhookEvent.message?.is_echo) {
-            await saveEchoMessage({
-              senderId: recipientID,
-              recipientId: senderID,
-              messageid: messageId,
-              response: webhookEvent.message?.text,
-              Timestamp: timestamp,
-              tenentId,
-              platform: 'facebook'
-            });
-            continue;
-          }
-
-          // Handle postback events
-          if (webhookEvent.postback) {
-            addToMessageQueue(tenentId, {
-              ...webhookEvent,
-              platform: 'facebook',
-              eventType: 'postback'
-            });
-          }
-
-          // Handle quick reply events
-          if (webhookEvent.message?.quick_reply) {
-            addToMessageQueue(tenentId, {
-              ...webhookEvent,
-              platform: 'facebook',
-              eventType: 'quick_reply'
-            });
-          }
-
-          // Handle audio events
-          if (webhookEvent.message?.attachments?.some(att => att.type === 'audio')) {
-            addToMessageQueue(tenentId, {
-              ...webhookEvent,
-              platform: 'facebook',
-              eventType: 'audio'
-            });
-          }
-
-          // Handle image events
-          if (webhookEvent.message?.attachments?.some(att => att.type === 'image')) {
-            addToMessageQueue(tenentId, {
-              ...webhookEvent,
-              platform: 'facebook',
-              eventType: 'image'
-            });
-          }
-
-          // Handle video events
-          if (webhookEvent.message?.attachments?.some(att => att.type === 'video')) {
-            addToMessageQueue(tenentId, {
-              ...webhookEvent,
-              platform: 'facebook',
-              eventType: 'video'
-            });
-          }
-
-          // Handle standard text message events
-          if (webhookEvent.message) {
-            const messageId = webhookEvent.message.mid;
-            const is_deleted = webhookEvent.message?.is_deleted;
-            if (is_deleted === true) {
-              addToMessageQueue(tenentId, {
-                ...webhookEvent,
-                platform: 'facebook',
-                eventType: 'deleted_message'
-              });
-              continue;
-            }
-
-            if (messageId && processedMessages.has(messageId)) {
-              console.log(`Message ${messageId} already processed`);
-              continue;
-            }
-
-            processedMessages.add(messageId);
-
-            if (webhookEvent.message.text) {
-              addToMessageQueue(tenentId, {
-                ...webhookEvent,
-                platform: 'facebook',
-                eventType: 'message'
-              });
-            }
-          }
-        }
-      }
-    } catch (error) {
-      console.error('Error processing Facebook page webhook:', error);
     }
   } else {
     console.warn('Unrecognized event type');

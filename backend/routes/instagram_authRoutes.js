@@ -20,7 +20,6 @@ const cors = require('cors');
 const upload = multer({ dest: "uploads/" });
 const crypto = require('crypto');
 const InstaxBotSystemMenu = require('../models/InstaxBotSystemMenu');
-const MessengerToken = require('../models/MessengerToken');
 
 router.use(cors({
   origin: '*'
@@ -72,190 +71,6 @@ const sendErrorHtml = (res, errorMsg) => {
     </html>
   `);
 };
-
-// Facebook OAuth callback route
-router.get('/auth/facebook/callback', async (req, res) => {
-  console.log("\n=================== FACEBOOK OAUTH CALLBACK START ===================");
-  console.log(`Time: ${new Date().toISOString()}`);
-  console.log("Full Request URL:", req.originalUrl);
-  console.log("Query Parameters:", JSON.stringify(req.query, null, 2));
-
-  const authCode = req.query.code;
-  const stateParam = req.query.state || '';
-  const stateParts = stateParam.split(':');
-  const tenantId = stateParts[0];
-  const flowType = stateParts[1] || 'desktop';
-  const sourceScreen = stateParts[2] || 'settings';
-
-  if (req.query.error) {
-    console.error("❌ OAuth Error from Facebook:", req.query.error);
-    return sendErrorHtml(res, `Facebook OAuth Error: ${req.query.error_description || 'Invalid credentials.'}`);
-  }
-
-  if (!authCode) {
-    console.error("❌ Authorization code missing in Facebook callback request!");
-    return sendErrorHtml(res, 'Authorization code not found in request.');
-  }
-
-  try {
-    const protocol = req.headers['x-forwarded-proto'] || req.protocol || 'https';
-    const host = req.headers['x-forwarded-host'] || req.get('host');
-    const redirectUri = `${protocol}://${host}/api/instagram_authroute/auth/facebook/callback`;
-
-    console.log("Calculated Facebook Redirect URI for token exchange:", redirectUri);
-
-    // Exchange code for short-lived user access token
-    const tokenExchangeUrl = 'https://graph.facebook.com/v21.0/oauth/access_token';
-    const tokenResponse = await axios.get(tokenExchangeUrl, {
-      params: {
-        client_id: process.env.APP_ID,
-        client_secret: process.env.APP_SECRET,
-        redirect_uri: redirectUri,
-        code: authCode
-      }
-    });
-
-    const accessToken = tokenResponse.data.access_token;
-    console.log('✅ Facebook Short-lived access token received successfully.');
-
-    // Exchange short-lived token for long-lived access token
-    const longLivedUrl = 'https://graph.facebook.com/v21.0/oauth/access_token';
-    const longLivedResponse = await axios.get(longLivedUrl, {
-      params: {
-        grant_type: 'fb_exchange_token',
-        client_id: process.env.APP_ID,
-        client_secret: process.env.APP_SECRET,
-        fb_exchange_token: accessToken
-      }
-    });
-
-    const longLivedToken = longLivedResponse.data.access_token;
-    console.log('✅ Facebook Long-lived access token received successfully.');
-
-    // Now, run setupMessenger (which queries Pages and saves the Page Access Tokens and also maps connected Instagram account)
-    const setupResult = await setupMessenger(longLivedToken, tenantId);
-
-    // Let's find any connected Instagram account page so we can save it in LongToken
-    let instagramIdFound = null;
-    const pagesResp = await axios.get('https://graph.facebook.com/v21.0/me/accounts', {
-      params: {
-        access_token: longLivedToken,
-        fields: 'instagram_business_account'
-      }
-    });
-
-    const pages = pagesResp.data?.data || [];
-    for (const page of pages) {
-      if (page.instagram_business_account?.id) {
-        instagramIdFound = page.instagram_business_account.id;
-        break;
-      }
-    }
-
-    if (instagramIdFound) {
-      const stringUserId = String(instagramIdFound);
-      console.log('Found linked Instagram Business Account ID via Facebook:', stringUserId);
-
-      // Clean up existing tokens and cache details
-      await LongToken.deleteMany({ Instagramid: stringUserId });
-      await LongToken.deleteMany({ tenentId: tenantId });
-      const Profile = require('../models/Profile');
-      await Profile.deleteMany({ recipientId: stringUserId });
-
-      const longtoken = {
-        userAccessToken: longLivedToken,
-        Instagramid: stringUserId,
-        tenentId: tenantId
-      };
-      const newtoken = new LongToken(longtoken);
-      const savedToken = await newtoken.save();
-      console.log('💾 Successfully saved longLivedToken for Instagram ID linked via Facebook.');
-
-      try {
-        console.log(`Fetching full Instagram profile details for Graph API v21.0...`);
-        const profileResponse = await axios.get(`https://graph.instagram.com/v21.0/${stringUserId}`, {
-          params: {
-            fields: 'id,name,username,profile_picture_url,followers_count,follows_count,media_count,account_type',
-            access_token: longLivedToken
-          },
-          timeout: 10000
-        });
-
-        const pData = profileResponse.data;
-        if (pData) {
-          await Profile.findOneAndUpdate(
-            { recipientId: stringUserId },
-            {
-              $set: {
-                recipientId: stringUserId,
-                username: pData.username || 'Nil',
-                name: pData.name || 'Nil',
-                profile_picture_url: pData.profile_picture_url || null,
-                followers_count: pData.followers_count || 0,
-                follows_count: pData.follows_count || 0,
-                media_count: pData.media_count || 0,
-                account_type: pData.account_type || 'BUSINESS',
-                profile_pic: pData.profile_picture_url || null,
-                updatedAt: new Date()
-              },
-              $setOnInsert: {
-                createdAt: new Date()
-              }
-            },
-            { upsert: true, new: true }
-          );
-          console.log(`✅ Cached profile details for Instagram @${pData.username}`);
-        }
-      } catch (profileErr) {
-        console.error('⚠️ Error fetching Instagram profile details during Facebook OAuth:', profileErr.message);
-      }
-
-      console.log("Setting up persistent menu and icebreakers...");
-      setPersistentMenu(persistentMenuPayload, longLivedToken, stringUserId, tenantId);
-      setIceBreakers(longLivedToken, stringUserId, tenantId);
-    }
-
-    res.send(`
-      <html>
-        <head>
-          <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-        </head>
-        <body>
-          <script>
-            if (window.opener) {
-              try {
-                window.opener.postMessage('facebookConnected', '*');
-                console.log("Sent 'facebookConnected' message to parent window.");
-              } catch (e) {
-                console.error("Failed to post message to opener:", e);
-              }
-            }
-            Swal.fire({
-              title: 'Facebook Authorization Successful!',
-              text: 'Redirecting you back to Insta X Bot...',
-              icon: 'success',
-              confirmButtonText: 'Go to Dashboard',
-              timer: 2000,
-              timerProgressBar: true,
-              didClose: () => {
-                if (window.opener) {
-                  window.close();
-                }
-                window.location.href = '${sourceScreen === 'embed' ? '/dashboard' : '/dashboard/settings/instagram'}';
-              },
-            });
-          </script>
-        </body>
-      </html>
-    `);
-
-  } catch (error) {
-    console.error('❌ Unexpected error in Facebook callback route handler:', error.response?.data || error.message);
-    sendErrorHtml(res, 'Unexpected server-side error during Facebook authorization: ' + (error.response?.data?.error?.message || error.message));
-  } finally {
-    console.log("=================== FACEBOOK OAUTH CALLBACK END ===================\n");
-  }
-});
 
 // Instagram OAuth callback route
 router.get('/auth/instagram/callback', async (req, res) => {
@@ -387,6 +202,16 @@ router.get('/auth/instagram/callback', async (req, res) => {
               const Profile = require('../models/Profile');
               const oldProfiles = await Profile.deleteMany({ recipientId: stringUserId });
               console.log(`🗑️ Deleted ${oldProfiles.deletedCount} cached profile records for Instagram ID: ${stringUserId}`);
+
+              // Clean up tenant messaging data to avoid mixing old conversations/notifications with the new account
+              const Newuser = require('../models/Newuser');
+              const Message = require('../models/Message');
+              const Notification = require('../models/Notification');
+              
+              const deletedNewusers = await Newuser.deleteMany({ tenentId: tenentId });
+              const deletedMessages = await Message.deleteMany({ tenentId: tenentId });
+              const deletedNotifications = await Notification.deleteMany({ tenentId: tenentId });
+              console.log(`🗑️ Cleaned up data for tenant ${tenentId}: ${deletedNewusers.deletedCount} contacts, ${deletedMessages.deletedCount} messages, ${deletedNotifications.deletedCount} notifications.`);
               
               const longtoken = {
                 userAccessToken: longLivedToken,
@@ -398,8 +223,8 @@ router.get('/auth/instagram/callback', async (req, res) => {
               console.log('💾 Successfully saved new longLivedToken in DB. ID:', savedToken._id);
 
               try {
-                console.log(`Fetching full Instagram profile details for Graph API v21.0...`);
-                const profileResponse = await axios.get(`https://graph.instagram.com/v21.0/me`, {
+                console.log(`Fetching full Instagram profile details for Graph API v23.0...`);
+                const profileResponse = await axios.get(`https://graph.instagram.com/v23.0/me`, {
                   params: {
                     fields: 'id,name,username,profile_picture_url,followers_count,follows_count,media_count,account_type',
                     access_token: longLivedToken
@@ -501,17 +326,7 @@ router.get('/auth/instagram/callback', async (req, res) => {
                 setPersistentMenu(persistentMenuPayload, longLivedToken, user_id, tenentId);
                 setIceBreakers(longLivedToken, user_id, tenentId);
 
-                setupMessenger(longLivedToken, tenentId)
-                .then(result => {
-                  if (result.success) {
-                    console.log('[Messenger] ✅ Messenger setup successful:', result.results);
-                  } else {
-                    console.warn('[Messenger] ⚠️ Messenger setup failed (non-fatal):', result.error);
-                  }
-                })
-                .catch(err => {
-                  console.error('[Messenger] ❌ Unexpected error in setupMessenger:', err.message);
-                });
+
 
               } catch (error) {
                 console.error('⚠️ Error setting up persistent menu/icebreakers:', error.response?.data || error.message);
@@ -894,113 +709,6 @@ async function setupPersistentMenu(tenentId, userAccessToken, recipientID) {
   return persistentMenuPayload;
 }
 
-// ─── Facebook Messenger Setup ────────────────────────────────────────────────
-
-async function setupMessenger(userAccessToken, tenentId) {
-  console.log('\n[Messenger] Starting Messenger setup for tenant:', tenentId);
-
-  try {
-    // 1. Fetch all FB Pages this user manages
-    const pagesResp = await axios.get(
-      'https://graph.facebook.com/v21.0/me/accounts',
-      {
-        params: {
-          access_token: userAccessToken,
-          fields: 'id,name,access_token,instagram_business_account'
-        }
-      }
-    );
-
-    const pages = pagesResp.data?.data || [];
-    console.log(`[Messenger] Found ${pages.length} Facebook Page(s).`);
-
-    if (pages.length === 0) {
-      console.warn('[Messenger] No Facebook Pages found for this user.');
-      return { success: false, error: 'No Facebook Pages found.' };
-    }
-
-    const results = [];
-
-    for (const page of pages) {
-      console.log(`[Messenger] Processing page: ${page.name} (${page.id})`);
-
-      try {
-        // 2. Subscribe the page to Messenger webhook events
-        const subResp = await axios.post(
-          `https://graph.facebook.com/v21.0/${page.id}/subscribed_apps`,
-          {
-            subscribed_fields: [
-              'messages',
-              'messaging_postbacks',
-              'messaging_optins',
-              'messaging_referrals',
-              'message_reads',
-              'message_deliveries'
-            ].join(',')
-          },
-          {
-            headers: {
-              Authorization: `Bearer ${page.access_token}`,
-              'Content-Type': 'application/json'
-            }
-          }
-        );
-        console.log(`[Messenger] Subscribed page ${page.id}:`, subResp.data);
-
-        // 3. Upsert MessengerToken in DB
-        const igAccountId =
-          page.instagram_business_account?.id || null;
-
-        await MessengerToken.findOneAndUpdate(
-          { tenentId, pageId: page.id },
-          {
-            $set: {
-              tenentId,
-              pageId: page.id,
-              pageName: page.name,
-              pageAccessToken: page.access_token,
-              instagramAccountId: igAccountId,
-              isActive: true,
-              updatedAt: new Date()
-            },
-            $setOnInsert: {
-              createdAt: new Date()
-            }
-          },
-          { upsert: true, new: true }
-        );
-
-        console.log(
-          `[Messenger] ✅ Saved MessengerToken for page: ${page.name}`
-        );
-        results.push({ pageId: page.id, pageName: page.name, success: true });
-      } catch (pageErr) {
-        console.error(
-          `[Messenger] ❌ Error processing page ${page.id}:`,
-          pageErr.response?.data || pageErr.message
-        );
-        results.push({
-          pageId: page.id,
-          pageName: page.name,
-          success: false,
-          error: pageErr.response?.data || pageErr.message
-        });
-      }
-    }
-
-    console.log('[Messenger] Setup complete. Results:', results);
-    return { success: true, results };
-  } catch (error) {
-    console.error(
-      '[Messenger] ❌ Fatal error in setupMessenger:',
-      error.response?.data || error.message
-    );
-    return {
-      success: false,
-      error: error.response?.data || error.message
-    };
-  }
-}
 
 
 async function setPersistentMenu(persistentMenuPayload, userAccessToken, recipientID, tenentId) {

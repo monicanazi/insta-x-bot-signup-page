@@ -74,7 +74,7 @@ async function sendInstagramMessage(igId, userAccessToken, recipientId, messageT
     messageText1
   });
 
-  const url = `https://graph.instagram.com/v21.0/${igId}/messages`; // ❗ Still incorrect for real Instagram messaging
+  const url = `https://graph.instagram.com/v23.0/${igId}/messages`; // ❗ Still incorrect for real Instagram messaging
 
   const messageTextWithEmoji = "🤖 " + messageText1;
   const data = {

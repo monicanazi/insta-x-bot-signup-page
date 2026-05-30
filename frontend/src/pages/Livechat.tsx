@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
-import { Search, Clock, Facebook, Instagram } from 'lucide-react';
+import { Search, Clock, Instagram } from 'lucide-react';
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import TemplateMessage, { TemplateMessageProps } from '@/components/TemplateMessage';
@@ -17,8 +17,7 @@ const ProfilePic = ({
   src,
   alt,
   size = "w-12 h-12",
-  borderSize = "p-0.5",
-  platform = "instagram"
+  borderSize = "p-0.5"
 }: {
   src?: string;
   alt: string;
@@ -27,9 +26,7 @@ const ProfilePic = ({
   platform?: 'instagram' | 'facebook';
 }) => {
   const [imageError, setImageError] = useState(false);
-  const borderBg = platform === 'facebook'
-    ? 'bg-gradient-to-tr from-blue-600 to-blue-400'
-    : 'bg-gradient-to-tr from-yellow-400 via-red-500 to-pink-500';
+  const borderBg = 'bg-gradient-to-tr from-yellow-400 via-red-500 to-pink-500';
 
   return (
     <div className={`${size} rounded-full ${borderBg} ${borderSize} flex-shrink-0`}>
@@ -246,7 +243,7 @@ export default function LiveChat() {
   const [selectedContact, setSelectedContact] = useState<Contact | null>(null);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
-  const [platformFilter, setPlatformFilter] = useState<'all' | 'instagram' | 'facebook'>('all');
+
   const [messages, setMessages] = useState<Message[]>([]);
   const [newMessage, setNewMessage] = useState('');
   const [sendingMessage, setSendingMessage] = useState(false);
@@ -741,8 +738,7 @@ export default function LiveChat() {
       const username = contact.username?.toLowerCase() || '';
       const matchesSearch = name.includes(searchTerms) || username.includes(searchTerms);
 
-      const contactPlatform = contact.platform || 'instagram';
-      const matchesPlatform = platformFilter === 'all' || contactPlatform === platformFilter;
+      const matchesPlatform = (contact.platform || 'instagram') === 'instagram';
 
       return matchesSearch && matchesPlatform;
     })
@@ -759,8 +755,7 @@ export default function LiveChat() {
       const username = contact.username?.toLowerCase() || '';
       const matchesSearch = name.includes(searchTerms) || username.includes(searchTerms);
 
-      const contactPlatform = contact.platform || 'instagram';
-      const matchesPlatform = platformFilter === 'all' || contactPlatform === platformFilter;
+      const matchesPlatform = (contact.platform || 'instagram') === 'instagram';
 
       return matchesSearch && matchesPlatform;
     });
@@ -1040,41 +1035,7 @@ export default function LiveChat() {
         </div>
 
         <div className="overflow-y-auto flex-1 pr-1 pb-20 md:pb-0">
-          {/* Platform filter tabs */}
-          <div className="flex mb-4 gap-2 flex-shrink-0">
-            <button
-              onClick={() => setPlatformFilter('all')}
-              className={`flex-1 py-1.5 px-3 text-xs font-semibold rounded-xl border transition-all ${
-                platformFilter === 'all'
-                  ? 'bg-orange-500 text-white border-orange-500 shadow-sm'
-                  : 'bg-white text-gray-600 border-gray-200 hover:bg-gray-50'
-              }`}
-            >
-              All
-            </button>
-            <button
-              onClick={() => setPlatformFilter('instagram')}
-              className={`flex-1 py-1.5 px-2 text-xs font-semibold rounded-xl border flex items-center justify-center gap-1 transition-all ${
-                platformFilter === 'instagram'
-                  ? 'bg-[#E4405F] text-white border-[#E4405F] shadow-sm'
-                  : 'bg-white text-gray-600 border-gray-200 hover:bg-gray-50'
-              }`}
-            >
-              <Instagram className="w-3.5 h-3.5" />
-              Instagram
-            </button>
-            <button
-              onClick={() => setPlatformFilter('facebook')}
-              className={`flex-1 py-1.5 px-2 text-xs font-semibold rounded-xl border flex items-center justify-center gap-1 transition-all ${
-                platformFilter === 'facebook'
-                  ? 'bg-[#1877F2] text-white border-[#1877F2] shadow-sm'
-                  : 'bg-white text-gray-600 border-gray-200 hover:bg-gray-50'
-              }`}
-            >
-              <Facebook className="w-3.5 h-3.5" />
-              Facebook
-            </button>
-          </div>
+
 
           {loading ? (
             <div className="flex justify-center items-center py-4">
@@ -1105,11 +1066,7 @@ export default function LiveChat() {
                               style={{ wordBreak: 'break-word', overflowWrap: 'anywhere' }}
                             >
                               {contact.name === "Nil" ? contact.username : contact.name}
-                              {contact.platform === 'facebook' ? (
-                                <Facebook className="w-3.5 h-3.5 text-[#1877F2] shrink-0" />
-                              ) : (
-                                <Instagram className="w-3.5 h-3.5 text-[#E4405F] shrink-0" />
-                              )}
+                              <Instagram className="w-3.5 h-3.5 text-[#E4405F] shrink-0" />
                             </span>
                             <span className="text-xs text-gray-400 flex-shrink-0 whitespace-nowrap">
                               {contact.lastMessage ? formatLastMessageTime(contact.lastMessage.Timestamp) : formatLastMessageTime(contact.createdAt)}
@@ -1160,11 +1117,7 @@ export default function LiveChat() {
                               style={{ wordBreak: 'break-word', overflowWrap: 'anywhere' }}
                             >
                               {contact.name === "Nil" ? contact.username : contact.name}
-                              {contact.platform === 'facebook' ? (
-                                <Facebook className="w-3.5 h-3.5 text-[#1877F2] shrink-0" />
-                              ) : (
-                                <Instagram className="w-3.5 h-3.5 text-[#E4405F] shrink-0" />
-                              )}
+                              <Instagram className="w-3.5 h-3.5 text-[#E4405F] shrink-0" />
                             </span>
                             <span className="text-xs text-gray-400 flex-shrink-0 whitespace-nowrap">
                               {contact.lastMessage ? formatLastMessageTime(contact.lastMessage.Timestamp) : formatLastMessageTime(contact.createdAt)}
@@ -1222,11 +1175,7 @@ export default function LiveChat() {
                   <div className="ml-2 sm:ml-4 min-w-0 flex-1 overflow-hidden">
                     <div className="font-bold text-sm sm:text-lg text-gray-900 flex items-center gap-1.5" style={{ wordBreak: 'break-word', overflowWrap: 'anywhere' }}>
                       {selectedContact.name === "Nil" ? selectedContact.username : selectedContact.name}
-                      {selectedContact.platform === 'facebook' ? (
-                        <Facebook className="w-4.5 h-4.5 text-[#1877F2] shrink-0" />
-                      ) : (
-                        <Instagram className="w-4.5 h-4.5 text-[#E4405F] shrink-0" />
-                      )}
+                      <Instagram className="w-4.5 h-4.5 text-[#E4405F] shrink-0" />
                     </div>
                   </div>
                 </div>
