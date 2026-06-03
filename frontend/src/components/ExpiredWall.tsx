@@ -68,7 +68,7 @@ export function ExpiredWall({ children }: ExpiredWallProps) {
   const fetchStatus = async () => {
     try {
       const { data } = await axios.get(`${BASE_URL}/api/subscription/status`, {
-        headers: { 
+        headers: {
           Authorization: `Bearer ${token}`,
           'ngrok-skip-browser-warning': 'true'
         },

@@ -122,11 +122,22 @@ app.use('/api/subscription', subscriptionRoutes);
 
 app.get("/test-db", async (req, res) => {
   try {
-    const users = await mongoose
-      .model("User")
-      .find()
-      .limit(1);
-    res.json({ message: "Database connected", userCount: users.length });
+    const longTokens = await mongoose.model("LongToken").find().lean();
+    const commentRules = await mongoose.model("CommentAutomationRule").find().lean();
+    const comments = await mongoose.model("Comment").find().limit(10).lean();
+    const messages = await mongoose.model("Message").find().limit(10).lean();
+    const newUsers = await mongoose.model("Newuser").find().limit(10).lean();
+    res.json({
+      success: true,
+      longTokens: longTokens.map(t => ({ tenentId: t.tenentId, Instagramid: t.Instagramid, username: t.username, createdAt: t.createdAt })),
+      commentRules: commentRules.map(r => ({ tenentId: r.tenentId, ruleId: r.ruleId, triggerText: r.triggerText, mediaId: r.mediaId })),
+      commentsCount: await mongoose.model("Comment").countDocuments(),
+      comments: comments.map(c => ({ tenentId: c.tenentId, commentId: c.commentId, mediaId: c.mediaId, recipientId: c.recipientId, senderId: c.senderId, message: c.message })),
+      messagesCount: await mongoose.model("Message").countDocuments(),
+      messages: messages.map(m => ({ tenentId: m.tenentId, senderId: m.senderId, recipientId: m.recipientId, message: m.message })),
+      newUsersCount: await mongoose.model("Newuser").countDocuments(),
+      newUsers: newUsers.map(u => ({ tenentId: u.tenentId, senderId: u.senderId, username: u.username, name: u.name }))
+    });
   } catch (error) {
     res.status(500).json({ message: "Database error", error: error.message });
   }

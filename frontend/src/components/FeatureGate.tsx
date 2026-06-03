@@ -8,7 +8,7 @@ const PLAN_FEATURES: Record<string, Record<string, boolean>> = {
     aiAgent:           false,
     productCatalog:    false,
     analytics:         false,
-    liveChat:          false,
+    liveChat:          true,
     vectorDB:          false,
     templateMessages:  false,
   },

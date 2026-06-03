@@ -2,7 +2,7 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import {
   Bot, ShoppingBag, Activity,
   MessageSquare, Package, IndianRupee, GalleryHorizontal, Send,
-  MessageCircle, Plus, History as HistoryIcon, X
+  MessageCircle, Plus, History as HistoryIcon, X, Lock, AlertCircle, Instagram
 } from 'lucide-react';
 import chatbotLogo from '../assets/chatbotlogo.png';
 import { Input } from "@/components/ui/input";
@@ -107,8 +107,8 @@ const MiniDonut = ({
             <stop offset="100%" stopColor={color === '#E86C15' ? '#D63031' : color} />
           </linearGradient>
         </defs>
-        <circle cx={size/2} cy={size/2} r={radius} stroke="#F3E9E2" strokeWidth={strokeWidth} fill="transparent" strokeLinecap="round" />
-        <circle cx={size/2} cy={size/2} r={radius} stroke={`url(#${id})`} strokeWidth={strokeWidth} fill="transparent"
+        <circle cx={size / 2} cy={size / 2} r={radius} stroke="#F3E9E2" strokeWidth={strokeWidth} fill="transparent" strokeLinecap="round" />
+        <circle cx={size / 2} cy={size / 2} r={radius} stroke={`url(#${id})`} strokeWidth={strokeWidth} fill="transparent"
           strokeDasharray={circumference} strokeDashoffset={offset} strokeLinecap="round"
           className="transition-all duration-1000 ease-out" />
       </svg>
@@ -301,7 +301,7 @@ function Chatbot() {
               <div className="flex justify-start mb-3">
                 <div className="w-6 h-6 rounded-full bg-gradient-to-r from-[#F57F26] to-[#D63031] flex items-center justify-center text-white mr-2"><Bot size={12} /></div>
                 <div className="bg-white p-3 rounded-2xl rounded-bl-none shadow-sm flex gap-1 items-center">
-                  {[0,1,2].map(i => <div key={i} className="w-1.5 h-1.5 bg-gray-400 rounded-full" style={{ animation: `bounce 1s infinite ${i * 0.2}s` }} />)}
+                  {[0, 1, 2].map(i => <div key={i} className="w-1.5 h-1.5 bg-gray-400 rounded-full" style={{ animation: `bounce 1s infinite ${i * 0.2}s` }} />)}
                 </div>
               </div>
             )}
@@ -342,6 +342,7 @@ function Chatbot() {
 export default function Dashboard() {
   const navigate = useNavigate();
   const [tenentId] = useState<string | null>(() => localStorage.getItem('tenentid'));
+  const [hasClosedOnboarding, setHasClosedOnboarding] = useState<boolean>(() => sessionStorage.getItem('hasClosedOnboarding') === 'true');
 
   useEffect(() => {
     const isEmbedded = localStorage.getItem('is_embedded') === 'true' || localStorage.getItem('isEmbed') === 'true';
@@ -365,11 +366,89 @@ export default function Dashboard() {
     })
       .then(r => r.json())
       .then(result => {
-        if (result.success) setInstagramData({ profile: result.data.profile, loading: false, error: null });
-        else setInstagramData({ profile: null, loading: false, error: result.message || 'Failed' });
+        if (result.success) {
+          setInstagramData({ profile: result.data.profile, loading: false, error: null });
+          localStorage.setItem('instagramConnected', 'true');
+          window.dispatchEvent(new CustomEvent('instagram-status-changed', { detail: { connected: true } }));
+        } else {
+          setInstagramData({ profile: null, loading: false, error: result.message || 'Failed' });
+          localStorage.setItem('instagramConnected', 'false');
+          window.dispatchEvent(new CustomEvent('instagram-status-changed', { detail: { connected: false } }));
+        }
       })
-      .catch(() => setInstagramData({ profile: null, loading: false, error: 'Network error' }));
+      .catch(() => {
+        setInstagramData({ profile: null, loading: false, error: 'Network error' });
+        localStorage.setItem('instagramConnected', 'false');
+        window.dispatchEvent(new CustomEvent('instagram-status-changed', { detail: { connected: false } }));
+      });
   }, [tenentId]);
+
+  useEffect(() => {
+    const handleMessage = (event: MessageEvent) => {
+      console.log('Received MessageEvent from Instagram Popup:', event.data);
+
+      const isSuccess = event.data === 'instagramConnected' || (event.data && event.data.type === 'instagramConnected');
+      const isError = event.data === 'instagramConnectionError' || (event.data && event.data.type === 'instagramConnectionError');
+      const errorDetail = typeof event.data === 'object' && event.data?.error ? event.data.error : 'Connection failed';
+
+      if (isSuccess) {
+        console.log('Instagram successfully connected!');
+        if (tenentId) {
+          setInstagramData({ profile: null, loading: true, error: null });
+          fetch(`${API_BASE_URL_DASHBOARD}/instagram-data?tenentId=${tenentId}`, {
+            headers: { 'Content-Type': 'application/json', 'ngrok-skip-browser-warning': 'true' },
+          })
+            .then(r => r.json())
+            .then(result => {
+              if (result.success) {
+                setInstagramData({ profile: result.data.profile, loading: false, error: null });
+                localStorage.setItem('instagramConnected', 'true');
+                window.dispatchEvent(new CustomEvent('instagram-status-changed', { detail: { connected: true } }));
+              } else {
+                setInstagramData({ profile: null, loading: false, error: result.message || 'Failed' });
+                localStorage.setItem('instagramConnected', 'false');
+                window.dispatchEvent(new CustomEvent('instagram-status-changed', { detail: { connected: false } }));
+              }
+            })
+            .catch(() => {
+              setInstagramData({ profile: null, loading: false, error: 'Network error' });
+              localStorage.setItem('instagramConnected', 'false');
+              window.dispatchEvent(new CustomEvent('instagram-status-changed', { detail: { connected: false } }));
+            });
+        }
+      } else if (isError) {
+        console.error('Instagram connection failed details:', errorDetail);
+        setInstagramData({ profile: null, loading: false, error: errorDetail });
+        localStorage.setItem('instagramConnected', 'false');
+        window.dispatchEvent(new CustomEvent('instagram-status-changed', { detail: { connected: false } }));
+        alert(`Failed to connect Instagram: ${errorDetail}`);
+      }
+    };
+    window.addEventListener('message', handleMessage);
+    return () => window.removeEventListener('message', handleMessage);
+  }, [tenentId]);
+
+  const handleConnectInstagram = () => {
+    const tenantId = localStorage.getItem('tenentid');
+    const dynamicRedirectUri = `${window.location.origin}/api/instagram_authroute/auth/instagram/callback`;
+    console.log('Initiating Instagram Connection with Redirect URI:', dynamicRedirectUri);
+
+    const instagramOAuthUrl =
+      'https://www.instagram.com/oauth/authorize?enable_fb_login=0&force_authentication=1&' +
+      `client_id=1628360401362198&redirect_uri=${dynamicRedirectUri}&response_type=code&scope=instagram_business_basic%2Cinstagram_business_manage_messages%2Cinstagram_business_manage_comments&state=${tenantId || ''}`;
+
+    const popupWidth = 600;
+    const popupHeight = 700;
+    const popupLeft = window.screenX + (window.innerWidth - popupWidth) / 2;
+    const popupTop = window.screenY + (window.innerHeight - popupHeight) / 2;
+
+    console.log('Opening Instagram OAuth window at:', instagramOAuthUrl);
+    window.open(
+      instagramOAuthUrl,
+      'InstagramOAuth',
+      `width=${popupWidth},height=${popupHeight},left=${popupLeft},top=${popupTop},resizable,scrollbars`
+    );
+  };
 
   useEffect(() => {
     if (!tenentId) return;
@@ -386,20 +465,20 @@ export default function Dashboard() {
       .then(d => {
         if (!d.success) throw new Error(d.message || 'API returned success:false');
         setStats({
-          totalResponses:    d.totalResponses    ?? 0,
-          botMessages:       d.botMessages       ?? 0,
-          robotMessages:     d.robotMessages     ?? 0,
-          templateMessages:  d.templateMessages  ?? 0,
-          carouselMessages:  d.carouselMessages  ?? 0,
-          commentReplies:    d.commentReplies    ?? 0,
-          totalOrders:       d.totalOrders       ?? 0,
-          totalOrderAmount:  d.totalOrderAmount  ?? 0,
+          totalResponses: d.totalResponses ?? 0,
+          botMessages: d.botMessages ?? 0,
+          robotMessages: d.robotMessages ?? 0,
+          templateMessages: d.templateMessages ?? 0,
+          carouselMessages: d.carouselMessages ?? 0,
+          commentReplies: d.commentReplies ?? 0,
+          totalOrders: d.totalOrders ?? 0,
+          totalOrderAmount: d.totalOrderAmount ?? 0,
           loading: false,
           allTimeStats: {
-            totalOrders:        d.allTimeStats?.totalOrders        ?? 0,
-            totalRevenue:       d.allTimeStats?.totalRevenue       ?? 0,
-            totalCount:         d.allTimeStats?.totalCount         ?? 0,
-            activeCustomers:    d.allTimeStats?.activeCustomers    ?? 0,
+            totalOrders: d.allTimeStats?.totalOrders ?? 0,
+            totalRevenue: d.allTimeStats?.totalRevenue ?? 0,
+            totalCount: d.allTimeStats?.totalCount ?? 0,
+            activeCustomers: d.allTimeStats?.activeCustomers ?? 0,
             totalStoryComments: d.allTimeStats?.totalStoryComments ?? 0,
           },
           monthlyRevenueData: Array.isArray(d.monthlyRevenueData) ? d.monthlyRevenueData : [],
@@ -417,18 +496,18 @@ export default function Dashboard() {
 
   const formatCount = (num: number) =>
     num >= 1_000_000 ? (num / 1_000_000).toFixed(1) + 'M'
-    : num >= 1_000   ? (num / 1_000).toFixed(1) + 'k'
-    : String(num);
+      : num >= 1_000 ? (num / 1_000).toFixed(1) + 'k'
+        : String(num);
 
-  const yAxisLabels    = ['50k', '40k', '30k', '20k', '10k', '0'];
-  const MAX_CHART_VAL  = 50000;
-  const ordersDonutPct = stats.totalOrders       > 0 ? Math.min((stats.totalOrders / 50) * 100, 100)         : 0;
-  const revenueDonutPct= stats.totalOrderAmount  > 0 ? Math.min((stats.totalOrderAmount / 10000) * 100, 100) : 0;
-  const timeLabel      = timeframe === 'today' ? 'Today' : timeframe === 'last7days' ? 'Last 7 Days' : 'Last 30 Days';
+  const yAxisLabels = ['50k', '40k', '30k', '20k', '10k', '0'];
+  const MAX_CHART_VAL = 50000;
+  const ordersDonutPct = stats.totalOrders > 0 ? Math.min((stats.totalOrders / 50) * 100, 100) : 0;
+  const revenueDonutPct = stats.totalOrderAmount > 0 ? Math.min((stats.totalOrderAmount / 10000) * 100, 100) : 0;
+  const timeLabel = timeframe === 'today' ? 'Today' : timeframe === 'last7days' ? 'Last 7 Days' : 'Last 30 Days';
 
-  const cardBase  = 'bg-white rounded-[20px] shadow-[0_4px_20px_rgb(0,0,0,0.03)] border border-gray-100 flex flex-col';
+  const cardBase = 'bg-white rounded-[20px] shadow-[0_4px_20px_rgb(0,0,0,0.03)] border border-gray-100 flex flex-col';
   const innerCard = 'bg-[#F9FAFB] rounded-[16px] p-3 flex flex-col justify-between relative hover:bg-gray-100 transition-colors border border-transparent hover:border-gray-200/50 overflow-visible';
-  const iconBox   = 'bg-[#FFF7ED] rounded-xl w-8 h-8 flex items-center justify-center text-[#E86C15] shadow-sm shrink-0';
+  const iconBox = 'bg-[#FFF7ED] rounded-xl w-8 h-8 flex items-center justify-center text-[#E86C15] shadow-sm shrink-0';
 
   if (!tenentId) return (
     <div className="h-screen w-screen flex items-center justify-center bg-[#F6F6F6] text-gray-500 font-medium font-['Poppins']">
@@ -443,9 +522,9 @@ export default function Dashboard() {
       </h2>
       <div className="mobile-profile-stats flex items-stretch mt-4 w-full pt-3">
         {[
-          { val: instagramData.profile?.media_count     ?? 0, label: 'Posts',     fmt: undefined },
+          { val: instagramData.profile?.media_count ?? 0, label: 'Posts', fmt: undefined },
           { val: instagramData.profile?.followers_count ?? 0, label: 'Followers', fmt: formatCount },
-          { val: instagramData.profile?.follows_count   ?? 0, label: 'Following', fmt: undefined },
+          { val: instagramData.profile?.follows_count ?? 0, label: 'Following', fmt: undefined },
         ].map(({ val, label, fmt }, i) => (
           <div
             key={label}
@@ -596,7 +675,29 @@ export default function Dashboard() {
       </div>
 
       {/* ===== MAIN CONTENT ===== */}
-      <div className="mobile-outer-padding flex-1 px-4 md:px-8 pb-6 md:pb-8 max-w-[1920px] mx-auto w-full">
+      <div className="mobile-outer-padding flex-1 px-4 md:px-8 pb-6 md:pb-8 max-w-[1920px] mx-auto w-full space-y-4">
+        {/* Connection Warning Banner */}
+        {!instagramData.loading && !instagramData.profile && (
+          <div className="bg-amber-50 border border-amber-200 rounded-[20px] p-4 flex flex-col sm:flex-row items-center justify-between gap-4 shadow-sm animate-in slide-in-from-top-4 duration-200">
+            <div className="flex items-center gap-3 text-amber-800">
+              <AlertCircle className="w-5 h-5 shrink-0 text-amber-600" />
+              <div className="text-left">
+                <p className="text-sm font-semibold">Instagram Connection Required</p>
+                <p className="text-xs text-amber-700/90 mt-0.5">Please connect your Instagram Business or Creator account to enable bot automations and messaging features.</p>
+              </div>
+            </div>
+            <button
+              onClick={() => {
+                sessionStorage.removeItem('hasClosedOnboarding');
+                setHasClosedOnboarding(false);
+              }}
+              className="px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white rounded-xl text-xs font-semibold shadow-sm transition-all"
+            >
+              Connect Instagram
+            </button>
+          </div>
+        )}
+
         <div className="mobile-section-gap grid grid-cols-1 md:grid-cols-12 gap-5">
 
           {/* LEFT COLUMN */}
@@ -738,11 +839,11 @@ export default function Dashboard() {
                 </div>
                 <div className="flex-1 ml-9 mr-2 relative flex items-end justify-between border-b border-gray-300 z-10 pb-1">
                   {statsLoading ? (
-                    Array.from({ length: 12 }).map((_, i) => <div key={i} className="w-3 xl:w-4 bg-gray-200 animate-pulse rounded-t-sm" style={{ height: `${[38,52,28,60,42,68,35,55,45,58,32,50][i]}%` }} />)
+                    Array.from({ length: 12 }).map((_, i) => <div key={i} className="w-3 xl:w-4 bg-gray-200 animate-pulse rounded-t-sm" style={{ height: `${[38, 52, 28, 60, 42, 68, 35, 55, 45, 58, 32, 50][i]}%` }} />)
                   ) : stats.monthlyRevenueData.length > 0 ? (
                     stats.monthlyRevenueData.map((data, idx) => {
                       const totalH = Math.min((data.revenue / MAX_CHART_VAL) * 100, 100);
-                      const costH  = Math.min((data.cost   / MAX_CHART_VAL) * 100, 100);
+                      const costH = Math.min((data.cost / MAX_CHART_VAL) * 100, 100);
                       return (
                         <div key={idx} className="flex flex-col items-center justify-end h-full w-full group relative pt-2">
                           <div className="w-3 xl:w-4 h-full flex flex-col justify-end transition-transform group-hover:scale-105 duration-200 origin-bottom">
@@ -807,7 +908,99 @@ export default function Dashboard() {
           </div>
         </div>
       </div>
-      <Chatbot />
+      {/* Onboarding Modal */}
+      {!instagramData.loading && !instagramData.profile && !hasClosedOnboarding && (
+        <div className="fixed inset-0 z-[10000] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+          <div className="bg-white rounded-[24px] shadow-2xl max-w-[440px] w-full p-8 relative overflow-hidden font-['Poppins'] animate-in zoom-in-95 duration-200">
+            {/* Close button */}
+            <button
+              onClick={() => {
+                sessionStorage.setItem('hasClosedOnboarding', 'true');
+                setHasClosedOnboarding(true);
+              }}
+              className="absolute top-4 right-4 text-gray-400 hover:text-gray-600 transition-colors p-1.5 rounded-full hover:bg-gray-100"
+            >
+              <X size={20} />
+            </button>
+
+            {/* Graphic Illustration */}
+            <div className="flex flex-col items-center justify-center mb-6">
+              <div className="relative flex items-center justify-center h-32 w-full">
+                {/* 3D Platform/Podium */}
+                <div className="absolute bottom-0 w-44 h-8 bg-gradient-to-r from-orange-200 to-orange-100 rounded-full shadow-inner transform scale-y-50"></div>
+                <div className="absolute bottom-2 w-36 h-6 bg-gradient-to-r from-orange-300 to-orange-200 rounded-full shadow-md transform scale-y-50"></div>
+                <div className="absolute bottom-4 w-28 h-4 bg-orange-400 rounded-full transform scale-y-50"></div>
+
+                {/* Facebook and Instagram icons with chain link */}
+                <div className="absolute flex items-center gap-6 z-10 bottom-6">
+                  <div className="bg-blue-600 text-white p-3 rounded-2xl shadow-lg transform -rotate-12 hover:rotate-0 transition-transform">
+                    <svg className="w-8 h-8 fill-current" viewBox="0 0 24 24">
+                      <path d="M9 8H7v3h2v9h4v-9h3.6l.4-3H13V6c0-.5.5-1 1-1h2V1H13c-2.8 0-5 2.2-5 5v2z" />
+                    </svg>
+                  </div>
+                  <div className="text-gray-400 font-bold text-xl drop-shadow-sm select-none">&infin;</div>
+                  <div className="bg-gradient-to-tr from-pink-500 via-red-500 to-yellow-500 text-white p-3 rounded-2xl shadow-lg transform rotate-12 hover:rotate-0 transition-transform">
+                    <Instagram className="w-8 h-8" />
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Welcome Text */}
+            <div className="text-center mb-6">
+              <h2 className="text-xl font-bold text-gray-900 leading-tight">
+                Welcome to <span className="text-orange-600">InstaX bot</span>
+              </h2>
+              <p className="text-xs text-gray-500 mt-2 max-w-xs mx-auto">
+                To start automating Instagram, connect your accounts and grant permissions.
+              </p>
+            </div>
+
+            {/* Step List Items */}
+            <div className="space-y-3 mb-6">
+              <div
+                onClick={handleConnectInstagram}
+                className="flex items-center gap-3 p-3 rounded-xl bg-gray-50/60 hover:bg-gray-50 transition-colors border border-gray-100/50 cursor-pointer"
+              >
+                <div className="bg-blue-50 text-blue-600 p-2.5 rounded-lg shrink-0">
+                  <svg className="w-5 h-5 fill-current" viewBox="0 0 24 24">
+                    <path d="M9 8H7v3h2v9h4v-9h3.6l.4-3H13V6c0-.5.5-1 1-1h2V1H13c-2.8 0-5 2.2-5 5v2z" />
+                  </svg>
+                </div>
+                <div className="flex-1 text-left min-w-0">
+                  <p className="text-xs font-bold text-gray-800">Connect Facebook</p>
+                  <p className="text-[10px] text-gray-400 truncate">We use Facebook to authorize your Instagram.</p>
+                </div>
+                <span className="text-gray-300 font-medium">&rarr;</span>
+              </div>
+
+              <div
+                onClick={handleConnectInstagram}
+                className="flex items-center gap-3 p-3 rounded-xl bg-gray-50/60 hover:bg-gray-50 transition-colors border border-gray-100/50 cursor-pointer"
+              >
+                <div className="bg-pink-50 text-pink-600 p-2.5 rounded-lg shrink-0">
+                  <Instagram className="w-5 h-5" />
+                </div>
+                <div className="flex-1 text-left min-w-0">
+                  <p className="text-xs font-bold text-gray-800">Link Instagram Business account</p>
+                  <p className="text-[10px] text-gray-400 truncate">Connect your Instagram Business account.</p>
+                </div>
+                <span className="text-gray-300 font-medium">&rarr;</span>
+              </div>
+            </div>
+
+
+            {/* Security Footer */}
+            <p className="text-[10px] text-gray-400 flex items-center justify-center gap-1">
+              <Lock size={12} className="text-gray-400" />
+              Your data is secure with us. We never post without your permission.
+            </p>
+          </div>
+        </div>
+      )}
+
+      {/* Conditionally render Chatbot */}
+      {!instagramData.loading && instagramData.profile && <Chatbot />}
     </div>
   );
 }

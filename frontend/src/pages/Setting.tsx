@@ -93,8 +93,8 @@ const sections: SettingSection[] = [
     items: [
       {
         icon: Instagram,
-        title: "Instagram Connect",
-        description: "Connect and embed your Instagram account",
+        title: "Manage Connected Account",
+        description: "View and manage your connected Instagram account",
         key: "embed",
         component: Frontpage,
       },

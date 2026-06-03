@@ -1933,8 +1933,8 @@ const CartPageSize: React.FC = () => {
                   onClick={initiateRazorpayPayment}
                   disabled={stockValidationInProgress}
                   className={`w-full ${stockValidationInProgress
-                      ? 'bg-gray-400 cursor-not-allowed'
-                      : 'bg-orange-600 hover:bg-orange-700'
+                    ? 'bg-gray-400 cursor-not-allowed'
+                    : 'bg-orange-600 hover:bg-orange-700'
                     } text-white py-3 rounded-md text-lg transition-colors`}
                 >
                   {stockValidationInProgress ? (

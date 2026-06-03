@@ -647,16 +647,16 @@ const CommentsView = ({
       </div>
       <div className="min-w-0 flex-1">
         <h6
-        className="font-bold text-gray-900 text-sm sm:text-base leading-snug text-center"
-        style={{
-          lineHeight: '1.3',
-          whiteSpace: 'normal',
-          wordWrap: 'break-word',
-          overflowWrap: 'break-word',
-        }}
-      >
-        {media.caption?.replace(/\n+/g, ' • ') || 'Post without caption'}
-      </h6>
+          className="font-bold text-gray-900 text-sm sm:text-base leading-snug text-center"
+          style={{
+            lineHeight: '1.3',
+            whiteSpace: 'normal',
+            wordWrap: 'break-word',
+            overflowWrap: 'break-word',
+          }}
+        >
+          {media.caption?.replace(/\n+/g, ' • ') || 'Post without caption'}
+        </h6>
         <p className="text-sm text-gray-500">
           {comments.length} recent comments • {media.ruleType}
         </p>

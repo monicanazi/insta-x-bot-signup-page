@@ -40,10 +40,10 @@ export default function AdminPage() {
       const response = await axios.get('https://app.instaxbot.com/api/auth/users', {
         headers: { Authorization: `Bearer ${token}` }
       });
-      const initializedUsers = response.data.map((u: User) => ({ 
-        ...u, 
+      const initializedUsers = response.data.map((u: User) => ({
+        ...u,
         plan: normalizePlan(u.plan),
-        agent: u.agent || 'AI Agent' 
+        agent: u.agent || 'AI Agent'
       }));
       setUsers(initializedUsers);
       setLoading(false);
@@ -218,15 +218,14 @@ export default function AdminPage() {
                       <div className="text-[14px] font-bold text-slate-800 group-hover:text-[#ef6c00] transition-colors">{user.name}</div>
                       <div className="text-[12px] text-slate-400 font-medium">{user.email}</div>
                     </td>
-                    
+
                     <td className="px-8 py-6 whitespace-nowrap">
-                      <span className={`px-3 py-1 inline-flex text-[11px] leading-4 font-bold rounded-md uppercase tracking-wide ${
-                        user.blocked ? 'bg-rose-50 text-rose-600 border border-rose-100' : 'bg-emerald-50 text-emerald-600 border border-emerald-100'
-                      }`}>
+                      <span className={`px-3 py-1 inline-flex text-[11px] leading-4 font-bold rounded-md uppercase tracking-wide ${user.blocked ? 'bg-rose-50 text-rose-600 border border-rose-100' : 'bg-emerald-50 text-emerald-600 border border-emerald-100'
+                        }`}>
                         {user.blocked ? 'Blocked' : 'Active'}
                       </span>
                     </td>
-                    
+
                     <td className="px-8 py-6 whitespace-nowrap">
                       <DropdownMenu>
                         <DropdownMenuTrigger className="flex items-center gap-2 px-3 py-1.5 text-xs font-bold border border-slate-100 rounded-lg bg-[#f8f9fb] hover:bg-white hover:border-[#ef6c00] outline-none transition-all shadow-sm">
@@ -281,18 +280,18 @@ export default function AdminPage() {
 
                     <td className="px-8 py-6 whitespace-nowrap">
                       <div className="flex items-center gap-3">
-                          <span className="text-[11px] font-mono font-bold text-slate-400 bg-slate-50 px-2.5 py-1.5 rounded-lg border border-slate-100" title={user.tenentId}>
-                              {truncateId(user.tenentId)}
-                          </span>
-                          <button onClick={() => navigator.clipboard.writeText(user.tenentId)} className="p-1.5 hover:bg-slate-100 rounded-md transition-colors group">
-                            <Copy className="w-3.5 h-3.5 text-slate-300 group-hover:text-[#ef6c00]" />
-                          </button>
+                        <span className="text-[11px] font-mono font-bold text-slate-400 bg-slate-50 px-2.5 py-1.5 rounded-lg border border-slate-100" title={user.tenentId}>
+                          {truncateId(user.tenentId)}
+                        </span>
+                        <button onClick={() => navigator.clipboard.writeText(user.tenentId)} className="p-1.5 hover:bg-slate-100 rounded-md transition-colors group">
+                          <Copy className="w-3.5 h-3.5 text-slate-300 group-hover:text-[#ef6c00]" />
+                        </button>
                       </div>
                     </td>
 
                     <td className="px-8 py-6 whitespace-nowrap">
                       <div className="flex items-center justify-center gap-4">
-                        <button 
+                        <button
                           className="p-2 rounded-lg hover:bg-[#ef6c0015] text-slate-300 hover:text-[#ef6c00] transition-all"
                           title="View Details"
                         >
@@ -302,11 +301,10 @@ export default function AdminPage() {
                         <Button
                           size="sm"
                           onClick={() => handleBlockUser(user._id, user.blocked)}
-                          className={`${
-                            user.blocked 
-                              ? 'bg-emerald-500 hover:bg-emerald-600 text-white shadow-sm' 
-                              : 'bg-white border-2 border-rose-100 text-rose-500 hover:bg-rose-50'
-                          } font-bold text-[11px] h-9 px-5 uppercase tracking-wide rounded-lg transition-all`}
+                          className={`${user.blocked
+                            ? 'bg-emerald-500 hover:bg-emerald-600 text-white shadow-sm'
+                            : 'bg-white border-2 border-rose-100 text-rose-500 hover:bg-rose-50'
+                            } font-bold text-[11px] h-9 px-5 uppercase tracking-wide rounded-lg transition-all`}
                         >
                           {user.blocked ? 'Unblock' : 'Block User'}
                         </Button>
@@ -319,8 +317,8 @@ export default function AdminPage() {
           </div>
           {filteredUsers.length === 0 && (
             <div className="p-20 text-center bg-white">
-               <div className="text-slate-300 mb-2 font-bold text-lg uppercase tracking-widest">No matching users found</div>
-               <p className="text-slate-400 text-sm">Try adjusting your search criteria</p>
+              <div className="text-slate-300 mb-2 font-bold text-lg uppercase tracking-widest">No matching users found</div>
+              <p className="text-slate-400 text-sm">Try adjusting your search criteria</p>
             </div>
           )}
         </div>

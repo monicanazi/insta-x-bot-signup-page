@@ -66,13 +66,19 @@ router.get("/triggered-rules", async (req, res) => {
   }
 
   try {
+    const latestToken = await LongToken.findOne({ tenentId }).sort({ createdAt: -1 });
+    if (!latestToken || !latestToken.userAccessToken) {
+      return res.status(200).json({ success: true, data: [], message: "No connected account found" });
+    }
+    const instagramid = latestToken.Instagramid;
+
     const rules = await CommentAutomationRule.find({ tenentId }).lean();
 
     if (rules.length === 0) {
       return res.status(200).json({ success: true, data: [], message: "No rules found" });
     }
 
-    const allComments = await Comment.find({ tenentId }).lean();
+    const allComments = await Comment.find({ tenentId, recipientId: instagramid }).lean();
     const triggeredRulesMap = new Map();
 
     rules.forEach(rule => {
@@ -136,6 +142,9 @@ router.get("/comments-by-rule/:ruleId", async (req, res) => {
   }
 
   try {
+    const latestToken = await LongToken.findOne({ tenentId }).sort({ createdAt: -1 });
+    const instagramid = latestToken?.Instagramid || "";
+
     const rule = await CommentAutomationRule.findOne({ ruleId, tenentId }).lean();
 
     if (!rule) {
@@ -148,7 +157,7 @@ router.get("/comments-by-rule/:ruleId", async (req, res) => {
       return res.status(400).json({ success: false, message: "No trigger text available" });
     }
 
-    const allComments = await Comment.find({ tenentId, mediaId: rule.mediaId })
+    const allComments = await Comment.find({ tenentId, mediaId: rule.mediaId, recipientId: instagramid })
       .sort({ createdAt: -1 })
       .lean();
 
@@ -208,8 +217,10 @@ router.get("/comments-by-media", async (req, res) => {
       return res.status(404).json({ success: false, message: "Access token not found for this tenent" });
     }
 
+    const instagramid = latestToken.Instagramid;
+
     const totalMediaWithComments = await Comment.aggregate([
-      { $match: { tenentId } },
+      { $match: { tenentId, recipientId: instagramid } },
       { $group: { _id: "$mediaId" } },
       { $count: "total" }
     ]);
@@ -217,13 +228,13 @@ router.get("/comments-by-media", async (req, res) => {
     const totalCount = totalMediaWithComments.length > 0 ? totalMediaWithComments[0].total : 0;
 
     const commentsByMedia = await Comment.aggregate([
-      { $match: { tenentId } },
-      { 
-        $group: { 
-          _id: "$mediaId", 
+      { $match: { tenentId, recipientId: instagramid } },
+      {
+        $group: {
+          _id: "$mediaId",
           count: { $sum: 1 },
-          latestCommentAt: { $max: "$createdAt" } 
-        } 
+          latestCommentAt: { $max: "$createdAt" }
+        }
       },
       { $sort: { latestCommentAt: -1 } },
       { $skip: skip },
@@ -241,27 +252,33 @@ router.get("/comments-by-media", async (req, res) => {
     const commentCountMap = {};
     commentsByMedia.forEach(item => { commentCountMap[item._id] = item.count; });
 
-    const latestRulesByMedia = await CommentAutomationRule.aggregate([
-      { $match: { tenentId, mediaId: { $in: mediaIds } } },
-      { $group: { _id: "$mediaId", latestRuleCreatedAt: { $max: "$createdAt" } } }
-    ]);
-
-    const ruleCreatedAtMap = {};
-    latestRulesByMedia.forEach(item => { ruleCreatedAtMap[item._id] = item.latestRuleCreatedAt; });
+    // Fetch matching rules for these mediaIds
+    const rules = await CommentAutomationRule.find({ tenentId, mediaId: { $in: mediaIds } }).lean();
+    const ruleMap = {};
+    rules.forEach(r => { ruleMap[r.mediaId] = r; });
 
     const enrichedMedia = [];
     for (const mediaId of mediaIds) {
       try {
-        const mediaResponse = await axios.get(`https://graph.instagram.com/${mediaId}`, {
+        const mediaResponse = await axios.get(`https://graph.instagram.com/v21.0/${mediaId}`, {
           params: { access_token: latestToken.userAccessToken, fields: 'id,media_type,media_url,thumbnail_url,caption,timestamp,permalink' }
         });
         if (mediaResponse.data) {
           const media = mediaResponse.data;
+          const matchedRule = ruleMap[media.id];
           enrichedMedia.push({
-            ...media,
-            commentCount: commentCountMap[media.id] || 0,
+            ruleId: matchedRule ? matchedRule.ruleId : media.id,
+            mediaId: media.id,
+            triggerText: matchedRule ? matchedRule.triggerText : "",
+            commentReply: matchedRule ? matchedRule.commentReply : "",
+            ruleType: matchedRule ? matchedRule.ruleType : "none",
+            totalComments: commentCountMap[media.id] || 0,
+            triggerMatchComments: commentCountMap[media.id] || 0,
             displayUrl: media.media_type === 'VIDEO' ? media.thumbnail_url : media.media_url,
-            latestRuleCreatedAt: ruleCreatedAtMap[media.id] || null
+            caption: media.caption || "",
+            createdAt: matchedRule ? matchedRule.createdAt : media.timestamp,
+            permalink: media.permalink || "",
+            latestRuleCreatedAt: matchedRule ? matchedRule.createdAt : null
           });
         }
       } catch (error) {
@@ -416,6 +433,9 @@ router.get("/media-comments/:mediaId", async (req, res) => {
   }
 
   try {
+    const latestToken = await LongToken.findOne({ tenentId }).sort({ createdAt: -1 });
+    const instagramid = latestToken?.Instagramid || "";
+
     const mediaIdStr = String(mediaId);
     let ruleFilter = { tenentId, mediaId: mediaIdStr };
     if (triggerText) ruleFilter.triggerText = triggerText;
@@ -445,7 +465,7 @@ router.get("/media-comments/:mediaId", async (req, res) => {
       }
     });
 
-    const baseCommentQuery = { mediaId: mediaIdStr, tenentId };
+    const baseCommentQuery = { mediaId: mediaIdStr, tenentId, recipientId: instagramid };
     const totalComments = await Comment.countDocuments(baseCommentQuery);
     const comments = await Comment.find(baseCommentQuery).sort({ createdAt: -1 }).skip(skip).limit(limit).lean();
 

@@ -37,7 +37,8 @@ export class WebSocketService {
     this.isIntentionalClosure = false;
     try {
       const url = new URL(appUrl);
-      const websocketUrl = `wss://${url.host}/ws`;
+      const protocol = url.protocol === 'https:' ? 'wss:' : 'ws:';
+      const websocketUrl = `${protocol}//${url.host}/ws`;
       
       this.socket = new WebSocket(websocketUrl);
 

@@ -1,4 +1,3 @@
-
 require("dotenv").config();
 
 // Keep all your existing model imports
@@ -6134,7 +6133,7 @@ async function mongoGetOrderDetailsResponse(orderId, tenentId) {
       if (!order) {
           return `Order #${orderId} not found. Please check the order ID and try again.`;
       }
-      console.log("okay for $2") 
+      console.log("okay for $2")
       // Format the order details for user-friendly response
       const formattedOrder = formatOrderForUserResponse(order);
       return formattedOrder;
@@ -7322,4 +7321,3 @@ function logMemoryUsage() {
 setInterval(logMemoryUsage, 10 * 60 * 1000);
 // Export router
 module.exports = router;
-

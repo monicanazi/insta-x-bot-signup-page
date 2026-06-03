@@ -16,7 +16,7 @@ const multer = require('multer');
 const cors = require('cors');
 const WebSocket = require('ws');
 const appUrl = process.env.APP_URL || 'https://app.instaxbot.com';
-const WS_SECRET_KEY= process.env.WS_SECRET_KEY;
+const WS_SECRET_KEY = process.env.WS_SECRET_KEY;
 const jwt = require('jsonwebtoken');
 const broadcastedModeUpdates = new Set();
 router.use(cors({
@@ -50,174 +50,174 @@ const initializeWebSocket = (server) => {
   };
 
   const broadcast1 = (tenentId, message) => {
-      // For mode updates, prevent duplicates
-      if (message.type === 'chat_mode_update' && message.id) {
-        if (broadcastedModeUpdates.has(message.id)) {
-          return;
-        }
-        broadcastedModeUpdates.add(message.id);
-        setTimeout(() => {
-          broadcastedModeUpdates.delete(message.id);
-        }, 5000);
+    // For mode updates, prevent duplicates
+    if (message.type === 'chat_mode_update' && message.id) {
+      if (broadcastedModeUpdates.has(message.id)) {
+        return;
       }
+      broadcastedModeUpdates.add(message.id);
+      setTimeout(() => {
+        broadcastedModeUpdates.delete(message.id);
+      }, 5000);
+    }
 
-      // Keep track of which clients have received this message
-      const messageId = message.message?._id || Math.random().toString();
-      const sentTo = new Set();
+    // Keep track of which clients have received this message
+    const messageId = message.message?._id || Math.random().toString();
+    const sentTo = new Set();
 
-      clients.forEach((ws, clientId) => {
-        if (clientId.startsWith(tenentId) &&
-            ws.readyState === WebSocket.OPEN &&
-            !sentTo.has(clientId)) {
-          ws.send(JSON.stringify(message));
-          sentTo.add(clientId);
-        }
-      });
-    };
+    clients.forEach((ws, clientId) => {
+      if (clientId.startsWith(tenentId) &&
+        ws.readyState === WebSocket.OPEN &&
+        !sentTo.has(clientId)) {
+        ws.send(JSON.stringify(message));
+        sentTo.add(clientId);
+      }
+    });
+  };
 
-  async function sendInstagramMessage(igId, userAccessToken, recipientId, messageText1,timestamp,tenentId) {
+  async function sendInstagramMessage(igId, userAccessToken, recipientId, messageText1, timestamp, tenentId) {
 
     const url = `https://graph.instagram.com/v23.0/${igId}/messages`;
-    const Metadata="send"
-    const messageTextWithEmoji =" 🙎‍♂️:" +  messageText1;
+    const Metadata = "send"
+    const messageTextWithEmoji = " 🙎‍♂️:" + messageText1;
     const data = {
-        recipient: {
-            id: recipientId
-        },
-        message: {
-            text: messageTextWithEmoji,
+      recipient: {
+        id: recipientId
+      },
+      message: {
+        text: messageTextWithEmoji,
       }
     };
 
     try {
-        const response = await axios.post(url, data, {
-            headers: {
-                'Authorization': `Bearer ${userAccessToken}`,
-                'Content-Type': 'application/json'
-            }
-        });
+      const response = await axios.post(url, data, {
+        headers: {
+          'Authorization': `Bearer ${userAccessToken}`,
+          'Content-Type': 'application/json'
+        }
+      });
 
-        console.log('Message sent successfully',response.data);
-        /*const newMessage = {
-          senderId: recipientId,
-          recipientId: igId,
-          response: messageTextWithEmoji,
-          tenentId: tenentId,
-          Timestamp: timestamp
-        };
+      console.log('Message sent successfully', response.data);
+      /*const newMessage = {
+        senderId: recipientId,
+        recipientId: igId,
+        response: messageTextWithEmoji,
+        tenentId: tenentId,
+        Timestamp: timestamp
+      };
 
-        const savedMessage = await Message.createTextMessage(newMessage);
-        console.log('input data', savedMessage);*/
+      const savedMessage = await Message.createTextMessage(newMessage);
+      console.log('input data', savedMessage);*/
 
 
     } catch (error) {
-        console.error('Error sending message:', error.response ? error.response.data : error.message);
+      console.error('Error sending message:', error.response ? error.response.data : error.message);
     }
   }
 
-async function fetchInstagramMessagesWithUser({ tenentId, senderId }) {
-  try {
-    // Step 1: Get latest token for tenant
-    const latestToken = await LongToken.findOne({ tenentId })
-      .sort({ createdAt: -1 })
-      .limit(1);
+  async function fetchInstagramMessagesWithUser({ tenentId, senderId }) {
+    try {
+      // Step 1: Get latest token for tenant
+      const latestToken = await LongToken.findOne({ tenentId })
+        .sort({ createdAt: -1 })
+        .limit(1);
 
-    if (!latestToken) {
-      console.warn('⚠️ No access token found for tenant:', tenentId);
-      return { error: 'No access token available for this tenant' };
-    }
+      if (!latestToken) {
+        console.warn('⚠️ No access token found for tenant:', tenentId);
+        return { error: 'No access token available for this tenant' };
+      }
 
-    const userAccessToken = latestToken.userAccessToken;
-    const instagramid = latestToken.Instagramid;
+      const userAccessToken = latestToken.userAccessToken;
+      const instagramid = latestToken.Instagramid;
 
-    // Step 2: Fetch conversation with sender
-    const conversationRes = await fetch(
-      `https://graph.instagram.com/v23.0/me/conversations?user_id=${senderId}&access_token=${userAccessToken}`
-    );
-    const conversationData = await conversationRes.json();
-    const conversationId = conversationData?.data?.[0]?.id;
-
-    if (!conversationId) {
-      console.warn('⚠️ No conversation found with user:', senderId);
-      return {
-        messages: [],
-        message: 'No conversation found'
-      };
-    }
-
-    // Step 3: Fetch list of messages (IDs + timestamps)
-    const messagesRes = await fetch(
-      `https://graph.instagram.com/v23.0/${conversationId}?fields=messages&access_token=${userAccessToken}`
-    );
-    const messagesJson = await messagesRes.json();
-    const messages = messagesJson?.messages?.data || [];
-
-    //console.log(`📨 Found ${messages.length} Instagram messages with user ${senderId}`);
-    const detailedMessages = [];
-
-    for (const message of messages.slice(0, 6)) {
-      const messageId = message.id;
-
-      const detailRes = await fetch(
-        `https://graph.instagram.com/v23.0/${messageId}?fields=id,created_time,from,to,message&access_token=${userAccessToken}`
+      // Step 2: Fetch conversation with sender
+      const conversationRes = await fetch(
+        `https://graph.instagram.com/v23.0/me/conversations?user_id=${senderId}&access_token=${userAccessToken}`
       );
+      const conversationData = await conversationRes.json();
+      const conversationId = conversationData?.data?.[0]?.id;
 
-      if (!detailRes.ok) {
-        const errorText = await detailRes.text();
-        console.warn(`⚠️ Failed to fetch details for message ID ${messageId}:`, errorText);
-        continue;
+      if (!conversationId) {
+        console.warn('⚠️ No conversation found with user:', senderId);
+        return {
+          messages: [],
+          message: 'No conversation found'
+        };
       }
 
-      const detail = await detailRes.json();
-      detailedMessages.push(detail);
-      //console.log("📨 Full Message Detail:\n", JSON.stringify(detail, null, 2));
+      // Step 3: Fetch list of messages (IDs + timestamps)
+      const messagesRes = await fetch(
+        `https://graph.instagram.com/v23.0/${conversationId}?fields=messages&access_token=${userAccessToken}`
+      );
+      const messagesJson = await messagesRes.json();
+      const messages = messagesJson?.messages?.data || [];
 
-      const senderIdFromApi = detail.from.id;
-      const recipientId = detail.to.data?.[0]?.id || instagramid;
-      const timestamp = new Date(detail.created_time);
+      //console.log(`📨 Found ${messages.length} Instagram messages with user ${senderId}`);
+      const detailedMessages = [];
 
-      // Check if this message already exists
-      const alreadyExists = await Message.findOne({
-        senderId: recipientId || senderIdFromApi,
-        tenentId,
-        Timestamp: timestamp
-      });
+      for (const message of messages.slice(0, 6)) {
+        const messageId = message.id;
 
-      if (alreadyExists) {
-        //console.log(`⛔ Message ${detail.id} already exists, skipping save`);
-        continue;
-      }
+        const detailRes = await fetch(
+          `https://graph.instagram.com/v23.0/${messageId}?fields=id,created_time,from,to,message&access_token=${userAccessToken}`
+        );
 
-      // ✅ Save only if it's sent by our IG account and message is non-empty
-      if (
-        detail.message &&
-        detail.message.trim() !== '' &&
-        senderIdFromApi === instagramid
-      ) {
-        await Message.createTextMessage({
-          senderId: recipientId,
-          recipientId : senderIdFromApi,
+        if (!detailRes.ok) {
+          const errorText = await detailRes.text();
+          console.warn(`⚠️ Failed to fetch details for message ID ${messageId}:`, errorText);
+          continue;
+        }
+
+        const detail = await detailRes.json();
+        detailedMessages.push(detail);
+        //console.log("📨 Full Message Detail:\n", JSON.stringify(detail, null, 2));
+
+        const senderIdFromApi = detail.from.id;
+        const recipientId = detail.to.data?.[0]?.id || instagramid;
+        const timestamp = new Date(detail.created_time);
+
+        // Check if this message already exists
+        const alreadyExists = await Message.findOne({
+          senderId: recipientId || senderIdFromApi,
           tenentId,
-          messageid: detail.id,
-          response: detail.message,
           Timestamp: timestamp
         });
-        //console.log(`✅ Saved message ${detail.id} from our IG account to MongoDB`);
-      } else {
-        //console.log(`⚠️ Skipped message ${detail.id} (empty or not from our IG account)`);
+
+        if (alreadyExists) {
+          //console.log(`⛔ Message ${detail.id} already exists, skipping save`);
+          continue;
+        }
+
+        // ✅ Save only if it's sent by our IG account and message is non-empty
+        if (
+          detail.message &&
+          detail.message.trim() !== '' &&
+          senderIdFromApi === instagramid
+        ) {
+          await Message.createTextMessage({
+            senderId: recipientId,
+            recipientId: senderIdFromApi,
+            tenentId,
+            messageid: detail.id,
+            response: detail.message,
+            Timestamp: timestamp
+          });
+          //console.log(`✅ Saved message ${detail.id} from our IG account to MongoDB`);
+        } else {
+          //console.log(`⚠️ Skipped message ${detail.id} (empty or not from our IG account)`);
+        }
       }
+
+      return {
+        messages: detailedMessages,
+        message: 'Success'
+      };
+
+    } catch (err) {
+      console.error('💥 Error fetching Instagram messages with user:', err.message);
+      return { error: 'Error fetching Instagram messages' };
     }
-
-    return {
-      messages: detailedMessages,
-      message: 'Success'
-    };
-
-  } catch (err) {
-    console.error('💥 Error fetching Instagram messages with user:', err.message);
-    return { error: 'Error fetching Instagram messages' };
   }
-}
 
   wss.on('connection', (ws) => {
     let streams = [];
@@ -245,7 +245,9 @@ async function fetchInstagramMessagesWithUser({ tenentId, senderId }) {
               type: 'auth',
               status: 'success'
             }));
-            clients.set(`${tenentId}-${senderId}`, ws);
+            const connectionId = `${tenentId}-${Math.random().toString(36).substring(2, 15)}-${Date.now()}`;
+            ws.connectionId = connectionId;
+            clients.set(connectionId, ws);
             //console.log("clients for websocket",clients);
           } catch (error) {
             ws.send(JSON.stringify({
@@ -267,238 +269,250 @@ async function fetchInstagramMessagesWithUser({ tenentId, senderId }) {
 
         switch (data.type) {
           case 'init':
-              tenentId = data.tenentId;
-              senderId = data.senderId;
-              /*if(tenentId!="dc7ab140-7206-4451-8af2-6966f969c096"){
-               const result = await fetchInstagramMessagesWithUser({ tenentId, senderId});
-              }*/
-              //clients.set(`${tenentId}-${senderId}`, ws);
+            tenentId = data.tenentId;
+            senderId = data.senderId;
+            /*if(tenentId!="dc7ab140-7206-4451-8af2-6966f969c096"){
+             const result = await fetchInstagramMessagesWithUser({ tenentId, senderId});
+            }*/
+            //clients.set(`${tenentId}-${senderId}`, ws);
 
-              // Only send message history, don't fetch contacts
-              const messages = await Message.find({
+            const latestTokenInit = await LongToken.findOne({ tenentId }).sort({ createdAt: -1 });
+            const instagramidInit = latestTokenInit?.Instagramid || "";
+
+            // Only send message history, don't fetch contacts
+            const messages = await Message.find({
+              tenentId,
+              $or: [
+                { senderId: senderId, recipientId: instagramidInit },
+                { senderId: instagramidInit, recipientId: senderId }
+              ]
+            }).sort({ Timestamp: -1 }).limit(40);
+            //console.log("clients for websocket",clients);
+            // Only send history message, not contact list
+            ws.send(JSON.stringify({
+              type: 'history',
+              messages: messages
+            }));
+            break;
+
+          // First, create an index to speed up queries (run this once)
+          // await Message.collection.createIndex({ tenentId: 1, Timestamp: -1 });
+
+          case 'get_contacts':
+            try {
+              const tenentId = data.tenentId;
+              const page = data.page || 1;
+              const limit = data.limit || 6;
+              const skip = (page - 1) * limit;
+
+              if (!tenentId) {
+                ws.send(JSON.stringify({
+                  type: 'error',
+                  message: 'No tenant ID provided'
+                }));
+                return;
+              }
+
+              // Track omitted contacts for logging
+              const omittedContacts = [];
+
+              const latestTokenContacts = await LongToken.findOne({ tenentId }).sort({ createdAt: -1 });
+              const instagramidContacts = latestTokenContacts?.Instagramid || "";
+
+              // OPTIMIZATION 1: Get a limited set of the most recent messages first
+              // This reduces the initial dataset size before grouping
+              const recentMessages = await Message.find({
                 tenentId,
                 $or: [
-                  { senderId: senderId },
-                  { recipientId: senderId }
+                  { senderId: instagramidContacts },
+                  { recipientId: instagramidContacts }
                 ]
-              }).sort({ Timestamp: -1 }).limit(40);
-              //console.log("clients for websocket",clients);
-              // Only send history message, not contact list
+              })
+                .sort({ Timestamp: -1 })
+                .limit(1000)  // Use a reasonably high limit to get enough unique contacts
+                .lean();  // Convert to plain objects for faster processing
+
+              // OPTIMIZATION 2: Perform grouping in application memory instead of MongoDB
+              // Extract unique sender-recipient pairs with their latest message
+              const contactMap = new Map();
+
+              recentMessages.forEach(message => {
+                // Create unique key for each contact pair
+                const contactKey1 = `${message.senderId}-${message.recipientId}`;
+                const contactKey2 = `${message.recipientId}-${message.senderId}`;
+
+                // Check if we've seen either direction of this contact pair
+                if (!contactMap.has(contactKey1) && !contactMap.has(contactKey2)) {
+                  // Store first occurrence (which is the latest due to our sort)
+                  contactMap.set(contactKey1, message);
+                }
+              });
+
+              // Convert map to array and sort by timestamp
+              let contactsWithLastMessages = Array.from(contactMap.values())
+                .sort((a, b) => new Date(b.Timestamp) - new Date(a.Timestamp));
+
+              // Apply pagination in memory but keep the original list for tracking what we've seen
+              let paginatedContacts = contactsWithLastMessages.slice(skip, skip + limit);
+
+              // Extract unique user IDs to fetch user details
+              const userIds = new Set();
+              paginatedContacts.forEach(message => {
+                userIds.add(message.senderId);
+                userIds.add(message.recipientId);
+              });
+
+              // Fetch user details for these IDs
+              const users = await Newuser.find({
+                tenentId,
+                senderId: { $in: Array.from(userIds) }
+              });
+
+              // Create a map of user details
+              const userMap = new Map(users.map(user => [user.senderId, user]));
+
+              // Combine message data with user details
+              let contactsWithDetails = paginatedContacts.map(message => {
+                // Find which ID in the message is the contact we want to show
+                const userDetails = userMap.get(message.senderId) || userMap.get(message.recipientId);
+
+                if (!userDetails) {
+                  omittedContacts.push({
+                    senderId: message.senderId,
+                    recipientId: message.recipientId,
+                    reason: 'No matching user details found in Newuser collection'
+                  });
+                  return null;
+                }
+
+                return {
+                  ...userDetails.toObject(),
+                  lastMessage: {
+                    message: message.message,
+                    response: message.response,
+                    Timestamp: message.Timestamp,
+                    messageType: message.messageType
+                  }
+                };
+              }).filter(contact => contact !== null);
+
+              // If we have fewer contacts than requested, get additional contacts
+              if (contactsWithDetails.length < limit) {
+                console.log(`Only ${contactsWithDetails.length} valid contacts found, which is less than the limit of ${limit}.`);
+                console.log('Omitted contacts reasons:', omittedContacts);
+
+                // Calculate how many more contacts we need
+                const additionalNeeded = limit - contactsWithDetails.length;
+                console.log(`Fetching ${additionalNeeded} additional contacts...`);
+
+                // Get the IDs we've already processed to exclude them
+                const processedSenderIds = new Set();
+                const processedRecipientIds = new Set();
+                contactsWithLastMessages.forEach(message => {
+                  processedSenderIds.add(message.senderId);
+                  processedRecipientIds.add(message.recipientId);
+                });
+
+                // Get more recent messages, excluding the ones we've already seen
+                const additionalRecent = await Message.find({
+                  tenentId,
+                  $nor: [
+                    {
+                      senderId: { $in: Array.from(processedSenderIds) },
+                      recipientId: { $in: Array.from(processedRecipientIds) }
+                    }
+                  ]
+                })
+                  .sort({ Timestamp: -1 })
+                  .limit(500)  // Fetch more potential messages
+                  .lean();
+
+                // Apply the same grouping logic
+                const additionalContactMap = new Map();
+
+                additionalRecent.forEach(message => {
+                  const contactKey1 = `${message.senderId}-${message.recipientId}`;
+                  const contactKey2 = `${message.recipientId}-${message.senderId}`;
+
+                  if (!additionalContactMap.has(contactKey1) && !additionalContactMap.has(contactKey2)) {
+                    additionalContactMap.set(contactKey1, message);
+                  }
+                });
+
+                // Convert to array, sort, and take only what we need
+                const additionalContacts = Array.from(additionalContactMap.values())
+                  .sort((a, b) => new Date(b.Timestamp) - new Date(a.Timestamp))
+                  .slice(0, additionalNeeded);
+
+                console.log(`Found ${additionalContacts.length} additional contacts`);
+
+                if (additionalContacts.length > 0) {
+                  // Collect additional user IDs
+                  const additionalUserIds = new Set();
+                  additionalContacts.forEach(message => {
+                    additionalUserIds.add(message.senderId);
+                    additionalUserIds.add(message.recipientId);
+                  });
+
+                  // Fetch additional user details
+                  const additionalUsers = await Newuser.find({
+                    tenentId,
+                    senderId: { $in: Array.from(additionalUserIds) }
+                  });
+
+                  // Add to existing map
+                  additionalUsers.forEach(user => {
+                    userMap.set(user.senderId, user);
+                  });
+
+                  // Process additional contacts
+                  const additionalProcessedContacts = additionalContacts.map(message => {
+                    const userDetails = userMap.get(message.senderId) || userMap.get(message.recipientId);
+
+                    if (!userDetails) {
+                      omittedContacts.push({
+                        senderId: message.senderId,
+                        recipientId: message.recipientId,
+                        reason: 'No matching user details found in Newuser collection (additional fetch)'
+                      });
+                      return null;
+                    }
+
+                    return {
+                      ...userDetails.toObject(),
+                      lastMessage: {
+                        message: message.message,
+                        response: message.response,
+                        Timestamp: message.Timestamp,
+                        messageType: message.messageType
+                      }
+                    };
+                  }).filter(contact => contact !== null);
+
+                  // Combine with original contacts
+                  contactsWithDetails = [...contactsWithDetails, ...additionalProcessedContacts];
+                  console.log(`Final contacts count after refetch: ${contactsWithDetails.length}`);
+                }
+              }
+
               ws.send(JSON.stringify({
-                type: 'history',
-                messages: messages
+                type: 'contact_list',
+                contacts: contactsWithDetails
               }));
-              break;
 
-             // First, create an index to speed up queries (run this once)
-// await Message.collection.createIndex({ tenentId: 1, Timestamp: -1 });
-
-case 'get_contacts':
-  try {
-    const tenentId = data.tenentId;
-    const page = data.page || 1;
-    const limit = data.limit || 6;
-    const skip = (page - 1) * limit;
-
-    if (!tenentId) {
-      ws.send(JSON.stringify({
-        type: 'error',
-        message: 'No tenant ID provided'
-      }));
-      return;
-    }
-
-    // Track omitted contacts for logging
-    const omittedContacts = [];
-
-    // OPTIMIZATION 1: Get a limited set of the most recent messages first
-    // This reduces the initial dataset size before grouping
-    const recentMessages = await Message.find({ tenentId })
-      .sort({ Timestamp: -1 })
-      .limit(1000)  // Use a reasonably high limit to get enough unique contacts
-      .lean();  // Convert to plain objects for faster processing
-
-    // OPTIMIZATION 2: Perform grouping in application memory instead of MongoDB
-    // Extract unique sender-recipient pairs with their latest message
-    const contactMap = new Map();
-
-    recentMessages.forEach(message => {
-      // Create unique key for each contact pair
-      const contactKey1 = `${message.senderId}-${message.recipientId}`;
-      const contactKey2 = `${message.recipientId}-${message.senderId}`;
-
-      // Check if we've seen either direction of this contact pair
-      if (!contactMap.has(contactKey1) && !contactMap.has(contactKey2)) {
-        // Store first occurrence (which is the latest due to our sort)
-        contactMap.set(contactKey1, message);
-      }
-    });
-
-    // Convert map to array and sort by timestamp
-    let contactsWithLastMessages = Array.from(contactMap.values())
-      .sort((a, b) => new Date(b.Timestamp) - new Date(a.Timestamp));
-
-    // Apply pagination in memory but keep the original list for tracking what we've seen
-    let paginatedContacts = contactsWithLastMessages.slice(skip, skip + limit);
-
-    // Extract unique user IDs to fetch user details
-    const userIds = new Set();
-    paginatedContacts.forEach(message => {
-      userIds.add(message.senderId);
-      userIds.add(message.recipientId);
-    });
-
-    // Fetch user details for these IDs
-    const users = await Newuser.find({
-      tenentId,
-      senderId: { $in: Array.from(userIds) }
-    });
-
-    // Create a map of user details
-    const userMap = new Map(users.map(user => [user.senderId, user]));
-
-    // Combine message data with user details
-    let contactsWithDetails = paginatedContacts.map(message => {
-      // Find which ID in the message is the contact we want to show
-      const userDetails = userMap.get(message.senderId) || userMap.get(message.recipientId);
-
-      if (!userDetails) {
-        omittedContacts.push({
-          senderId: message.senderId,
-          recipientId: message.recipientId,
-          reason: 'No matching user details found in Newuser collection'
-        });
-        return null;
-      }
-
-      return {
-        ...userDetails.toObject(),
-        lastMessage: {
-          message: message.message,
-          response: message.response,
-          Timestamp: message.Timestamp,
-          messageType: message.messageType
-        }
-      };
-    }).filter(contact => contact !== null);
-
-    // If we have fewer contacts than requested, get additional contacts
-    if (contactsWithDetails.length < limit) {
-      console.log(`Only ${contactsWithDetails.length} valid contacts found, which is less than the limit of ${limit}.`);
-      console.log('Omitted contacts reasons:', omittedContacts);
-
-      // Calculate how many more contacts we need
-      const additionalNeeded = limit - contactsWithDetails.length;
-      console.log(`Fetching ${additionalNeeded} additional contacts...`);
-
-      // Get the IDs we've already processed to exclude them
-      const processedSenderIds = new Set();
-      const processedRecipientIds = new Set();
-      contactsWithLastMessages.forEach(message => {
-        processedSenderIds.add(message.senderId);
-        processedRecipientIds.add(message.recipientId);
-      });
-
-      // Get more recent messages, excluding the ones we've already seen
-      const additionalRecent = await Message.find({
-        tenentId,
-        $nor: [
-          {
-            senderId: { $in: Array.from(processedSenderIds) },
-            recipientId: { $in: Array.from(processedRecipientIds) }
-          }
-        ]
-      })
-      .sort({ Timestamp: -1 })
-      .limit(500)  // Fetch more potential messages
-      .lean();
-
-      // Apply the same grouping logic
-      const additionalContactMap = new Map();
-
-      additionalRecent.forEach(message => {
-        const contactKey1 = `${message.senderId}-${message.recipientId}`;
-        const contactKey2 = `${message.recipientId}-${message.senderId}`;
-
-        if (!additionalContactMap.has(contactKey1) && !additionalContactMap.has(contactKey2)) {
-          additionalContactMap.set(contactKey1, message);
-        }
-      });
-
-      // Convert to array, sort, and take only what we need
-      const additionalContacts = Array.from(additionalContactMap.values())
-        .sort((a, b) => new Date(b.Timestamp) - new Date(a.Timestamp))
-        .slice(0, additionalNeeded);
-
-      console.log(`Found ${additionalContacts.length} additional contacts`);
-
-      if (additionalContacts.length > 0) {
-        // Collect additional user IDs
-        const additionalUserIds = new Set();
-        additionalContacts.forEach(message => {
-          additionalUserIds.add(message.senderId);
-          additionalUserIds.add(message.recipientId);
-        });
-
-        // Fetch additional user details
-        const additionalUsers = await Newuser.find({
-          tenentId,
-          senderId: { $in: Array.from(additionalUserIds) }
-        });
-
-        // Add to existing map
-        additionalUsers.forEach(user => {
-          userMap.set(user.senderId, user);
-        });
-
-        // Process additional contacts
-        const additionalProcessedContacts = additionalContacts.map(message => {
-          const userDetails = userMap.get(message.senderId) || userMap.get(message.recipientId);
-
-          if (!userDetails) {
-            omittedContacts.push({
-              senderId: message.senderId,
-              recipientId: message.recipientId,
-              reason: 'No matching user details found in Newuser collection (additional fetch)'
-            });
-            return null;
-          }
-
-          return {
-            ...userDetails.toObject(),
-            lastMessage: {
-              message: message.message,
-              response: message.response,
-              Timestamp: message.Timestamp,
-              messageType: message.messageType
+            } catch (error) {
+              console.error('Error in get_contacts:', error);
+              ws.send(JSON.stringify({
+                type: 'error',
+                message: 'Error fetching contacts'
+              }));
             }
-          };
-        }).filter(contact => contact !== null);
+            break;
+          // Add this to your handlers object
 
-        // Combine with original contacts
-        contactsWithDetails = [...contactsWithDetails, ...additionalProcessedContacts];
-        console.log(`Final contacts count after refetch: ${contactsWithDetails.length}`);
-      }
-    }
-
-    ws.send(JSON.stringify({
-      type: 'contact_list',
-      contacts: contactsWithDetails
-    }));
-
-  } catch (error) {
-    console.error('Error in get_contacts:', error);
-    ws.send(JSON.stringify({
-      type: 'error',
-      message: 'Error fetching contacts'
-    }));
-  }
-  break;
-            // Add this to your handlers object
-
-            case 'get_human_agent_contacts':
+          case 'get_human_agent_contacts':
             try {
-              const { tenentId, page = 1, limit = 6} = data;
+              const { tenentId, page = 1, limit = 6 } = data;
 
               if (!tenentId) {
                 ws.send(JSON.stringify({
@@ -536,14 +550,27 @@ case 'get_contacts':
               // Check if there are more contacts
               let hasMore = humanAgentSenderIds.length > skip + limit;
 
+              const latestTokenHuman = await LongToken.findOne({ tenentId }).sort({ createdAt: -1 });
+              const instagramidHuman = latestTokenHuman?.Instagramid || "";
+
               // Get the contacts with their latest messages
               const contactsWithLastMessages = await Message.aggregate([
                 {
                   $match: {
                     tenentId,
-                    $or: [
-                      { senderId: { $in: paginatedSenderIds } },
-                      { recipientId: { $in: paginatedSenderIds } }
+                    $and: [
+                      {
+                        $or: [
+                          { senderId: instagramidHuman },
+                          { recipientId: instagramidHuman }
+                        ]
+                      },
+                      {
+                        $or: [
+                          { senderId: { $in: paginatedSenderIds } },
+                          { recipientId: { $in: paginatedSenderIds } }
+                        ]
+                      }
                     ]
                   }
                 },
@@ -612,7 +639,7 @@ case 'get_contacts':
 
                   // Find the sender ID that matches one of our human agent IDs
                   const agentId = humanAgentSenderIds.includes(senderId) ? senderId :
-                                  humanAgentSenderIds.includes(recipientId) ? recipientId : null;
+                    humanAgentSenderIds.includes(recipientId) ? recipientId : null;
 
                   if (!agentId) {
                     omittedContacts.push({
@@ -668,9 +695,19 @@ case 'get_contacts':
                     {
                       $match: {
                         tenentId,
-                        $or: [
-                          { senderId: { $in: additionalSenderIds } },
-                          { recipientId: { $in: additionalSenderIds } }
+                        $and: [
+                          {
+                            $or: [
+                              { senderId: instagramidHuman },
+                              { recipientId: instagramidHuman }
+                            ]
+                          },
+                          {
+                            $or: [
+                              { senderId: { $in: additionalSenderIds } },
+                              { recipientId: { $in: additionalSenderIds } }
+                            ]
+                          }
                         ]
                       }
                     },
@@ -719,7 +756,7 @@ case 'get_contacts':
 
                       // Find the sender ID that matches one of our human agent IDs
                       const agentId = humanAgentSenderIds.includes(senderId) ? senderId :
-                                    humanAgentSenderIds.includes(recipientId) ? recipientId : null;
+                        humanAgentSenderIds.includes(recipientId) ? recipientId : null;
 
                       if (!agentId) return null;
 
@@ -765,189 +802,189 @@ case 'get_contacts':
                 message: 'Error fetching human agent contacts'
               }));
             }
-          break;
+            break;
 
-              case 'message':
-            tenentId=data.tenentId;
-            senderId=data.senderId;
-            const data2 = await LongToken.findOne({ tenentId: tenentId}).sort({ createdAt: -1 }).limit(1);
+          case 'message':
+            tenentId = data.tenentId;
+            senderId = data.senderId;
+            const data2 = await LongToken.findOne({ tenentId: tenentId }).sort({ createdAt: -1 }).limit(1);
 
-            console.log("data2:",data2);
-            const recipientID=data2.Instagramid;
-            const timestamp1=data.timestamp;
+            console.log("data2:", data2);
+            const recipientID = data2.Instagramid;
+            const timestamp1 = data.timestamp;
 
-            const message=data.message;
-            const savedMessage =  await sendInstagramMessage(
+            const message = data.message;
+            const savedMessage = await sendInstagramMessage(
               recipientID,
               data2.userAccessToken,
               senderId,
               message,
               timestamp1,
               tenentId
-          );
-          const messageemoji=" 🙎‍♂️:" +  message;
-          const messagedata={
-            recipientId:recipientID,
+            );
+            const messageemoji = " 🙎‍♂️:" + message;
+            const messagedata = {
+              recipientId: recipientID,
 
-            senderId:senderId,
+              senderId: senderId,
 
-            response:messageemoji,
-            Timestamp:timestamp1,
-            tenentId:tenentId
-          };
-          /*ws.send(JSON.stringify({
-            type: 'new_message',
-            tenentId: message.tenentId,
-            message: messagedata
-          }));*/
+              response: messageemoji,
+              Timestamp: timestamp1,
+              tenentId: tenentId
+            };
+            /*ws.send(JSON.stringify({
+              type: 'new_message',
+              tenentId: message.tenentId,
+              message: messagedata
+            }));*/
             break;
-            case 'fetch_contact_details':
-              try {
-                const message=data.message;
-                const tenentId=data.tenentId;
-                const senderId=data.senderId;
-                console.log("tenentId for fetch_contact_details",tenentId);
-                console.log("senderId for fetch_contact_details",senderId);
-                // Fetch contact details from the Newuser model
-                const contact = await Newuser.findOne({
-                  tenentId: tenentId,
-                  senderId: senderId
-                });
+          case 'fetch_contact_details':
+            try {
+              const message = data.message;
+              const tenentId = data.tenentId;
+              const senderId = data.senderId;
+              console.log("tenentId for fetch_contact_details", tenentId);
+              console.log("senderId for fetch_contact_details", senderId);
+              // Fetch contact details from the Newuser model
+              const contact = await Newuser.findOne({
+                tenentId: tenentId,
+                senderId: senderId
+              });
 
-                if (contact) {
-                  console.log("contact found");
-                  ws.send(JSON.stringify({
-                    type: 'contact_details',
-                    contact: {
-                      _id: contact._id,
-                      username: contact.username,
-                      senderId: contact.senderId,
-                      name: contact.name,
-                      profile_pic: contact.profile_pic,
-                      chatMode: contact.chatMode,
-                      createdAt: contact.createdAt,
-                      lastMessage: message ? {
-                        message: message.message,
-                        response: message.response,
-                        Timestamp: message.Timestamp
-                      } : null
-                    }
-                  }));
-                } else {
-                  // If no contact found, send a basic response
-                  ws.send(JSON.stringify({
-                    type: 'contact_details',
-                    contact: {
-                      senderId: data.senderId,
-                      username: data.senderId,
-                      name: data.senderId,
-                      chatMode: 'chat'
-                    }
-                  }));
-                }
-              } catch (error) {
-                console.error('Error fetching contact details:', error);
+              if (contact) {
+                console.log("contact found");
                 ws.send(JSON.stringify({
                   type: 'contact_details',
-                  contact: null
+                  contact: {
+                    _id: contact._id,
+                    username: contact.username,
+                    senderId: contact.senderId,
+                    name: contact.name,
+                    profile_pic: contact.profile_pic,
+                    chatMode: contact.chatMode,
+                    createdAt: contact.createdAt,
+                    lastMessage: message ? {
+                      message: message.message,
+                      response: message.response,
+                      Timestamp: message.Timestamp
+                    } : null
+                  }
+                }));
+              } else {
+                // If no contact found, send a basic response
+                ws.send(JSON.stringify({
+                  type: 'contact_details',
+                  contact: {
+                    senderId: data.senderId,
+                    username: data.senderId,
+                    name: data.senderId,
+                    chatMode: 'chat'
+                  }
                 }));
               }
-              break;
+            } catch (error) {
+              console.error('Error fetching contact details:', error);
+              ws.send(JSON.stringify({
+                type: 'contact_details',
+                contact: null
+              }));
+            }
+            break;
 
-              case 'search_contacts':
-                  try {
-                    const { tenentId, query } = data;
+          case 'search_contacts':
+            try {
+              const { tenentId, query } = data;
 
-                    if (!tenentId || !query) {
-                      ws.send(JSON.stringify({
-                        type: 'error',
-                        message: 'Missing required parameters'
-                      }));
-                      return;
-                    }
+              if (!tenentId || !query) {
+                ws.send(JSON.stringify({
+                  type: 'error',
+                  message: 'Missing required parameters'
+                }));
+                return;
+              }
 
-                    // Create case-insensitive search regex
-                    const searchRegex = new RegExp(query, 'i');
+              // Create case-insensitive search regex
+              const searchRegex = new RegExp(query, 'i');
 
-                    // Find users matching the search criteria
-                    const users = await Newuser.find({
-                      tenentId,
-                      $or: [
-                        { name: searchRegex },
-                        { username: searchRegex }
-                      ]
-                    });
+              // Find users matching the search criteria
+              const users = await Newuser.find({
+                tenentId,
+                $or: [
+                  { name: searchRegex },
+                  { username: searchRegex }
+                ]
+              });
 
-                    // Get the latest messages for these users
-                    const userIds = users.map(user => user.senderId);
+              // Get the latest messages for these users
+              const userIds = users.map(user => user.senderId);
 
-                    const lastMessages = await Message.aggregate([
-                      {
-                        $match: {
-                          tenentId,
-                          $or: [
-                            { senderId: { $in: userIds } },
-                            { recipientId: { $in: userIds } }
-                          ]
-                        }
-                      },
-                      {
-                        $sort: { Timestamp: -1 }
-                      },
-                      {
-                        $group: {
-                          _id: {
-                            senderId: '$senderId',
-                            recipientId: '$recipientId'
-                          },
-                          lastMessage: { $first: '$$ROOT' }
-                        }
-                      }
-                    ]);
-
-                    // Create a map of user IDs to their last messages
-                    const messageMap = new Map();
-                    lastMessages.forEach(item => {
-                      const userId = userIds.find(id =>
-                        id === item._id.senderId || id === item._id.recipientId
-                      );
-                      if (userId) {
-                        messageMap.set(userId, item.lastMessage);
-                      }
-                    });
-
-                    // Combine user details with their last messages
-                    const searchResults = users.map(user => ({
-                      _id: user._id,
-                      username: user.username,
-                      senderId: user.senderId,
-                      createdAt: user.createdAt,
-                      name: user.name || "Nil",
-                      profile_pic: user.profile_pic,
-                      chatMode: user.chatMode || 'chat',
-                      lastMessage: messageMap.has(user.senderId) ? {
-                        message: messageMap.get(user.senderId).message,
-                        response: messageMap.get(user.senderId).response,
-                        Timestamp: messageMap.get(user.senderId).Timestamp,
-                        messageType: messageMap.get(user.senderId).messageType
-                      } : null
-                    }));
-
-                    // Send search results back to client
-                    ws.send(JSON.stringify({
-                      type: 'search_results',
-                      contacts: searchResults
-                    }));
-
-                  } catch (error) {
-                    console.error('Error in search_contacts:', error);
-                    ws.send(JSON.stringify({
-                      type: 'error',
-                      message: 'Error searching contacts'
-                    }));
+              const lastMessages = await Message.aggregate([
+                {
+                  $match: {
+                    tenentId,
+                    $or: [
+                      { senderId: { $in: userIds } },
+                      { recipientId: { $in: userIds } }
+                    ]
                   }
-                  break;
-            case 'update_chat_mode':
+                },
+                {
+                  $sort: { Timestamp: -1 }
+                },
+                {
+                  $group: {
+                    _id: {
+                      senderId: '$senderId',
+                      recipientId: '$recipientId'
+                    },
+                    lastMessage: { $first: '$$ROOT' }
+                  }
+                }
+              ]);
+
+              // Create a map of user IDs to their last messages
+              const messageMap = new Map();
+              lastMessages.forEach(item => {
+                const userId = userIds.find(id =>
+                  id === item._id.senderId || id === item._id.recipientId
+                );
+                if (userId) {
+                  messageMap.set(userId, item.lastMessage);
+                }
+              });
+
+              // Combine user details with their last messages
+              const searchResults = users.map(user => ({
+                _id: user._id,
+                username: user.username,
+                senderId: user.senderId,
+                createdAt: user.createdAt,
+                name: user.name || "Nil",
+                profile_pic: user.profile_pic,
+                chatMode: user.chatMode || 'chat',
+                lastMessage: messageMap.has(user.senderId) ? {
+                  message: messageMap.get(user.senderId).message,
+                  response: messageMap.get(user.senderId).response,
+                  Timestamp: messageMap.get(user.senderId).Timestamp,
+                  messageType: messageMap.get(user.senderId).messageType
+                } : null
+              }));
+
+              // Send search results back to client
+              ws.send(JSON.stringify({
+                type: 'search_results',
+                contacts: searchResults
+              }));
+
+            } catch (error) {
+              console.error('Error in search_contacts:', error);
+              ws.send(JSON.stringify({
+                type: 'error',
+                message: 'Error searching contacts'
+              }));
+            }
+            break;
+          case 'update_chat_mode':
             await handlers.handleChatMode(ws, data);
             break;
 
@@ -955,39 +992,39 @@ case 'get_contacts':
             await handlers.handleGetChatMode(ws, data);
             break
 
-            case 'get_notifications':
-              await notifhandlers.getNotifications(ws, data);
-              break;
+          case 'get_notifications':
+            await notifhandlers.getNotifications(ws, data);
+            break;
 
-            case 'mark_notification_read':
-              await notifhandlers.markAsRead(ws, data);
-              break;
-            case 'main_chat_mode_update':
-              await mainchathandlers.handleMainMode(ws, data);
-              break;
-              case 'get_comment_contacts': {
-                const { tenentId } = data;
+          case 'mark_notification_read':
+            await notifhandlers.markAsRead(ws, data);
+            break;
+          case 'main_chat_mode_update':
+            await mainchathandlers.handleMainMode(ws, data);
+            break;
+          case 'get_comment_contacts': {
+            const { tenentId } = data;
 
-                const contacts = await CommentNewuser.find({ tenentId }).sort({ createdAt: -1 });
+            const contacts = await CommentNewuser.find({ tenentId }).sort({ createdAt: -1 });
 
-                ws.send(JSON.stringify({
-                  type: 'comment_contacts',
-                  contacts
-                }));
-                break;
-              }
+            ws.send(JSON.stringify({
+              type: 'comment_contacts',
+              contacts
+            }));
+            break;
+          }
 
-              case 'get_comment_messages': {
-                const { tenentId, senderId } = data;
+          case 'get_comment_messages': {
+            const { tenentId, senderId } = data;
 
-                const comments = await Comment.find({ tenentId, senderId }).sort({ Timestamp: 1 });
+            const comments = await Comment.find({ tenentId, senderId }).sort({ Timestamp: 1 });
 
-                ws.send(JSON.stringify({
-                  type: 'comment_messages',
-                  messages: comments
-                }));
-                break;
-              }
+            ws.send(JSON.stringify({
+              type: 'comment_messages',
+              messages: comments
+            }));
+            break;
+          }
         }
       } catch (error) {
         console.error('WebSocket error:', error);
@@ -1077,56 +1114,58 @@ case 'get_contacts':
     streams.push(messageStream);*/
 
     // Mode Change Stream
-   /* const modeStream = initializeChangeStream(Mode, async (change) => {
-      if (change.operationType === 'update' || change.operationType === 'insert') {
-        const updatedMode = change.fullDocument || (await Mode.findOne({ _id: change.documentKey._id }));
-
-        if (updatedMode && updatedMode.tenentId && updatedMode.senderId) {
-          // Add a unique ID to the message
-          const messageId = `mode_${updatedMode._id}_${Date.now()}`;
-          ws.send(
-            JSON.stringify({
-              tenantId: updatedMode.tenantId,
-              type: 'chat_mode_update',
-              id: messageId, // Add message ID
-              status: 'success',
-              data: {
-                senderId: updatedMode.senderId,
-                mode: updatedMode.mode,
-              },
-            })
-          );
-          console.log(`Sent chat mode update for tenant`);
-
-          //console.log(`Broadcasted mode update for tenant`);
-        }
-      }
-    });
-    streams.push(modeStream);*/
-/*
-   const notificationStream = initializeChangeStream(Notification, async (change) => {
-      if (change.operationType === 'insert' || change.operationType === 'update') {
-        const notification = change.fullDocument;
-
-        // Broadcast to relevant clients
-        ws.send(
-          JSON.stringify({
-            tenantId: notification.tenantId,
-            type: 'notification_update',
-            status: 'success',
-            data: notification
-          })
-        );
-        console.log(`Sent notification update`);
-
-      }
-    });
-    streams.push(notificationStream);*/
+    /* const modeStream = initializeChangeStream(Mode, async (change) => {
+       if (change.operationType === 'update' || change.operationType === 'insert') {
+         const updatedMode = change.fullDocument || (await Mode.findOne({ _id: change.documentKey._id }));
+ 
+         if (updatedMode && updatedMode.tenentId && updatedMode.senderId) {
+           // Add a unique ID to the message
+           const messageId = `mode_${updatedMode._id}_${Date.now()}`;
+           ws.send(
+             JSON.stringify({
+               tenantId: updatedMode.tenantId,
+               type: 'chat_mode_update',
+               id: messageId, // Add message ID
+               status: 'success',
+               data: {
+                 senderId: updatedMode.senderId,
+                 mode: updatedMode.mode,
+               },
+             })
+           );
+           console.log(`Sent chat mode update for tenant`);
+ 
+           //console.log(`Broadcasted mode update for tenant`);
+         }
+       }
+     });
+     streams.push(modeStream);*/
+    /*
+       const notificationStream = initializeChangeStream(Notification, async (change) => {
+          if (change.operationType === 'insert' || change.operationType === 'update') {
+            const notification = change.fullDocument;
+    
+            // Broadcast to relevant clients
+            ws.send(
+              JSON.stringify({
+                tenantId: notification.tenantId,
+                type: 'notification_update',
+                status: 'success',
+                data: notification
+              })
+            );
+            console.log(`Sent notification update`);
+    
+          }
+        });
+        streams.push(notificationStream);*/
 
     ws.on('close', () => {
       // Clear all streams
+      if (ws.connectionId) {
+        clients.delete(ws.connectionId);
+      }
       if (tenentId && senderId) {
-        clients.delete(`${tenentId}-${senderId}`);
         streams.forEach(stream => {
           if (stream) {
             stream.close().catch(console.error);

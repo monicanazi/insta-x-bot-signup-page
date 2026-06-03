@@ -1,13 +1,13 @@
-const LongToken              = require('../models/LongToken');
-const Newuser                = require('../models/Newuser');
-const CommentNewuser         = require('../models/CommentNewuser');
-const Comment                = require('../models/Comment');
-const CommentAutomationRule  = require('../models/CommentAutomationRule');
-const CommentAutomationLog   = require('../models/CommentAutomationLog');
-const Message                = require('../models/Message');
-const Signup                 = require('../models/Signup');
-const rateLimiter            = require('../services/rateLimitService');
-const axios                  = require('axios');
+const LongToken = require('../models/LongToken');
+const Newuser = require('../models/Newuser');
+const CommentNewuser = require('../models/CommentNewuser');
+const Comment = require('../models/Comment');
+const CommentAutomationRule = require('../models/CommentAutomationRule');
+const CommentAutomationLog = require('../models/CommentAutomationLog');
+const Message = require('../models/Message');
+const Signup = require('../models/Signup');
+const rateLimiter = require('../services/rateLimitService');
+const axios = require('axios');
 
 const {
   sendInstagramMessage,
@@ -24,12 +24,13 @@ const {
   sendNewContact,
   sendNewMessage,
   sendChatModeUpdate,
-  sendNotificationUpdate
+  sendNotificationUpdate,
+  sendNewComment
 } = require('../utils/websocket');
 
 // ── Moderation config ─────────────────────────────────────────────
-const DEEPSEEK_API_URL  = 'https://api.deepseek.com/chat/completions';
-const DEEPSEEK_API_KEY  = process.env.DEEPSEEK_API_KEY;
+const DEEPSEEK_API_URL = 'https://api.deepseek.com/chat/completions';
+const DEEPSEEK_API_KEY = process.env.DEEPSEEK_API_KEY;
 
 // Only this tenant gets moderation — all others skip it entirely
 
@@ -68,23 +69,23 @@ async function moderateComment(commentText) {
         model: 'deepseek-chat',
         messages: [
           { role: 'system', content: SYSTEM_PROMPT },
-          { role: 'user',   content: `Comment: "${commentText}"` }
+          { role: 'user', content: `Comment: "${commentText}"` }
         ],
         max_tokens: 150,
         temperature: 0.1
       },
       {
         headers: {
-          Authorization:  `Bearer ${DEEPSEEK_API_KEY}`,
+          Authorization: `Bearer ${DEEPSEEK_API_KEY}`,
           'Content-Type': 'application/json'
         },
         timeout: 8000
       }
     );
 
-    const raw     = response.data.choices[0].message.content.trim();
+    const raw = response.data.choices[0].message.content.trim();
     const cleaned = raw.replace(/```json|```/g, '').trim();
-    const result  = JSON.parse(cleaned);
+    const result = JSON.parse(cleaned);
 
     if (!['abusive', 'borderline', 'safe'].includes(result.verdict)) {
       throw new Error(`Unexpected verdict: ${result.verdict}`);
@@ -101,9 +102,9 @@ async function moderateComment(commentText) {
     console.error('DeepSeek moderation error:', error.message);
     // Fail-open: treat as safe so automation still runs
     return {
-      verdict:           'safe',
-      reason:            'moderation unavailable',
-      score:             0,
+      verdict: 'safe',
+      reason: 'moderation unavailable',
+      score: 0,
       detected_language: 'unknown'
     };
   }
@@ -112,27 +113,27 @@ async function moderateComment(commentText) {
 // ── Main handler ──────────────────────────────────────────────────
 async function handleCommentMessage(eventData) {
   try {
-    const commentData    = eventData.commentData;
+    const commentData = eventData.commentData;
     console.log('commentData', commentData);
 
-    const commentId      = commentData.id;
-    const commentText    = commentData.text;
-    const mediaId        = commentData.media.id;
-    const senderID       = commentData.from.id;
-    const userName       = commentData.from.username;
-    const timestamp      = eventData.time;
-    const tenentId       = eventData.tenentId;
+    const commentId = commentData.id;
+    const commentText = commentData.text;
+    const mediaId = commentData.media.id;
+    const senderID = commentData.from.id;
+    const userName = commentData.from.username;
+    const timestamp = eventData.time;
+    const tenentId = eventData.tenentId;
     const igProAccountId = eventData.accountId;
 
     let send_reply_status = true;
     console.log('tenentId for comment', tenentId);
-    
+
     // ── STEP 1: Ignore own public replies ────────────────────────
     if (commentData.from?.self_ig_scoped_id && commentData.parent_id) {
       console.log('🟡 Ignoring webhook: public reply by own professional account.');
       return;
     }
-     const signupdata = await Signup.findOne({tenentId: tenentId})
+    const signupdata = await Signup.findOne({ tenentId: tenentId })
       .sort({ createdAt: -1 })
       .limit(1);
     // ── STEP 2: Fetch access token ───────────────────────────────
@@ -161,7 +162,7 @@ async function handleCommentMessage(eventData) {
       console.log('SenderID does not exist in comment users');
 
       try {
-        const newUser      = new CommentNewuser({ senderId: senderID, username: userName, mediaId, tenentId });
+        const newUser = new CommentNewuser({ senderId: senderID, username: userName, mediaId, tenentId });
         const savedNewUser = await newUser.save();
         console.log('Comment user data saved:', savedNewUser);
       } catch (error) {
@@ -178,9 +179,9 @@ async function handleCommentMessage(eventData) {
       } else {
         try {
           const newUser1 = new Newuser({
-            senderId:    senderID,
-            username:    userName,
-            name:        'Nil',
+            senderId: senderID,
+            username: userName,
+            name: 'Nil',
             profile_pic: null,
             tenentId
           });
@@ -224,24 +225,25 @@ async function handleCommentMessage(eventData) {
         }
 
         try {
-          await Comment.createAbusiveComment({
+          const abusiveComment = await Comment.createAbusiveComment({
             tenentId,
             mediaId,
             commentId,
-            message:     commentText,
-            senderId:    senderID,
-            username:    userName,
+            message: commentText,
+            senderId: senderID,
+            username: userName,
             recipientId: igProAccountId,
-            Timestamp:   timestamp,
+            Timestamp: timestamp,
             moderation: {
-              verdict:          'abusive',
-              score:            moderation.score,
+              verdict: 'abusive',
+              score: moderation.score,
               detectedLanguage: moderation.detected_language,
-              reason:           moderation.reason,
-              action:           'deleted'
+              reason: moderation.reason,
+              action: 'deleted'
             }
           });
           console.log(`🏷️ Abusive comment tagged and saved: ${commentId}`);
+          await sendNewComment(abusiveComment, tenentId);
         } catch (dbErr) {
           console.error('❌ Failed to save abusive comment record:', dbErr.message);
         }
@@ -259,24 +261,25 @@ async function handleCommentMessage(eventData) {
         }
 
         try {
-          await Comment.createAbusiveComment({
+          const borderlineComment = await Comment.createAbusiveComment({
             tenentId,
             mediaId,
             commentId,
-            message:     commentText,
-            senderId:    senderID,
-            username:    userName,
+            message: commentText,
+            senderId: senderID,
+            username: userName,
             recipientId: igProAccountId,
-            Timestamp:   timestamp,
+            Timestamp: timestamp,
             moderation: {
-              verdict:          'borderline',
-              score:            moderation.score,
+              verdict: 'borderline',
+              score: moderation.score,
               detectedLanguage: moderation.detected_language,
-              reason:           moderation.reason,
-              action:           'hidden'
+              reason: moderation.reason,
+              action: 'hidden'
             }
           });
           console.log(`🏷️ Borderline comment tagged and saved: ${commentId}`);
+          await sendNewComment(borderlineComment, tenentId);
         } catch (dbErr) {
           console.error('❌ Failed to save borderline comment record:', dbErr.message);
         }
@@ -286,6 +289,25 @@ async function handleCommentMessage(eventData) {
 
       // ── Safe: fall through to automation rules ──────────────
       console.log(`✅ Comment is safe, proceeding to automation rules`);
+    }
+
+    // ── STEP 5.5: Save safe comment to database initially ──────
+    try {
+      const commentRecord = await Comment.createCommentMessage({
+        senderId: senderID,
+        username: userName,
+        commentId,
+        recipientId: igProAccountId,
+        message: commentText,
+        response: '',
+        Timestamp: timestamp,
+        mediaId,
+        tenentId
+      });
+      console.log('Safe comment saved initially:', commentRecord);
+      await sendNewComment(commentRecord, tenentId);
+    } catch (dbErr) {
+      console.error('❌ Failed to save initial safe comment:', dbErr.message);
     }
 
     // ── STEP 6: Match automation rule ────────────────────────────
@@ -298,7 +320,7 @@ async function handleCommentMessage(eventData) {
 
     console.log(`Matched rule with trigger: "${matchedRule.triggerText}"`);
 
-    const { ruleType }       = matchedRule;
+    const { ruleType } = matchedRule;
     const isFollowerRequired = matchedRule.isFollowerRequired;
 
     // ── STEP 7: Follower gate ────────────────────────────────────
@@ -315,7 +337,7 @@ async function handleCommentMessage(eventData) {
 
       // ── Text rule ─────────────────────────────────────────────
       if (ruleType === 'text') {
-        const replyText    = matchedRule.replyText;
+        const replyText = matchedRule.replyText;
         const commentReply = matchedRule.commentReply;
 
         console.log('isFollowerRequired', isFollowerRequired);
@@ -353,10 +375,10 @@ async function handleCommentMessage(eventData) {
           console.error('Error sending comment text reply:', error);
         }
 
-      // ── Template / carousel rule ──────────────────────────────
+        // ── Template / carousel rule ──────────────────────────────
       } else if (ruleType === 'template') {
         const templateItems = matchedRule.carouselItems || [];
-        const commentReply  = matchedRule.commentReply;
+        const commentReply = matchedRule.commentReply;
 
         if (templateItems.length === 0) {
           console.error('Template rule has no items to display');
@@ -364,9 +386,9 @@ async function handleCommentMessage(eventData) {
         }
 
         const elements = templateItems.map(item => ({
-          title:          item.title,
-          image_url:      item.image,
-          subtitle:       item.subtitle,
+          title: item.title,
+          image_url: item.image,
+          subtitle: item.subtitle,
           default_action: { type: 'web_url', url: item.buttonUrl },
           buttons: [{ type: 'web_url', title: item.buttonText || 'View', url: item.buttonUrl }]
         }));
@@ -433,20 +455,20 @@ function findMatchingRule(rules, commentText) {
   if (!rules || rules.length === 0 || !commentText) return null;
 
   const normalizedComment = commentText.toLowerCase().trim();
-  const specificRules     = [];
-  const wildcardRules     = [];
+  const specificRules = [];
+  const wildcardRules = [];
 
   rules.forEach(rule => {
     const t = rule.triggerText.toLowerCase().trim();
     if (t === '*') wildcardRules.push(rule);
-    else           specificRules.push(rule);
+    else specificRules.push(rule);
   });
 
   const specificMatch = specificRules.find(rule =>
     normalizedComment.includes(rule.triggerText.toLowerCase().trim())
   );
 
-  if (specificMatch)        return specificMatch;
+  if (specificMatch) return specificMatch;
   if (wildcardRules.length) return wildcardRules[0];
   return null;
 }
@@ -469,13 +491,13 @@ async function updateCommentUserProfile(userData, senderID, tenentId) {
 async function sendInstagramPublicReply(commentId, userAccessToken, messageText, tenentId, igProAccountId) {
   try {
     const response = await axios({
-      method:  'post',
-      url:     `https://graph.instagram.com/v23.0/${commentId}/replies`,
+      method: 'post',
+      url: `https://graph.instagram.com/v23.0/${commentId}/replies`,
       headers: {
         'Content-Type': 'application/json',
-        Authorization:  `Bearer ${userAccessToken}`
+        Authorization: `Bearer ${userAccessToken}`
       },
-      data:    { message: messageText },
+      data: { message: messageText },
       timeout: 15000
     });
     console.log(`✅ Public reply posted for tenant ${tenentId}:`, response.data);
@@ -490,8 +512,8 @@ async function sendInstagramPublicReply(commentId, userAccessToken, messageText,
 async function deleteInstagramComment(commentId, userAccessToken) {
   try {
     const response = await axios({
-      method:  'DELETE',
-      url:     `https://graph.instagram.com/v23.0/${commentId}`,
+      method: 'DELETE',
+      url: `https://graph.instagram.com/v23.0/${commentId}`,
       headers: { Authorization: `Bearer ${userAccessToken}` },
       timeout: 10000
     });
@@ -507,13 +529,13 @@ async function deleteInstagramComment(commentId, userAccessToken) {
 async function hideInstagramComment(commentId, userAccessToken, hide = true) {
   try {
     const response = await axios({
-      method:  'POST',
-      url:     `https://graph.instagram.com/v23.0/${commentId}`,
+      method: 'POST',
+      url: `https://graph.instagram.com/v23.0/${commentId}`,
       headers: {
-        Authorization:  `Bearer ${userAccessToken}`,
+        Authorization: `Bearer ${userAccessToken}`,
         'Content-Type': 'application/json'
       },
-      data:    { hide },
+      data: { hide },
       timeout: 10000
     });
     console.log(`✅ Comment ${hide ? 'hidden' : 'unhidden'} ${commentId}:`, response.data);
@@ -540,15 +562,15 @@ async function sendInstagramCommentTextMessage(
     }
 
     const response = await axios({
-      method:  'post',
-      url:     `https://graph.instagram.com/${igProAccountId}/messages`,
+      method: 'post',
+      url: `https://graph.instagram.com/${igProAccountId}/messages`,
       headers: {
         'Content-Type': 'application/json',
-        Authorization:  `Bearer ${userAccessToken}`
+        Authorization: `Bearer ${userAccessToken}`
       },
       data: {
         recipient: { comment_id: commentId },
-        message:   { text: messageText }
+        message: { text: messageText }
       },
       timeout: 15000
     });
@@ -556,18 +578,38 @@ async function sendInstagramCommentTextMessage(
     console.log('Private reply sent successfully:', response.data);
 
     if (response?.data) {
-      const messageRecord = await Comment.createCommentMessage({
-        senderId:    senderID,
-        username:    userName,
+      const commentRecord = await Comment.createCommentMessage({
+        senderId: senderID,
+        username: userName,
         commentId,
         recipientId: igProAccountId,
-        message:     commentText,
-        response:    messageText,
-        Timestamp:   timestamp,
+        message: commentText,
+        response: messageText,
+        Timestamp: timestamp,
         mediaId,
         tenentId
       });
-      console.log('Comment message saved:', messageRecord);
+      console.log('Comment message saved:', commentRecord);
+      await sendNewComment(commentRecord, tenentId);
+
+      // Save to Message collection and broadcast
+      try {
+        const messageData = {
+          senderId: senderID,
+          recipientId: igProAccountId,
+          tenentId,
+          messageType: 'text',
+          message: '',
+          response: messageText,
+          Timestamp: new Date().toISOString(),
+          messageid: response.data.message_id || `comment_${commentId}_reply`
+        };
+        const savedMessage = await Message.createTextMessage(messageData);
+        await sendNewMessage(messageData, tenentId, 'text');
+        console.log('Automated text reply saved to Message collection:', savedMessage);
+      } catch (msgError) {
+        console.error('Error saving text reply to Message collection:', msgError.message);
+      }
     }
 
     return response.data;
@@ -597,14 +639,14 @@ async function sendInstagramCommentCarousel(
         recipient: { comment_id: commentId },
         message: {
           attachment: {
-            type:    'template',
+            type: 'template',
             payload: { template_type: 'generic', elements }
           }
         }
       },
       {
         headers: {
-          Authorization:  `Bearer ${userAccessToken}`,
+          Authorization: `Bearer ${userAccessToken}`,
           'Content-Type': 'application/json'
         },
         timeout: 15000
@@ -614,13 +656,13 @@ async function sendInstagramCommentCarousel(
     console.log('Carousel comment reply sent successfully:', response.data);
 
     const carouselProducts = elements.map(el => ({
-      title:    el.title,
+      title: el.title,
       subtitle: el.subtitle,
       imageUrl: el.image_url,
-      buttons:  el.buttons.map(b => ({
-        type:    b.type    || 'web_url',
-        title:   b.title   || '',
-        url:     b.url     || '',
+      buttons: el.buttons.map(b => ({
+        type: b.type || 'web_url',
+        title: b.title || '',
+        url: b.url || '',
         payload: b.payload || ''
       }))
     }));
@@ -628,27 +670,28 @@ async function sendInstagramCommentCarousel(
     // ── Save to Comment collection ────────────────────────────
     try {
       const savedComment = await Comment.createCommentMessage({
-        senderId:    senderID,
-        username:    userName,
+        senderId: senderID,
+        username: userName,
         commentId,
         recipientId: igProAccountId,
-        message:     commentText,
-        response:    'Carousel Message',
-        Timestamp:   new Date().toISOString(),
+        message: commentText,
+        response: 'Carousel Message',
+        Timestamp: new Date().toISOString(),
         mediaId,
         tenentId,
         carouselData: {
           totalItems: elements.length,
           items: elements.map(el => ({
-            title:      el.title,
-            image:      el.image_url,
-            subtitle:   el.subtitle,
+            title: el.title,
+            image: el.image_url,
+            subtitle: el.subtitle,
             buttonText: el.buttons[0]?.title || '',
-            buttonUrl:  el.buttons[0]?.url   || ''
+            buttonUrl: el.buttons[0]?.url || ''
           }))
         }
       });
       console.log('Carousel comment data saved:', savedComment);
+      await sendNewComment(savedComment, tenentId);
     } catch (dbError) {
       console.error('Error saving carousel comment data:', dbError.message);
     }
@@ -656,16 +699,16 @@ async function sendInstagramCommentCarousel(
     // ── Save to Message collection ────────────────────────────
     try {
       const messageData = {
-        senderId:    senderID,
+        senderId: senderID,
         recipientId: igProAccountId,
         tenentId,
         messageType: 'carousel',
-        message:     '',
-        response:    'Carousel Message',
-        Timestamp:   new Date().toISOString(),
+        message: '',
+        response: 'Carousel Message',
+        Timestamp: new Date().toISOString(),
         carouselData: {
           totalProducts: elements.length,
-          products:      carouselProducts
+          products: carouselProducts
         },
         messageid: response.data.message_id || `comment_${commentId}_reply`
       };
@@ -844,6 +887,7 @@ async function handleNotFollower(
 
       const commentRecord = await Comment.createCommentMessage(commentMessageData);
       console.log('Comment message saved:', commentRecord);
+      await sendNewComment(commentRecord, tenentId);
     }
 
     // Save to Message collection (like your product template example)

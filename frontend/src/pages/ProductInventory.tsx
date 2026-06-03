@@ -360,8 +360,8 @@ const ProductInventory: React.FC = () => {
 
   const getStatusBadge = (status: string) => {
     const configs: Record<string, { bg: string; color: string; border: string; dot: string }> = {
-      'In Stock':     { bg: 'linear-gradient(135deg,#d1fae5,#a7f3d0)', color: '#065f46', border: '#6ee7b7', dot: '#10b981' },
-      'Low Stock':    { bg: 'linear-gradient(135deg,#fef3c7,#fde68a)', color: '#92400e', border: '#fbbf24', dot: '#f59e0b' },
+      'In Stock': { bg: 'linear-gradient(135deg,#d1fae5,#a7f3d0)', color: '#065f46', border: '#6ee7b7', dot: '#10b981' },
+      'Low Stock': { bg: 'linear-gradient(135deg,#fef3c7,#fde68a)', color: '#92400e', border: '#fbbf24', dot: '#f59e0b' },
       'Out of Stock': { bg: 'linear-gradient(135deg,#fee2e2,#fecaca)', color: '#991b1b', border: '#f87171', dot: '#ef4444' },
     };
     const c = configs[status]; if (!c) return null;

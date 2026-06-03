@@ -77,7 +77,7 @@ const commentSchema = new mongoose.Schema({
 }, { timestamps: true });
 
 // ── createCommentMessage ──────────────────────────────────────────
-commentSchema.statics.createCommentMessage = async function(data) {
+commentSchema.statics.createCommentMessage = async function (data) {
   let timestamp;
   if (data.Timestamp) {
     const timestampNum = Number(data.Timestamp);
@@ -99,22 +99,26 @@ commentSchema.statics.createCommentMessage = async function(data) {
     else if (typeof data.response === 'object' && data.response.attachment) responseType = 'template';
   }
 
-  return this.create({
-    tenentId:     data.tenentId,
-    mediaId:      data.mediaId,
-    commentId:    data.commentId,
-    message:      data.message,
-    recipientId:  data.recipientId,
-    senderId:     data.senderId,
-    response:     data.response,
-    Timestamp:    timestamp,
-    username:     data.username || '',
-    responseType: responseType
-  });
+  return this.findOneAndUpdate(
+    { commentId: data.commentId, tenentId: data.tenentId },
+    {
+      $set: {
+        mediaId: data.mediaId,
+        message: data.message,
+        recipientId: data.recipientId,
+        senderId: data.senderId,
+        response: data.response,
+        Timestamp: timestamp,
+        username: data.username || '',
+        responseType: responseType
+      }
+    },
+    { upsert: true, new: true }
+  );
 };
 
 // ── createAbusiveComment ──────────────────────────────────────────
-commentSchema.statics.createAbusiveComment = async function(data) {
+commentSchema.statics.createAbusiveComment = async function (data) {
   let timestamp = new Date();
 
   if (data.Timestamp) {
@@ -128,30 +132,34 @@ commentSchema.statics.createAbusiveComment = async function(data) {
     }
   }
 
-  return this.create({
-    tenentId:     data.tenentId,
-    mediaId:      data.mediaId,
-    commentId:    data.commentId,
-    message:      data.message,
-    recipientId:  data.recipientId || '',
-    senderId:     data.senderId,
-    username:     data.username || '',
-    response:     '',
-    responseType: 'none',
-    Timestamp:    timestamp,
-    moderation: {
-      verdict:          data.moderation.verdict,
-      score:            data.moderation.score,
-      detectedLanguage: data.moderation.detectedLanguage,
-      reason:           data.moderation.reason,
-      action:           data.moderation.action,
-      moderatedAt:      new Date()
-    }
-  });
+  return this.findOneAndUpdate(
+    { commentId: data.commentId, tenentId: data.tenentId },
+    {
+      $set: {
+        mediaId: data.mediaId,
+        message: data.message,
+        recipientId: data.recipientId || '',
+        senderId: data.senderId,
+        username: data.username || '',
+        response: '',
+        responseType: 'none',
+        Timestamp: timestamp,
+        moderation: {
+          verdict: data.moderation.verdict,
+          score: data.moderation.score,
+          detectedLanguage: data.moderation.detectedLanguage,
+          reason: data.moderation.reason,
+          action: data.moderation.action,
+          moderatedAt: new Date()
+        }
+      }
+    },
+    { upsert: true, new: true }
+  );
 };
 
 // ── respondToComment ──────────────────────────────────────────────
-commentSchema.statics.respondToComment = async function(commentId, responseText) {
+commentSchema.statics.respondToComment = async function (commentId, responseText) {
   return this.updateOne(
     { commentId },
     { response: responseText, responseTimestamp: new Date() }

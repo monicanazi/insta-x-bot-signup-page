@@ -169,7 +169,7 @@ const CartPage: React.FC = () => {
     const urlParams = new URLSearchParams(window.location.search);
     const skuParam = urlParams.get('sku');
     const securityAccessTokenParam = urlParams.get('securityaccessToken') ||
-    localStorage.getItem('securityAccessToken');
+      localStorage.getItem('securityAccessToken');
     const tenentIdParam = urlParams.get('tenentId');
 
     return {
@@ -182,17 +182,17 @@ const CartPage: React.FC = () => {
   const { sku, securityAccessToken, tenentId } = getQueryParams();
 
   useEffect(() => {
-  if (tenentId) {
-    localStorage.setItem('tenentId', tenentId);
-  }
+    if (tenentId) {
+      localStorage.setItem('tenentId', tenentId);
+    }
 
-  if (securityAccessToken) {
-    localStorage.setItem(
-      'securityAccessToken',
-      securityAccessToken
-    );
-  }
-}, [tenentId, securityAccessToken]);
+    if (securityAccessToken) {
+      localStorage.setItem(
+        'securityAccessToken',
+        securityAccessToken
+      );
+    }
+  }, [tenentId, securityAccessToken]);
 
   const appUrl = process.env.REACT_APP_API_URL || 'https://app.instaxbot.com';
 
@@ -1466,9 +1466,8 @@ const CartPage: React.FC = () => {
                 maxLength={10}
                 autoFocus
                 inputMode="numeric"
-                className={`w-full p-3 border-2 rounded-md focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-orange-500 text-lg font-medium ${
-                  error && !shippingDetails.phoneNumber ? 'border-red-500' : 'border-orange-300'
-                }`}
+                className={`w-full p-3 border-2 rounded-md focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-orange-500 text-lg font-medium ${error && !shippingDetails.phoneNumber ? 'border-red-500' : 'border-orange-300'
+                  }`}
                 required
               />
               {/* Autofill status indicators */}

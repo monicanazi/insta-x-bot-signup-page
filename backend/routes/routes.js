@@ -158,7 +158,7 @@ router.use("/auth", authRoutes); // Public auth paths (signup/login/sso)
 router.use("/contactsroute", merchantRoute("liveChat"), contactRoutes);
 router.use("/mainmoderoute", merchantRoute("liveChat"), mainmodeRoutes);
 router.use("/fileuploadroute", authenticateJWT, tenantIsolation, fileuploadRoutes);
-router.use("/instagram_authroute", authenticateJWT, tenantIsolation, instagram_authRoutes);
+router.use("/instagram_authroute", instagram_authRoutes);
 router.use("/messagesroute", merchantRoute("liveChat"), messageRouter);
 //router.use('/notificationsroute', notificationRoutes);
 router.use("/profileroute", authenticateJWT, tenantIsolation, profileRoutes);

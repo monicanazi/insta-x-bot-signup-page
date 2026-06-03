@@ -142,7 +142,7 @@ const Packing: React.FC<{ onBack?: () => void }> = ({ onBack }) => {
               setTimeout(() => handleSkuSubmitAfterScan(decodedText), 300);
             }
           },
-          () => {}
+          () => { }
         );
 
         if (mounted) {

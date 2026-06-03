@@ -253,4 +253,3 @@ module.exports = {
   sendChatModeUpdate,
   sendNotificationUpdate
 };
-

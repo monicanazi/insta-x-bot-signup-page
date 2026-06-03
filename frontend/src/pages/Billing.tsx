@@ -135,7 +135,7 @@ export default function Billing() {
   return (
     <div className="min-h-screen bg-gray-50 flex items-start justify-center py-14 px-4 font-sans">
       <div className="w-full max-w-4xl">
-        
+
         {/* Current status block */}
         {sub && (
           <div className="bg-white border border-gray-200 rounded-2xl p-6 mb-10 shadow-sm max-w-2xl mx-auto">
@@ -187,17 +187,17 @@ export default function Billing() {
 
         {/* Pricing Cards */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-3xl mx-auto">
-          
+
           {/* Basic Plan */}
           <div className="bg-white rounded-2xl p-8 flex flex-col border-2 border-orange-500 relative shadow-lg">
             <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-orange-400 to-red-500 rounded-t-xl opacity-50"></div>
             <div className="absolute top-2 right-2 text-orange-500">✨</div>
-            
+
             <div className="mb-6">
               <h2 className="text-xl font-bold text-gray-900">Basic</h2>
               <p className="text-sm text-gray-400 mt-1">Perfect for getting started</p>
             </div>
-            
+
             <div className="mb-8">
               <span className="text-3xl font-bold text-gray-900">Free Trial</span>
             </div>
@@ -242,12 +242,12 @@ export default function Billing() {
           <div className="bg-white rounded-2xl p-8 flex flex-col border-2 border-orange-500 relative shadow-lg transform md:-translate-y-2">
             <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-orange-400 to-red-500 rounded-t-xl opacity-50"></div>
             <div className="absolute top-2 right-2 text-orange-500">✨</div>
-            
+
             <div className="mb-6">
               <h2 className="text-xl font-bold text-gray-900">Professional</h2>
               <p className="text-sm text-gray-400 mt-1">Perfect for growing businesses</p>
             </div>
-            
+
             <div className="mb-8 flex items-end gap-1">
               <span className="text-4xl font-bold text-gray-900">₹999</span>
               <span className="text-sm text-gray-400 mb-1">/month</span>
