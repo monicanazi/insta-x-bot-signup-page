@@ -7,7 +7,7 @@ const CommentNewuser = require('../models/CommentNewuser');
 const Comment = require('../models/Comment');
 const CommentAutomationRule = require('../models/CommentAutomationRule');
 const CommentAutomationLog = require('../models/CommentAutomationLog');
-const Icebreaker= require('../models/Icebreaker');
+const Icebreaker = require('../models/Icebreaker');
 const Tokeninfo = require('../models/Tokeninfo');
 const LongToken = require('../models/LongToken');
 const Mode = require('../models/Mode');
@@ -17,9 +17,9 @@ const Userinfo = require('../models/Userinfo');
 const Signup = require('../models/Signup');
 const Response = require('../models/Response');
 const Welcomemessage = require('../models/Welcomemessage');
-const ProductType= require('../models/ProductType');
-const ProductList= require('../models/ProductList');
-const ProductDetail= require('../models/ProductDetail');
+const ProductType = require('../models/ProductType');
+const ProductList = require('../models/ProductList');
+const ProductDetail = require('../models/ProductDetail');
 const Notification = require('../models/Notification');
 const ProductavailabilityUrl = require('../models/ProductavailabilityUrl');
 const OrderstatusUrl = require('../models/OrderstatusUrl');
@@ -86,21 +86,21 @@ const PROCESSING_TIMEOUT = 70000;
 const MESSAGE_TIMEOUT = 30000;
 const processedMessagesapp = new Set();
 const RATE_LIMITS = {
-    CONVERSATIONS_API: { CALLS_PER_SECOND: 2, INTERVAL_MS: 1000 },
-    SEND_API: { TEXT_CALLS_PER_SECOND: 300, MEDIA_CALLS_PER_SECOND: 10, INTERVAL_MS: 1000 },
-    PRIVATE_REPLIES_API: {
-      LIVE_CALLS_PER_SECOND: 100,
-      POST_CALLS_PER_HOUR: 750,
-      INTERVAL_SECOND_MS: 1000,
-      INTERVAL_HOUR_MS: 3600000,
-    },
-    PLATFORM_API: { CALLS_PER_USER_PER_HOUR: 200, INTERVAL_HOUR_MS: 3600000 }
-  };
+  CONVERSATIONS_API: { CALLS_PER_SECOND: 2, INTERVAL_MS: 1000 },
+  SEND_API: { TEXT_CALLS_PER_SECOND: 300, MEDIA_CALLS_PER_SECOND: 10, INTERVAL_MS: 1000 },
+  PRIVATE_REPLIES_API: {
+    LIVE_CALLS_PER_SECOND: 100,
+    POST_CALLS_PER_HOUR: 750,
+    INTERVAL_SECOND_MS: 1000,
+    INTERVAL_HOUR_MS: 3600000,
+  },
+  PLATFORM_API: { CALLS_PER_USER_PER_HOUR: 200, INTERVAL_HOUR_MS: 3600000 }
+};
 // State tracking
 let mode;
 const processedMessages = new Set();
 const processedPayloads = new Set();
-const TIME_WINDOW_MS = 10*60;
+const TIME_WINDOW_MS = 10 * 60;
 let lastProcessedTime = 0;
 let vectorDB = [];
 //const tenantVectorDBs = {};
@@ -128,7 +128,7 @@ const {
 // Configuration
 //global.tenantVectorDBs = {};
 const config = require("../services/config");
-const appUrl = process.env.APP_URL || 'https://app.instaxbot.com';
+const appUrl = process.env.APP_URL || 'https://enable-duckbill-lushly.ngrok-free.dev';
 const regex = /\w+/g;
 const { Worker } = require('worker_threads');
 const { clients } = require('./messageRoutes');
@@ -136,7 +136,7 @@ const { clients } = require('./messageRoutes');
 const streamifier = require('streamifier');
 const fastq = require('fastq');
 const pool = require('generic-pool').createPool({
- create: async () => {
+  create: async () => {
     return new OpenAI({
       baseURL: "https://api.deepseek.com/v1", // DeepSeek's official API endpoint
       apiKey: process.env.DEEPSEEK_API_KEY,
@@ -656,8 +656,8 @@ async function isMessageBeingProcessed(messageId) {
 
 function startProcessingMessage(messageId) {
   messageTracker.set(messageId, {
-      startTime: Date.now(),
-      status: 'processing'
+    startTime: Date.now(),
+    status: 'processing'
   });
 }
 
@@ -737,7 +737,7 @@ const ensureDirectoryExists = (dirPath) => {
 
 async function getFallbackButtons(tenentId) {
   try {
-    const signupdata = await Signup.findOne({tenentId: tenentId})
+    const signupdata = await Signup.findOne({ tenentId: tenentId })
       .sort({ createdAt: -1 })
       .limit(1);
 
@@ -851,8 +851,8 @@ async function processNextMessage(tenentId) {
   }
 }
 
- // Update addToMessageQueue to handle metadata
- function addToMessageQueue(tenentId, eventData) {
+// Update addToMessageQueue to handle metadata
+function addToMessageQueue(tenentId, eventData) {
   if (!messageQueue.has(tenentId)) {
     messageQueue.set(tenentId, []);
   }
@@ -888,7 +888,7 @@ async function getUserProfileInformation(senderId, tenentId) {
     return cachedProfile;
   }
 
-  const latestToken = await LongToken.findOne({tenentId: tenentId})
+  const latestToken = await LongToken.findOne({ tenentId: tenentId })
     .sort({ createdAt: -1 })
     .limit(1);
 
@@ -1168,17 +1168,17 @@ async function handleNotFollower(
 // Validation Functions
 function validateMessageData(webhookEvent) {
   return webhookEvent?.message?.mid &&
-         webhookEvent?.message?.text &&
-         webhookEvent?.sender?.id &&
-         webhookEvent?.recipient?.id;
+    webhookEvent?.message?.text &&
+    webhookEvent?.sender?.id &&
+    webhookEvent?.recipient?.id;
 }
 
 // Error Handling
 function handleProcessingError(error, context) {
   console.error('Processing Error:', {
-      error: error.message,
-      context,
-      timestamp: new Date().toISOString()
+    error: error.message,
+    context,
+    timestamp: new Date().toISOString()
   });
 }
 
@@ -1195,149 +1195,154 @@ async function processMessage(webhookEvent) {
     if (webhookEvent.message?.is_echo) {
       //const messageText = webhookEvent.message?.text;
       const recipientID = webhookEvent.recipient.id;
-    const messageId = webhookEvent.message?.mid;
-    const timestamp = webhookEvent.timestamp;
-    const senderID = webhookEvent.sender.id;
-    console.log("text sender id",senderID);
-      const IdData = await LongToken.findOne({ Instagramid: senderID})
+      const messageId = webhookEvent.message?.mid;
+      const timestamp = webhookEvent.timestamp;
+      const senderID = webhookEvent.sender.id;
+      console.log("text sender id", senderID);
+      const IdData = await LongToken.findOne({ Instagramid: senderID })
         .sort({ createdAt: -1 })
         .limit(1);
 
-    if (!IdData?.tenentId) {
+      if (!IdData?.tenentId) {
         console.error('No tenant ID found for recipient:', recipientID);
 
         return;
-    }
-    const tenentId = IdData.tenentId;
+      }
+      const tenentId = IdData.tenentId;
       if (webhookEvent.message?.attachments) {
 
         console.log('Skipping generic template message');
         return;
-    }
-    const messageText = webhookEvent.message?.text;
+      }
+      const messageText = webhookEvent.message?.text;
 
-      if(messageText=="🌺"){
-        const mode="human";
+      if (messageText == "🌺") {
+        const mode = "human";
 
 
 
         chatdata = await Mode.findOne({
-            senderId: webhookEvent.recipient.id,
-            tenentId: tenentId
+          senderId: webhookEvent.recipient.id,
+          tenentId: tenentId
         }).sort({ createdAt: -1 });
 
         console.log("chatdata", chatdata);
 
-        if(chatdata){
-            try {
-                const updateQuery = {
-                    senderId: webhookEvent.recipient.id,
-                    tenentId: tenentId
-                };
-                console.log("Update query:", updateQuery);
-
-                const updatedContact = await Mode.findOneAndUpdate(
-                    updateQuery,
-                    { $set: { mode: mode }},
-                    { new: true }
-                );
-                console.log("updatedContact2", updatedContact);
-                const modedata={senderId: webhookEvent.recipient.id ,
-                  tenentId: tenentId,
-                  mode: mode}
-                const sentstatus=await sendChatModeUpdate(modedata);
-                console.log("sentstatus",sentstatus);
-
-            } catch (error) {
-                console.error("Update error:", error);
-            }
-        }
-        else{
+        if (chatdata) {
           try {
-          const modeDocument = {
+            const updateQuery = {
+              senderId: webhookEvent.recipient.id,
+              tenentId: tenentId
+            };
+            console.log("Update query:", updateQuery);
+
+            const updatedContact = await Mode.findOneAndUpdate(
+              updateQuery,
+              { $set: { mode: mode } },
+              { new: true }
+            );
+            console.log("updatedContact2", updatedContact);
+            const modedata = {
+              senderId: webhookEvent.recipient.id,
+              tenentId: tenentId,
+              mode: mode
+            }
+            const sentstatus = await sendChatModeUpdate(modedata);
+            console.log("sentstatus", sentstatus);
+
+          } catch (error) {
+            console.error("Update error:", error);
+          }
+        }
+        else {
+          try {
+            const modeDocument = {
               mode: mode,
               senderId: webhookEvent.recipient.id, // Now included in the same object
-              tenentId:tenentId
+              tenentId: tenentId
             };
             const mode_c = new Mode(modeDocument);
             const savedMode = await mode_c.save();
-                  console.log('Mode data saved:', savedMode);
+            console.log('Mode data saved:', savedMode);
 
-      await sendChatModeUpdate(modeDocument);}
+            await sendChatModeUpdate(modeDocument);
+          }
 
-        catch (error) {
-              console.error('Error saving mode data:', error);
-          }}
-    }
-      const inputmessage=await saveEchoMessage({
-          senderId: webhookEvent.recipient.id,
-          recipientId: senderID,
-          messageid:messageId,
-          response: messageText,
-          Timestamp: timestamp,
-          tenentId
+          catch (error) {
+            console.error('Error saving mode data:', error);
+          }
+        }
+      }
+      const inputmessage = await saveEchoMessage({
+        senderId: webhookEvent.recipient.id,
+        recipientId: senderID,
+        messageid: messageId,
+        response: messageText,
+        Timestamp: timestamp,
+        tenentId
       });
-      if(inputmessage){
-        console.log("inputmessage",inputmessage);
+      if (inputmessage) {
+        console.log("inputmessage", inputmessage);
       }
       return;
-  }
-      // Skip if already being processed or is a delete event
-      if (await isMessageBeingProcessed(messageId)) {
-          console.log(`Skipping message ${messageId} - already being processed`);
-          return;
-      }
+    }
+    // Skip if already being processed or is a delete event
+    if (await isMessageBeingProcessed(messageId)) {
+      console.log(`Skipping message ${messageId} - already being processed`);
+      return;
+    }
 
-      startProcessingMessage(messageId);
+    startProcessingMessage(messageId);
 
-      // Get tenant info and token
-      const IdData = await LongToken.findOne({ Instagramid: recipientID })
-          .sort({ createdAt: -1 })
-          .limit(1);
+    // Get tenant info and token
+    const IdData = await LongToken.findOne({ Instagramid: recipientID })
+      .sort({ createdAt: -1 })
+      .limit(1);
 
-      if (!IdData?.tenentId) {
-          console.error('No tenant ID found for recipient:', recipientID);
-          return;
-      }
+    if (!IdData?.tenentId) {
+      console.error('No tenant ID found for recipient:', recipientID);
+      return;
+    }
 
-      const tenentId = IdData.tenentId;
-      const userAccessToken = IdData.userAccessToken;
-      rateLimiter.recordEngagedUser(tenentId, recipientID, senderID);
-      if (webhookEvent.message?.quick_reply) {
-        console.log('Quick reply detected - skipping GPT response');
-        return;}
+    const tenentId = IdData.tenentId;
+    const userAccessToken = IdData.userAccessToken;
+    rateLimiter.recordEngagedUser(tenentId, recipientID, senderID);
+    if (webhookEvent.message?.quick_reply) {
+      console.log('Quick reply detected - skipping GPT response');
+      return;
+    }
 
-      // Process new user message
-      await processUserMessage({
-          webhookEvent,
-          tenentId,
-          userAccessToken,
-          senderID,
-          recipientID,
-          messageText,
-          messageId
-      });
+    // Process new user message
+    await processUserMessage({
+      webhookEvent,
+      tenentId,
+      userAccessToken,
+      senderID,
+      recipientID,
+      messageText,
+      messageId
+    });
 
   } catch (error) {
-      handleProcessingError(error, {
-          messageId,
-          senderID,
-          recipientID
-      });
+    handleProcessingError(error, {
+      messageId,
+      senderID,
+      recipientID
+    });
   } finally {
-      completeMessageProcessing(messageId);
+    completeMessageProcessing(messageId);
   }
 }
 
 // User Message Processing Function
-async function processUserMessage({webhookEvent, tenentId, userAccessToken, senderID, recipientID, messageText, messageId}) {
+async function processUserMessage({ webhookEvent, tenentId, userAccessToken, senderID, recipientID, messageText, messageId }) {
   try {
-   console.log(`🔍 DEBUG: Starting processUserMessage for user ${senderID}, message: "${messageText}"`);
+    console.log(`🔍 DEBUG: Starting processUserMessage for user ${senderID}, message: "${messageText}"`);
 
     const timestamp = webhookEvent.timestamp;
 
     // Check if user exists first
-    const user1 = await Newuser.findOne({senderId: senderID, tenentId: tenentId})
+    const user1 = await Newuser.findOne({ senderId: senderID, tenentId: tenentId })
       .sort({ createdAt: -1 })
       .limit(1);
 
@@ -1405,7 +1410,7 @@ async function processUserMessage({webhookEvent, tenentId, userAccessToken, send
     console.log("User data retrieved:", { userName, Name, profile_Pic });
 
     // Check if user exists
-    const userid = await Newuser.findOne({senderId: senderID, tenentId: tenentId})
+    const userid = await Newuser.findOne({ senderId: senderID, tenentId: tenentId })
       .sort({ createdAt: -1 })
       .limit(1);
 
@@ -1446,51 +1451,51 @@ async function processUserMessage({webhookEvent, tenentId, userAccessToken, send
         if (welcomePageConfig) {
           console.log(`🔍 DEBUG: welcomePageConfig found, sending template...`);
 
-  if (rateLimiter.canMakeSendApiTextCall(tenentId, recipientID, senderID)) {
-    await sendInstagramTemplateMessage(recipientID, userAccessToken, senderID, tenentId);
+          if (rateLimiter.canMakeSendApiTextCall(tenentId, recipientID, senderID)) {
+            await sendInstagramTemplateMessage(recipientID, userAccessToken, senderID, tenentId);
 
-    const firstresponse = await createWelcomeMessageResponse(tenentId, welcomePageConfig);
+            const firstresponse = await createWelcomeMessageResponse(tenentId, welcomePageConfig);
 
-    const messagedata = {
-      senderId: senderID,
-      recipientId: recipientID,
-      message: messageText,
-      response: firstresponse,
-      messageid: messageId,
-      Timestamp: timestamp,
-      tenentId: tenentId
-    };
+            const messagedata = {
+              senderId: senderID,
+              recipientId: recipientID,
+              message: messageText,
+              response: firstresponse,
+              messageid: messageId,
+              Timestamp: timestamp,
+              tenentId: tenentId
+            };
 
-    try {
-      const message = await Message.createTemplateMessage(messagedata);
-      console.log('Template message saved:', message);
-      const type = "template";
-      await sendNewMessage(messagedata, tenentId, type);
-    } catch (error) {
-      console.error('Error saving template message:', error);
-    }
-  } else {
+            try {
+              const message = await Message.createTemplateMessage(messagedata);
+              console.log('Template message saved:', message);
+              const type = "template";
+              await sendNewMessage(messagedata, tenentId, type);
+            } catch (error) {
+              console.error('Error saving template message:', error);
+            }
+          } else {
             console.log(`Rate limit exceeded for Send API (Text) for tenant ${tenentId}, skipping welcome message`);
           }
 
 
 
-            // Check mode (human or bot)
-            const latestMode = await Mode.findOne({ senderId: senderID, tenentId })
-              .sort({ createdAt: -1 });
-            const currentMode = latestMode?.mode || 'chat';
-            console.log(`🔍 DEBUG: New user current mode: ${currentMode}`);
+          // Check mode (human or bot)
+          const latestMode = await Mode.findOne({ senderId: senderID, tenentId })
+            .sort({ createdAt: -1 });
+          const currentMode = latestMode?.mode || 'chat';
+          console.log(`🔍 DEBUG: New user current mode: ${currentMode}`);
 
-            const newtimestamp = timestamp + 1000;
-            if (currentMode !== "human") {
+          const newtimestamp = timestamp + 1000;
+          if (currentMode !== "human") {
 
-              console.log(`🔍 DEBUG: New user not in human mode, sending bot response...`);
-              // Generate and send GPT response with rate limiting
+            console.log(`🔍 DEBUG: New user not in human mode, sending bot response...`);
+            // Generate and send GPT response with rate limiting
             console.log(`🔍 DEBUG: Generating bot response for new user...`);
-          const botResponse = await getGptResponse(messageText, tenentId, senderID);
-          console.log(`🔍 DEBUG: Bot response for new user: "${botResponse}"`);
+            const botResponse = await getGptResponse(messageText, tenentId, senderID);
+            console.log(`🔍 DEBUG: Bot response for new user: "${botResponse}"`);
 
-          if (botResponse && typeof botResponse === 'string' && botResponse.trim()) {
+            if (botResponse && typeof botResponse === 'string' && botResponse.trim()) {
               // Check rate limit for sending a text message (Send API - Text)
               if (rateLimiter.canMakeSendApiTextCall(tenentId, recipientID, senderID)) {
                 console.log(`🔍 DEBUG: Rate limit OK for new user, calling sendInstagramMessage...`);
@@ -1520,39 +1525,40 @@ async function processUserMessage({webhookEvent, tenentId, userAccessToken, send
                     console.error("Error in delayed bot response:", err);
                   }
                 }, 2000);
-              }}
-            } else {
-              console.log(`🔍 DEBUG: New user in human mode, sending human agent message...`);
-              const messagebot = "You are currently connected to a human agent. If you wish to speak with the AI assistant, tap the three lines in the top-right corner. This will provide options to switch between a human agent and the chatbot. To chat with a human agent, select 'Human Agent.' To chat with the chatbot, select 'Chatbot.'";
-
-              // Check rate limit for sending a text message (Send API - Text)
-              if (rateLimiter.canMakeSendApiTextCall(tenentId, recipientID, senderID)) {
-                const response = await sendInstagramMessage(
-                  recipientID,
-                  userAccessToken,
-                  senderID,
-                  messagebot
-                );
               }
             }
+          } else {
+            console.log(`🔍 DEBUG: New user in human mode, sending human agent message...`);
+            const messagebot = "You are currently connected to a human agent. If you wish to speak with the AI assistant, tap the three lines in the top-right corner. This will provide options to switch between a human agent and the chatbot. To chat with a human agent, select 'Human Agent.' To chat with the chatbot, select 'Chatbot.'";
+
+            // Check rate limit for sending a text message (Send API - Text)
+            if (rateLimiter.canMakeSendApiTextCall(tenentId, recipientID, senderID)) {
+              const response = await sendInstagramMessage(
+                recipientID,
+                userAccessToken,
+                senderID,
+                messagebot
+              );
+            }
+          }
 
         }
 
         if (!welcomePageConfig) {
 
-            // Check mode (human or bot)
-            const latestMode = await Mode.findOne({ senderId: senderID, tenentId })
-              .sort({ createdAt: -1 });
-            const currentMode = latestMode?.mode || 'chat';
-            console.log(`🔍 DEBUG: New user (no welcome) current mode: ${currentMode}`);
+          // Check mode (human or bot)
+          const latestMode = await Mode.findOne({ senderId: senderID, tenentId })
+            .sort({ createdAt: -1 });
+          const currentMode = latestMode?.mode || 'chat';
+          console.log(`🔍 DEBUG: New user (no welcome) current mode: ${currentMode}`);
 
-            if (currentMode !== "human") {
-              console.log(`🔍 DEBUG: New user (no welcome) not in human mode, sending bot response...`);
-              console.log(`🔍 DEBUG: No welcome message found, sending direct bot response to new user...`);
-              const botResponse = await getGptResponse(messageText, tenentId, senderID);
-          console.log(`🔍 DEBUG: Direct bot response for new user: "${botResponse}"`);
+          if (currentMode !== "human") {
+            console.log(`🔍 DEBUG: New user (no welcome) not in human mode, sending bot response...`);
+            console.log(`🔍 DEBUG: No welcome message found, sending direct bot response to new user...`);
+            const botResponse = await getGptResponse(messageText, tenentId, senderID);
+            console.log(`🔍 DEBUG: Direct bot response for new user: "${botResponse}"`);
 
-          if (botResponse && typeof botResponse === 'string' && botResponse.trim()) {
+            if (botResponse && typeof botResponse === 'string' && botResponse.trim()) {
               // Check rate limit for sending a text message (Send API - Text)
               if (rateLimiter.canMakeSendApiTextCall(tenentId, recipientID, senderID)) {
                 console.log(`🔍 DEBUG: Rate limit OK for new user (no welcome), calling sendInstagramMessage...`);
@@ -1567,401 +1573,403 @@ async function processUserMessage({webhookEvent, tenentId, userAccessToken, send
                 console.log(`🔍 DEBUG: Direct bot response sent to new user:`, response);
               } else {
                 console.log(`Rate limit exceeded for Send API (Text) for tenant ${tenentId}, skipping bot response`);
-              }}
+              }
             }
+          }
 
         }
       }
-      else{
+      else {
 
-        const signupdata=await Signup.findOne({tenentId:tenentId}).sort({ createdAt: -1 }).limit(1);
-        if(signupdata){
+        const signupdata = await Signup.findOne({ tenentId: tenentId }).sort({ createdAt: -1 }).limit(1);
+        if (signupdata) {
           const username = signupdata.name;
           let response;
           if (messageText.includes('#') || messageText.includes('*') || messageText.includes('$')) {
-          try {
+            try {
 
-            if (messageText.includes('$')) {
+              if (messageText.includes('$')) {
                 // Action to take if '$' is found in user_input
                 const orderId = messageText.split('$')[0];
                 if (!orderId) {
-                    const response  ='Invalid format. Please enter a valid order ID followed by # (e.g., 12345#).';
-                                      const response2 = await sendInstagramMessage(
-                                        recipientID,
-                                        userAccessToken,
-                                        senderID,
-                                        response
-                                    );
-                                      const messagedata = {
-
-                                        senderId: senderID,
-                                        recipientId: recipientID,
-                                        //response:response,
-                                        message: messageText,
-                                        messageid:messageId,
-                                        Timestamp:timestamp,
-                                        tenentId:tenentId
-
-                                      }
-
-                                      try {
-                                          const message = await Message.createTextMessage(messagedata);
-                                        console.log('Message data four11 saved:', message);
-                                        const type="text";
-                                        await sendNewMessage(messagedata, tenentId,type);
-                                      } catch (error) {
-                                        console.error('Error Message user data:', error);
-                                      }
-                                      return;
-                }
-
-                // Try to get order details from MongoDB
-                if (tenentId) { // Make sure you have tenentId available in your context
-                    response = await mongoGetOrderDetailsResponse(orderId, tenentId);
-                    console.log("okay for $")
-                } else {
-                    response = "No tenant ID available to check order details.";
-                }
-              const response1 = await sendInstagramMessage(
-                                recipientID,
-                                userAccessToken,
-                                senderID,
-                                response
-                            );
-                            console.log("messagetext for #",messageText);
-                              const messagedata = {
-
-                                senderId: senderID,
-                                recipientId: recipientID,
-                                message: messageText,
-                                //response:response,
-                                messageid:messageId,
-                                Timestamp:timestamp,
-                                tenentId:tenentId
-
-                              }
-
-
-                              try {
-                                  const message = await Message.createTextMessage(messagedata);
-                                console.log('Message data four1 saved:', message);
-                                const type="text";
-                                await sendNewMessage(messagedata, tenentId,type);
-                              } catch (error) {
-                                console.error('Error Message user data:', error);
-                              }
-                              return;
-                            }
-            const storeCredentials = await ecommerceCredentialsService.getCredentialsForAPI(tenentId);
-
-            if(storeCredentials && storeCredentials.websites && storeCredentials.websites.length > 0) {
-              // Find WooCommerce and Shopify credentials if they exist
-              const wooCommerceWebsite = storeCredentials.websites.find(website => website.type === 'woocommerce');
-              const shopifyWebsite = storeCredentials.websites.find(website => website.type === 'shopify');
-
-              // Only access credentials if the website exists
-              const wooCredentials = wooCommerceWebsite ? wooCommerceWebsite.credentials : null;
-              const shopifyCredentials = shopifyWebsite ? shopifyWebsite.credentials : null;
-              console.log("wooCredentials",wooCredentials);
-              // Log available credentials
-              if (wooCredentials) console.log("WooCommerce credentials found");
-              if (shopifyCredentials) console.log("Shopify credentials found");
-
-              if (messageText.includes('#')) {
-                // Action to take if '#' is found in user_input
-                const orderId = messageText.split('#')[0];
-                if (!orderId) {
-                  const response  ='Invalid format. Please enter a valid order ID followed by # (e.g., 12345#).';
+                  const response = 'Invalid format. Please enter a valid order ID followed by # (e.g., 12345#).';
                   const response2 = await sendInstagramMessage(
                     recipientID,
                     userAccessToken,
                     senderID,
                     response
-                );
+                  );
                   const messagedata = {
 
                     senderId: senderID,
                     recipientId: recipientID,
                     //response:response,
                     message: messageText,
-                    messageid:messageId,
-                    Timestamp:timestamp,
-                    tenentId:tenentId
+                    messageid: messageId,
+                    Timestamp: timestamp,
+                    tenentId: tenentId
 
                   }
 
                   try {
-                      const message = await Message.createTextMessage(messagedata);
+                    const message = await Message.createTextMessage(messagedata);
                     console.log('Message data four11 saved:', message);
-                    const type="text";
-                    await sendNewMessage(messagedata, tenentId,type);
+                    const type = "text";
+                    await sendNewMessage(messagedata, tenentId, type);
                   } catch (error) {
                     console.error('Error Message user data:', error);
                   }
                   return;
                 }
 
-                // Try to get order status using available credentials
-                if(wooCredentials) {
-                  response = await wooCommercegetOrderStatusResponse(orderId, wooCredentials);
-                } else if(shopifyCredentials) {
-                  response = await shopifygetOrderStatusResponse(orderId, shopifyCredentials);
+                // Try to get order details from MongoDB
+                if (tenentId) { // Make sure you have tenentId available in your context
+                  response = await mongoGetOrderDetailsResponse(orderId, tenentId);
+                  console.log("okay for $")
                 } else {
-                  response = "No store credentials available to check order status.";
+                  response = "No tenant ID available to check order details.";
                 }
-
                 const response1 = await sendInstagramMessage(
                   recipientID,
                   userAccessToken,
                   senderID,
                   response
-              );
-              console.log("messagetext for #",messageText);
+                );
+                console.log("messagetext for #", messageText);
                 const messagedata = {
 
                   senderId: senderID,
                   recipientId: recipientID,
                   message: messageText,
                   //response:response,
-                  messageid:messageId,
-                  Timestamp:timestamp,
-                  tenentId:tenentId
+                  messageid: messageId,
+                  Timestamp: timestamp,
+                  tenentId: tenentId
 
                 }
 
 
                 try {
-                    const message = await Message.createTextMessage(messagedata);
+                  const message = await Message.createTextMessage(messagedata);
                   console.log('Message data four1 saved:', message);
-                  const type="text";
-                  await sendNewMessage(messagedata, tenentId,type);
+                  const type = "text";
+                  await sendNewMessage(messagedata, tenentId, type);
                 } catch (error) {
                   console.error('Error Message user data:', error);
                 }
                 return;
               }
-              if (messageText.includes('$')) {
-                // Action to take if '$' is found in user_input
-                const orderId = messageText.split('$')[0];
-                if (!orderId) {
-                    const response  ='Invalid format. Please enter a valid order ID followed by # (e.g., 12345#).';
-                                      const response2 = await sendInstagramMessage(
-                                        recipientID,
-                                        userAccessToken,
-                                        senderID,
-                                        response
-                                    );
-                                      const messagedata = {
+              const storeCredentials = await ecommerceCredentialsService.getCredentialsForAPI(tenentId);
 
-                                        senderId: senderID,
-                                        recipientId: recipientID,
-                                        //response:response,
-                                        message: messageText,
-                                        messageid:messageId,
-                                        Timestamp:timestamp,
-                                        tenentId:tenentId
+              if (storeCredentials && storeCredentials.websites && storeCredentials.websites.length > 0) {
+                // Find WooCommerce and Shopify credentials if they exist
+                const wooCommerceWebsite = storeCredentials.websites.find(website => website.type === 'woocommerce');
+                const shopifyWebsite = storeCredentials.websites.find(website => website.type === 'shopify');
 
-                                      }
+                // Only access credentials if the website exists
+                const wooCredentials = wooCommerceWebsite ? wooCommerceWebsite.credentials : null;
+                const shopifyCredentials = shopifyWebsite ? shopifyWebsite.credentials : null;
+                console.log("wooCredentials", wooCredentials);
+                // Log available credentials
+                if (wooCredentials) console.log("WooCommerce credentials found");
+                if (shopifyCredentials) console.log("Shopify credentials found");
 
-                                      try {
-                                          const message = await Message.createTextMessage(messagedata);
-                                        console.log('Message data four11 saved:', message);
-                                        const type="text";
-                                        await sendNewMessage(messagedata, tenentId,type);
-                                      } catch (error) {
-                                        console.error('Error Message user data:', error);
-                                      }
-                                      return;
+                if (messageText.includes('#')) {
+                  // Action to take if '#' is found in user_input
+                  const orderId = messageText.split('#')[0];
+                  if (!orderId) {
+                    const response = 'Invalid format. Please enter a valid order ID followed by # (e.g., 12345#).';
+                    const response2 = await sendInstagramMessage(
+                      recipientID,
+                      userAccessToken,
+                      senderID,
+                      response
+                    );
+                    const messagedata = {
+
+                      senderId: senderID,
+                      recipientId: recipientID,
+                      //response:response,
+                      message: messageText,
+                      messageid: messageId,
+                      Timestamp: timestamp,
+                      tenentId: tenentId
+
+                    }
+
+                    try {
+                      const message = await Message.createTextMessage(messagedata);
+                      console.log('Message data four11 saved:', message);
+                      const type = "text";
+                      await sendNewMessage(messagedata, tenentId, type);
+                    } catch (error) {
+                      console.error('Error Message user data:', error);
+                    }
+                    return;
+                  }
+
+                  // Try to get order status using available credentials
+                  if (wooCredentials) {
+                    response = await wooCommercegetOrderStatusResponse(orderId, wooCredentials);
+                  } else if (shopifyCredentials) {
+                    response = await shopifygetOrderStatusResponse(orderId, shopifyCredentials);
+                  } else {
+                    response = "No store credentials available to check order status.";
+                  }
+
+                  const response1 = await sendInstagramMessage(
+                    recipientID,
+                    userAccessToken,
+                    senderID,
+                    response
+                  );
+                  console.log("messagetext for #", messageText);
+                  const messagedata = {
+
+                    senderId: senderID,
+                    recipientId: recipientID,
+                    message: messageText,
+                    //response:response,
+                    messageid: messageId,
+                    Timestamp: timestamp,
+                    tenentId: tenentId
+
+                  }
+
+
+                  try {
+                    const message = await Message.createTextMessage(messagedata);
+                    console.log('Message data four1 saved:', message);
+                    const type = "text";
+                    await sendNewMessage(messagedata, tenentId, type);
+                  } catch (error) {
+                    console.error('Error Message user data:', error);
+                  }
+                  return;
                 }
+                if (messageText.includes('$')) {
+                  // Action to take if '$' is found in user_input
+                  const orderId = messageText.split('$')[0];
+                  if (!orderId) {
+                    const response = 'Invalid format. Please enter a valid order ID followed by # (e.g., 12345#).';
+                    const response2 = await sendInstagramMessage(
+                      recipientID,
+                      userAccessToken,
+                      senderID,
+                      response
+                    );
+                    const messagedata = {
 
-                // Try to get order details from MongoDB
-                if (tenentId) { // Make sure you have tenentId available in your context
+                      senderId: senderID,
+                      recipientId: recipientID,
+                      //response:response,
+                      message: messageText,
+                      messageid: messageId,
+                      Timestamp: timestamp,
+                      tenentId: tenentId
+
+                    }
+
+                    try {
+                      const message = await Message.createTextMessage(messagedata);
+                      console.log('Message data four11 saved:', message);
+                      const type = "text";
+                      await sendNewMessage(messagedata, tenentId, type);
+                    } catch (error) {
+                      console.error('Error Message user data:', error);
+                    }
+                    return;
+                  }
+
+                  // Try to get order details from MongoDB
+                  if (tenentId) { // Make sure you have tenentId available in your context
                     response = await mongoGetOrderDetailsResponse(orderId, tenentId);
                     console.log("okay for $")
-                } else {
+                  } else {
                     response = "No tenant ID available to check order details.";
-                }
-              const response1 = await sendInstagramMessage(
-                                recipientID,
-                                userAccessToken,
-                                senderID,
-                                response
-                            );
-                            console.log("messagetext for #",messageText);
-                              const messagedata = {
-
-                                senderId: senderID,
-                                recipientId: recipientID,
-                                message: messageText,
-                                //response:response,
-                                messageid:messageId,
-                                Timestamp:timestamp,
-                                tenentId:tenentId
-
-                              }
-
-
-                              try {
-                                  const message = await Message.createTextMessage(messagedata);
-                                console.log('Message data four1 saved:', message);
-                                const type="text";
-                                await sendNewMessage(messagedata, tenentId,type);
-                              } catch (error) {
-                                console.error('Error Message user data:', error);
-                              }
-                              return;
-                            }
-              if (messageText.includes('*')) {
-                // Extract the product name
-                const productName = messageText.split('*')[0];
-                if (!productName) {
-                  const response1= 'Invalid format. Please enter a valid product name followed by * (e.g., productName*).';
-                  const response2 = await sendInstagramMessage(
+                  }
+                  const response1 = await sendInstagramMessage(
                     recipientID,
                     userAccessToken,
                     senderID,
-                    response1
-                );
+                    response
+                  );
+                  console.log("messagetext for #", messageText);
                   const messagedata = {
 
                     senderId: senderID,
                     recipientId: recipientID,
-                    //response:response1,
                     message: messageText,
-                    messageid:messageId,
-                    Timestamp:timestamp,
-                    tenentId:tenentId
+                    //response:response,
+                    messageid: messageId,
+                    Timestamp: timestamp,
+                    tenentId: tenentId
 
                   }
-                  console.log("messagetext for *",messageText);
+
+
                   try {
-                      const message = await Message.createTextMessage(messagedata);
-                    console.log('Message data four saved:', message);
-                    const type="text";
-                    await sendNewMessage(messagedata, tenentId,type);
+                    const message = await Message.createTextMessage(messagedata);
+                    console.log('Message data four1 saved:', message);
+                    const type = "text";
+                    await sendNewMessage(messagedata, tenentId, type);
                   } catch (error) {
                     console.error('Error Message user data:', error);
                   }
                   return;
                 }
+                if (messageText.includes('*')) {
+                  // Extract the product name
+                  const productName = messageText.split('*')[0];
+                  if (!productName) {
+                    const response1 = 'Invalid format. Please enter a valid product name followed by * (e.g., productName*).';
+                    const response2 = await sendInstagramMessage(
+                      recipientID,
+                      userAccessToken,
+                      senderID,
+                      response1
+                    );
+                    const messagedata = {
 
-                // Try to check product stock using available credentials
-                let productResponse;
-                if(wooCredentials) {
-                  productResponse = await wooCommercecheckProductStock(productName, wooCredentials);
-                } else if(shopifyCredentials) {
-                  productResponse = await shopifycheckProductStock(productName, shopifyCredentials);
-                } else {
-                  return "No store credentials available to check product stock.";
-                }
+                      senderId: senderID,
+                      recipientId: recipientID,
+                      //response:response1,
+                      message: messageText,
+                      messageid: messageId,
+                      Timestamp: timestamp,
+                      tenentId: tenentId
 
-                console.log("The input contains a '*' character.");
-                console.log("Product Stock", productResponse);
+                    }
+                    console.log("messagetext for *", messageText);
+                    try {
+                      const message = await Message.createTextMessage(messagedata);
+                      console.log('Message data four saved:', message);
+                      const type = "text";
+                      await sendNewMessage(messagedata, tenentId, type);
+                    } catch (error) {
+                      console.error('Error Message user data:', error);
+                    }
+                    return;
+                  }
 
-                if (!productResponse.success || !productResponse.data || productResponse.data.length === 0) {
-                  const response1 = 'No matching products found.';
+                  // Try to check product stock using available credentials
+                  let productResponse;
+                  if (wooCredentials) {
+                    productResponse = await wooCommercecheckProductStock(productName, wooCredentials);
+                  } else if (shopifyCredentials) {
+                    productResponse = await shopifycheckProductStock(productName, shopifyCredentials);
+                  } else {
+                    return "No store credentials available to check product stock.";
+                  }
+
+                  console.log("The input contains a '*' character.");
+                  console.log("Product Stock", productResponse);
+
+                  if (!productResponse.success || !productResponse.data || productResponse.data.length === 0) {
+                    const response1 = 'No matching products found.';
+                    const response2 = await sendInstagramMessage(
+                      recipientID,
+                      userAccessToken,
+                      senderID,
+                      response1
+                    );
+                    const messagedata = {
+
+                      senderId: senderID,
+                      recipientId: recipientID,
+                      //response:response1,
+                      message: messageText,
+                      messageid: messageId,
+                      Timestamp: timestamp,
+                      tenentId: tenentId
+
+                    }
+
+                    try {
+                      const message = await Message.createTextMessage(messagedata);
+                      console.log('Message data four saved:', message);
+                      const type = "text";
+                      await sendNewMessage(messagedata, tenentId, type);
+                    } catch (error) {
+                      console.error('Error Message user data:', error);
+                    }
+                    return;
+                  }
+                  const productDetails = productResponse.data.map(product => {
+                    const name = product.name;
+                    const stock_status1 = product.stock_status === 'instock' ? 'AVAILABLE' : 'OUT OF STOCK';
+                    const price = product.price;
+                    const link = product.permalink;
+                    return `🍀 ${name} is ${stock_status1}!🛒\n\nPrice: ₹${price} \n\nExplore it here: ${link}\n`;
+                  }).join('\n\n');
+                  // Iterate over all products and build the response
                   const response2 = await sendInstagramMessage(
                     recipientID,
                     userAccessToken,
                     senderID,
-                    response1
-                );
+                    productDetails
+                  );
+
                   const messagedata = {
 
                     senderId: senderID,
                     recipientId: recipientID,
-                    //response:response1,
                     message: messageText,
-                    messageid:messageId,
-                    Timestamp:timestamp,
-                    tenentId:tenentId
+                    messageid: messageId,
+                    Timestamp: timestamp,
+                    tenentId: tenentId
 
                   }
 
                   try {
-                      const message = await Message.createTextMessage(messagedata);
+                    const message = await Message.createTextMessage(messagedata);
                     console.log('Message data four saved:', message);
-                    const type="text";
-                    await sendNewMessage(messagedata, tenentId,type);
+                    const type = "text";
+                    await sendNewMessage(messagedata, tenentId, type);
                   } catch (error) {
                     console.error('Error Message user data:', error);
                   }
                   return;
                 }
-                const productDetails = productResponse.data.map(product => {
-                  const name = product.name;
-                  const stock_status1 = product.stock_status === 'instock' ? 'AVAILABLE' : 'OUT OF STOCK';
-                  const price = product.price;
-                  const link = product.permalink;
-                  return `🍀 ${name} is ${stock_status1}!🛒\n\nPrice: ₹${price} \n\nExplore it here: ${link}\n`;
-                }).join('\n\n');
-                // Iterate over all products and build the response
-                const response2 = await sendInstagramMessage(
-                  recipientID,
-                  userAccessToken,
-                  senderID,
-                  productDetails
-              );
-
-                  const messagedata = {
-
-                    senderId: senderID,
-                    recipientId: recipientID,
-                    message: messageText,
-                    messageid:messageId,
-                    Timestamp:timestamp,
-                    tenentId:tenentId
-
-                  }
-
-                  try {
-                      const message = await Message.createTextMessage(messagedata);
-                    console.log('Message data four saved:', message);
-                    const type="text";
-                    await sendNewMessage(messagedata, tenentId,type);
-                  } catch (error) {
-                    console.error('Error Message user data:', error);
-                  }
-                return;
+              } else {
+                const ragResponse = await getGptResponse(messageText, tenentId, senderID);
+                return ragResponse;
               }
-            } else {
+            } catch (error) {
+              console.error("Error retrieving or processing store credentials:", error);
               const ragResponse = await getGptResponse(messageText, tenentId, senderID);
-                    return ragResponse;
+              return ragResponse;
             }
-          } catch (error) {
-            console.error("Error retrieving or processing store credentials:", error);
-            const ragResponse = await getGptResponse(messageText, tenentId, senderID);
-                   return ragResponse;
-          }}
+          }
         }
 
 
 
-      const messagedata = {
+        const messagedata = {
 
-        senderId: senderID,
-        recipientId: recipientID,
-        message: messageText,
-        messageid:messageId,
-        Timestamp:timestamp,
-        tenentId:tenentId
+          senderId: senderID,
+          recipientId: recipientID,
+          message: messageText,
+          messageid: messageId,
+          Timestamp: timestamp,
+          tenentId: tenentId
 
-      }
+        }
 
-      try {
+        try {
           const message = await Message.createTextMessage(messagedata);
-        console.log('Message data four saved:', message);
-        const type="text";
-        await sendNewMessage(messagedata, tenentId,type);
-      } catch (error) {
-        console.error('Error Message user data:', error);
-      }
-    return;
+          console.log('Message data four saved:', message);
+          const type = "text";
+          await sendNewMessage(messagedata, tenentId, type);
+        } catch (error) {
+          console.error('Error Message user data:', error);
+        }
+        return;
 
 
       }
       ///else of first !online close bracket
-    return;
+      return;
     }
 
     // Handle existing users (this is the main issue area)
@@ -1970,21 +1978,21 @@ async function processUserMessage({webhookEvent, tenentId, userAccessToken, send
 
       if (currentMainMode !== "online") {
 
-          console.log(`🔍 DEBUG: Bot response is valid, checking user mode...`);
+        console.log(`🔍 DEBUG: Bot response is valid, checking user mode...`);
 
-          // Check mode (human or bot)
-          const latestMode = await Mode.findOne({ senderId: senderID, tenentId })
-            .sort({ createdAt: -1 });
-          const currentMode = latestMode?.mode || 'chat';
-          console.log(`🔍 DEBUG: Current user mode for existing user: ${currentMode}`);
+        // Check mode (human or bot)
+        const latestMode = await Mode.findOne({ senderId: senderID, tenentId })
+          .sort({ createdAt: -1 });
+        const currentMode = latestMode?.mode || 'chat';
+        console.log(`🔍 DEBUG: Current user mode for existing user: ${currentMode}`);
 
-          if (currentMode !== "human") {
-            console.log(`🔍 DEBUG: User is NOT in human mode, checking rate limits...`);
-            console.log(`🔍 DEBUG: Current main mode is NOT online, proceeding with bot response...`);
-        const botResponse = await getGptResponse(messageText, tenentId, senderID);
-        console.log(`🔍 DEBUG: Bot response generated for existing user: "${botResponse}"`);
+        if (currentMode !== "human") {
+          console.log(`🔍 DEBUG: User is NOT in human mode, checking rate limits...`);
+          console.log(`🔍 DEBUG: Current main mode is NOT online, proceeding with bot response...`);
+          const botResponse = await getGptResponse(messageText, tenentId, senderID);
+          console.log(`🔍 DEBUG: Bot response generated for existing user: "${botResponse}"`);
 
-        if (botResponse && typeof botResponse === 'string' && botResponse.trim()) {
+          if (botResponse && typeof botResponse === 'string' && botResponse.trim()) {
             // Check rate limit for sending a text message (Send API - Text)
             if (rateLimiter.canMakeSendApiTextCall(tenentId, recipientID, senderID)) {
               console.log(`🔍 DEBUG: Rate limit check PASSED, calling sendInstagramMessage...`);
@@ -2055,41 +2063,42 @@ async function processUserMessage({webhookEvent, tenentId, userAccessToken, send
                   console.error("Error in delayed bot response:", err);
                 }
               }, 3000);
-            }}
-            else {
-          console.log(`🔍 DEBUG: Bot response is INVALID or empty:`, botResponse);
-        }
+            }
           }
-          else{
-            console.log("message for online",messageText);
-            const signupdata=await Signup.findOne({tenentId:tenentId}).sort({ createdAt: -1 }).limit(1);
-            if(signupdata){
-              const username = signupdata.name;
-              let response;
-              if (messageText.includes('#') || messageText.includes('*') || messageText.includes('$') ) {
+          else {
+            console.log(`🔍 DEBUG: Bot response is INVALID or empty:`, botResponse);
+          }
+        }
+        else {
+          console.log("message for online", messageText);
+          const signupdata = await Signup.findOne({ tenentId: tenentId }).sort({ createdAt: -1 }).limit(1);
+          if (signupdata) {
+            const username = signupdata.name;
+            let response;
+            if (messageText.includes('#') || messageText.includes('*') || messageText.includes('$')) {
               try {
 
                 if (messageText.includes('$')) {
-                    // Action to take if '$' is found in user_input
-                    const orderId = messageText.split('$')[0];
-                    if (!orderId) {
-                        return 'Invalid format. Please enter a valid order ID followed by $ (e.g., 12345$).';
-                    }
-
-                    // Try to get order details from MongoDB
-                    if (tenentId) { // Make sure you have tenentId available in your context
-                        response = await mongoGetOrderDetailsResponse(orderId, tenentId);
-                        console.log("okay for $")
-                    } else {
-                        return "No tenant ID available to check order details.";
-                    }
-
-                    console.log("The input contains a '$' character.");
-                    return response;
+                  // Action to take if '$' is found in user_input
+                  const orderId = messageText.split('$')[0];
+                  if (!orderId) {
+                    return 'Invalid format. Please enter a valid order ID followed by $ (e.g., 12345$).';
                   }
+
+                  // Try to get order details from MongoDB
+                  if (tenentId) { // Make sure you have tenentId available in your context
+                    response = await mongoGetOrderDetailsResponse(orderId, tenentId);
+                    console.log("okay for $")
+                  } else {
+                    return "No tenant ID available to check order details.";
+                  }
+
+                  console.log("The input contains a '$' character.");
+                  return response;
+                }
                 const storeCredentials = await ecommerceCredentialsService.getCredentialsForAPI(tenentId);
 
-                if(storeCredentials && storeCredentials.websites && storeCredentials.websites.length > 0) {
+                if (storeCredentials && storeCredentials.websites && storeCredentials.websites.length > 0) {
                   // Find WooCommerce and Shopify credentials if they exist
                   const wooCommerceWebsite = storeCredentials.websites.find(website => website.type === 'woocommerce');
                   const shopifyWebsite = storeCredentials.websites.find(website => website.type === 'shopify');
@@ -2097,7 +2106,7 @@ async function processUserMessage({webhookEvent, tenentId, userAccessToken, send
                   // Only access credentials if the website exists
                   const wooCredentials = wooCommerceWebsite ? wooCommerceWebsite.credentials : null;
                   const shopifyCredentials = shopifyWebsite ? shopifyWebsite.credentials : null;
-                  console.log("wooCredentials",wooCredentials);
+                  console.log("wooCredentials", wooCredentials);
                   // Log available credentials
                   if (wooCredentials) console.log("WooCommerce credentials found");
                   if (shopifyCredentials) console.log("Shopify credentials found");
@@ -2106,30 +2115,30 @@ async function processUserMessage({webhookEvent, tenentId, userAccessToken, send
                     // Action to take if '#' is found in user_input
                     const orderId = messageText.split('#')[0];
                     if (!orderId) {
-                      const response  ='Invalid format. Please enter a valid order ID followed by # (e.g., 12345#).';
+                      const response = 'Invalid format. Please enter a valid order ID followed by # (e.g., 12345#).';
                       const response2 = await sendInstagramMessage(
                         recipientID,
                         userAccessToken,
                         senderID,
                         response
-                    );
+                      );
                       const messagedata = {
 
                         senderId: senderID,
                         recipientId: recipientID,
                         //response:response,
                         message: messageText,
-                        messageid:messageId,
-                        Timestamp:timestamp,
-                        tenentId:tenentId
+                        messageid: messageId,
+                        Timestamp: timestamp,
+                        tenentId: tenentId
 
                       }
 
                       try {
-                          const message = await Message.createTextMessage(messagedata);
+                        const message = await Message.createTextMessage(messagedata);
                         console.log('Message data four11 saved:', message);
-                        const type="text";
-                        await sendNewMessage(messagedata, tenentId,type);
+                        const type = "text";
+                        await sendNewMessage(messagedata, tenentId, type);
                       } catch (error) {
                         console.error('Error Message user data:', error);
                       }
@@ -2137,9 +2146,9 @@ async function processUserMessage({webhookEvent, tenentId, userAccessToken, send
                     }
 
                     // Try to get order status using available credentials
-                    if(wooCredentials) {
+                    if (wooCredentials) {
                       response = await wooCommercegetOrderStatusResponse(orderId, wooCredentials);
-                    } else if(shopifyCredentials) {
+                    } else if (shopifyCredentials) {
                       response = await shopifygetOrderStatusResponse(orderId, shopifyCredentials);
                     } else {
                       return "No store credentials available to check order status.";
@@ -2150,26 +2159,26 @@ async function processUserMessage({webhookEvent, tenentId, userAccessToken, send
                       userAccessToken,
                       senderID,
                       response
-                  );
-                  console.log("messagetext for #",messageText);
+                    );
+                    console.log("messagetext for #", messageText);
                     const messagedata = {
 
                       senderId: senderID,
                       recipientId: recipientID,
                       message: messageText,
                       //response:response,
-                      messageid:messageId,
-                      Timestamp:timestamp,
-                      tenentId:tenentId
+                      messageid: messageId,
+                      Timestamp: timestamp,
+                      tenentId: tenentId
 
                     }
 
 
                     try {
-                        const message = await Message.createTextMessage(messagedata);
+                      const message = await Message.createTextMessage(messagedata);
                       console.log('Message data four1 saved:', message);
-                      const type="text";
-                      await sendNewMessage(messagedata, tenentId,type);
+                      const type = "text";
+                      await sendNewMessage(messagedata, tenentId, type);
                     } catch (error) {
                       console.error('Error Message user data:', error);
                     }
@@ -2179,15 +2188,15 @@ async function processUserMessage({webhookEvent, tenentId, userAccessToken, send
                     // Action to take if '$' is found in user_input
                     const orderId = messageText.split('$')[0];
                     if (!orderId) {
-                        return 'Invalid format. Please enter a valid order ID followed by $ (e.g., 12345$).';
+                      return 'Invalid format. Please enter a valid order ID followed by $ (e.g., 12345$).';
                     }
 
                     // Try to get order details from MongoDB
                     if (tenentId) { // Make sure you have tenentId available in your context
-                        response = await mongoGetOrderDetailsResponse(orderId, tenentId);
-                        console.log("okay for $")
+                      response = await mongoGetOrderDetailsResponse(orderId, tenentId);
+                      console.log("okay for $")
                     } else {
-                        return "No tenant ID available to check order details.";
+                      return "No tenant ID available to check order details.";
                     }
 
                     console.log("The input contains a '$' character.");
@@ -2197,30 +2206,30 @@ async function processUserMessage({webhookEvent, tenentId, userAccessToken, send
                     // Extract the product name
                     const productName = messageText.split('*')[0];
                     if (!productName) {
-                      const response1= 'Invalid format. Please enter a valid product name followed by * (e.g., productName*).';
+                      const response1 = 'Invalid format. Please enter a valid product name followed by * (e.g., productName*).';
                       const response2 = await sendInstagramMessage(
                         recipientID,
                         userAccessToken,
                         senderID,
                         response1
-                    );
+                      );
                       const messagedata = {
 
                         senderId: senderID,
                         recipientId: recipientID,
                         //response:response1,
                         message: messageText,
-                        messageid:messageId,
-                        Timestamp:timestamp,
-                        tenentId:tenentId
+                        messageid: messageId,
+                        Timestamp: timestamp,
+                        tenentId: tenentId
 
                       }
-                      console.log("messagetext for *",messageText);
+                      console.log("messagetext for *", messageText);
                       try {
-                          const message = await Message.createTextMessage(messagedata);
+                        const message = await Message.createTextMessage(messagedata);
                         console.log('Message data four saved:', message);
-                        const type="text";
-                        await sendNewMessage(messagedata, tenentId,type);
+                        const type = "text";
+                        await sendNewMessage(messagedata, tenentId, type);
                       } catch (error) {
                         console.error('Error Message user data:', error);
                       }
@@ -2229,9 +2238,9 @@ async function processUserMessage({webhookEvent, tenentId, userAccessToken, send
 
                     // Try to check product stock using available credentials
                     let productResponse;
-                    if(wooCredentials) {
+                    if (wooCredentials) {
                       productResponse = await wooCommercecheckProductStock(productName, wooCredentials);
-                    } else if(shopifyCredentials) {
+                    } else if (shopifyCredentials) {
                       productResponse = await shopifycheckProductStock(productName, shopifyCredentials);
                     } else {
                       return "No store credentials available to check product stock.";
@@ -2247,24 +2256,24 @@ async function processUserMessage({webhookEvent, tenentId, userAccessToken, send
                         userAccessToken,
                         senderID,
                         response1
-                    );
+                      );
                       const messagedata = {
 
                         senderId: senderID,
                         recipientId: recipientID,
                         //response:response1,
                         message: messageText,
-                        messageid:messageId,
-                        Timestamp:timestamp,
-                        tenentId:tenentId
+                        messageid: messageId,
+                        Timestamp: timestamp,
+                        tenentId: tenentId
 
                       }
 
                       try {
-                          const message = await Message.createTextMessage(messagedata);
+                        const message = await Message.createTextMessage(messagedata);
                         console.log('Message data four saved:', message);
-                        const type="text";
-                        await sendNewMessage(messagedata, tenentId,type);
+                        const type = "text";
+                        await sendNewMessage(messagedata, tenentId, type);
                       } catch (error) {
                         console.error('Error Message user data:', error);
                       }
@@ -2283,65 +2292,66 @@ async function processUserMessage({webhookEvent, tenentId, userAccessToken, send
                       userAccessToken,
                       senderID,
                       productDetails
-                  );
+                    );
 
-                      const messagedata = {
+                    const messagedata = {
 
-                        senderId: senderID,
-                        recipientId: recipientID,
-                        message: messageText,
-                        messageid:messageId,
-                        Timestamp:timestamp,
-                        tenentId:tenentId
+                      senderId: senderID,
+                      recipientId: recipientID,
+                      message: messageText,
+                      messageid: messageId,
+                      Timestamp: timestamp,
+                      tenentId: tenentId
 
-                      }
+                    }
 
-                      try {
-                          const message = await Message.createTextMessage(messagedata);
-                        console.log('Message data four saved:', message);
-                        const type="text";
-                        await sendNewMessage(messagedata, tenentId,type);
-                      } catch (error) {
-                        console.error('Error Message user data:', error);
-                      }
+                    try {
+                      const message = await Message.createTextMessage(messagedata);
+                      console.log('Message data four saved:', message);
+                      const type = "text";
+                      await sendNewMessage(messagedata, tenentId, type);
+                    } catch (error) {
+                      console.error('Error Message user data:', error);
+                    }
                     return;
                   }
                 } else {
-                 console.error("No store credentials found for this account.");
+                  console.error("No store credentials found for this account.");
                 }
               } catch (error) {
                 console.error("Error retrieving or processing store credentials:", error);
                 //return "We encountered an error while processing your request. Please try again later.";
-              }}
+              }
             }
+          }
 
-            const messagedata = {
+          const messagedata = {
 
-              senderId: senderID,
-              recipientId: recipientID,
-              message: messageText,
-              messageid:messageId,
-              Timestamp:timestamp,
-              tenentId:tenentId
-
-            }
-
-            try {
-                const message = await Message.createTextMessage(messagedata);
-              console.log('Message data four saved:', message);
-              const type="text";
-              await sendNewMessage(messagedata, tenentId,type);
-            } catch (error) {
-              console.error('Error Message user data:', error);
-            }
+            senderId: senderID,
+            recipientId: recipientID,
+            message: messageText,
+            messageid: messageId,
+            Timestamp: timestamp,
+            tenentId: tenentId
 
           }
+
+          try {
+            const message = await Message.createTextMessage(messagedata);
+            console.log('Message data four saved:', message);
+            const type = "text";
+            await sendNewMessage(messagedata, tenentId, type);
+          } catch (error) {
+            console.error('Error Message user data:', error);
+          }
+
+        }
 
       } else {
         console.log(`🔍 DEBUG: Current main mode IS ONLINE, handling e-commerce...`);
 
         // Handle online mode with e-commerce integration
-        const signupdata = await Signup.findOne({tenentId: tenentId})
+        const signupdata = await Signup.findOne({ tenentId: tenentId })
           .sort({ createdAt: -1 })
           .limit(1);
 
@@ -2353,23 +2363,23 @@ async function processUserMessage({webhookEvent, tenentId, userAccessToken, send
           if (messageText && (messageText.includes('#') || messageText.includes('*') || messageText.includes('$'))) {
             try {
               if (messageText.includes('$')) {
-                  // Action to take if '$' is found in user_input
-                  const orderId = messageText.split('$')[0];
-                  if (!orderId) {
-                      return 'Invalid format. Please enter a valid order ID followed by $ (e.g., 12345$).';
-                  }
-
-                  // Try to get order details from MongoDB
-                  if (tenentId) { // Make sure you have tenentId available in your context
-                      response = await mongoGetOrderDetailsResponse(orderId, tenentId);
-                      console.log("okay for $")
-                  } else {
-                      return "No tenant ID available to check order details.";
-                  }
-
-                  console.log("The input contains a '$' character.");
-                  return response;
+                // Action to take if '$' is found in user_input
+                const orderId = messageText.split('$')[0];
+                if (!orderId) {
+                  return 'Invalid format. Please enter a valid order ID followed by $ (e.g., 12345$).';
                 }
+
+                // Try to get order details from MongoDB
+                if (tenentId) { // Make sure you have tenentId available in your context
+                  response = await mongoGetOrderDetailsResponse(orderId, tenentId);
+                  console.log("okay for $")
+                } else {
+                  return "No tenant ID available to check order details.";
+                }
+
+                console.log("The input contains a '$' character.");
+                return response;
+              }
               const storeCredentials = await ecommerceCredentialsService.getCredentialsForAPI(tenentId);
               if (storeCredentials && storeCredentials.websites && storeCredentials.websites.length > 0) {
                 // Find WooCommerce and Shopify credentials if they exist
@@ -2475,15 +2485,15 @@ async function processUserMessage({webhookEvent, tenentId, userAccessToken, send
                   // Action to take if '$' is found in user_input
                   const orderId = messageText.split('$')[0];
                   if (!orderId) {
-                      return 'Invalid format. Please enter a valid order ID followed by $ (e.g., 12345$).';
+                    return 'Invalid format. Please enter a valid order ID followed by $ (e.g., 12345$).';
                   }
 
                   // Try to get order details from MongoDB
                   if (tenentId) { // Make sure you have tenentId available in your context
-                      response = await mongoGetOrderDetailsResponse(orderId, tenentId);
-                      console.log("okay for $")
+                    response = await mongoGetOrderDetailsResponse(orderId, tenentId);
+                    console.log("okay for $")
                   } else {
-                      return "No tenant ID available to check order details.";
+                    return "No tenant ID available to check order details.";
                   }
 
                   console.log("The input contains a '$' character.");
@@ -2786,7 +2796,7 @@ async function processChatflowMessage({
           message: "",
           response: textTemplateData,
           messageid: messageId,
-          Timestamp: timestamp+1000,
+          Timestamp: timestamp + 1000,
           tenentId: tenentId
         };
 
@@ -2883,25 +2893,25 @@ async function processChatflowMessage({
 // Support Functions for Message Processing
 async function saveMessage(messageData) {
   try {
-      const message = await Message.createTextMessage(messageData);
-      console.log('Message saved:', message);
-      const type="text";
-      await sendNewMessage(messageData, messageData.tenentId,type);
+    const message = await Message.createTextMessage(messageData);
+    console.log('Message saved:', message);
+    const type = "text";
+    await sendNewMessage(messageData, messageData.tenentId, type);
   } catch (error) {
-      console.error('Error saving message:', error);
-      throw error;
+    console.error('Error saving message:', error);
+    throw error;
   }
 }
 
 async function saveEchoMessage(messageData) {
   try {
-      const message = await Message.createTextMessage(messageData);
-      console.log('Echo message saved:', message);
-      const type="text";
-      await sendNewMessage(messageData, messageData.tenentId,type);
+    const message = await Message.createTextMessage(messageData);
+    console.log('Echo message saved:', message);
+    const type = "text";
+    await sendNewMessage(messageData, messageData.tenentId, type);
   } catch (error) {
-      console.error('Error saving echo message:', error);
-      throw error;
+    console.error('Error saving echo message:', error);
+    throw error;
   }
 }
 
@@ -2940,84 +2950,84 @@ router.get("/webhook", (req, res) => {
   let challenge = req.query["hub.challenge"];
 
   if (mode && token) {
-      if (mode === "subscribe" && token === config.verifyToken) {
-          console.log("WEBHOOK_VERIFIED");
-          res.status(200).send(challenge);
-      } else {
-          res.sendStatus(403);
-      }
+    if (mode === "subscribe" && token === config.verifyToken) {
+      console.log("WEBHOOK_VERIFIED");
+      res.status(200).send(challenge);
+    } else {
+      res.sendStatus(403);
+    }
   } else {
-      console.warn("Got /webhook but without needed parameters.");
+    console.warn("Got /webhook but without needed parameters.");
   }
 });
 
 // Main Webhook Handler
 router.post('/webhook', async (req, res) => {
   const body = req.body;
-  console.log('Received Instagram Webhook:',JSON.stringify(body, null, 2));
+  console.log('Received Instagram Webhook:', JSON.stringify(body, null, 2));
 
   if (body.object === 'instagram') {
-      // Acknowledge receipt immediately
-      res.status(200).send('EVENT_RECEIVED');
+    // Acknowledge receipt immediately
+    res.status(200).send('EVENT_RECEIVED');
 
-      try {
-          for (const entry of body.entry) {
+    try {
+      for (const entry of body.entry) {
 
-            // First, modify your webhook event handler to detect comment events
-          if (entry.changes) {
-            for (const change of entry.changes) {
-              //if (change.field === 'comments' || change.field === 'live_comments') {
-                if (change.field === 'comments') {
-                const commentData = change.value;
-                // Find tenant ID
-                const igProAccountId = entry.id;
-                const accountData = await LongToken.findOne({ Instagramid: igProAccountId })
-                  .sort({ createdAt: -1 })
-                  .limit(1);
+        // First, modify your webhook event handler to detect comment events
+        if (entry.changes) {
+          for (const change of entry.changes) {
+            //if (change.field === 'comments' || change.field === 'live_comments') {
+            if (change.field === 'comments') {
+              const commentData = change.value;
+              // Find tenant ID
+              const igProAccountId = entry.id;
+              const accountData = await LongToken.findOne({ Instagramid: igProAccountId })
+                .sort({ createdAt: -1 })
+                .limit(1);
 
-                if (!accountData?.tenentId) {
-                  console.error('No tenant ID found for account:', igProAccountId);
-                  continue;
-                }
-
-                // Add to message queue for processing
-
-                addToMessageQueue(accountData.tenentId, {
-                  change,
-                  commentData: change.value,
-                  accountId: igProAccountId,
-                  tenentId: accountData.tenentId, // Add this line to include tenentId
-                  eventType: 'comment',
-                  time: entry.time
-                });
-
-                console.log("Comment added to queue");
+              if (!accountData?.tenentId) {
+                console.error('No tenant ID found for account:', igProAccountId);
+                continue;
               }
+
+              // Add to message queue for processing
+
+              addToMessageQueue(accountData.tenentId, {
+                change,
+                commentData: change.value,
+                accountId: igProAccountId,
+                tenentId: accountData.tenentId, // Add this line to include tenentId
+                eventType: 'comment',
+                time: entry.time
+              });
+
+              console.log("Comment added to queue");
             }
           }
-              if (!entry.messaging) {
-                  console.warn('No messaging field in entry');
-                  continue;
-              }
+        }
+        if (!entry.messaging) {
+          console.warn('No messaging field in entry');
+          continue;
+        }
 
-              for (const webhookEvent of entry.messaging) {
-                const recipientID = webhookEvent.recipient.id;
-                const messageId = webhookEvent.message?.mid;
-                const timestamp = webhookEvent.timestamp;
-                const senderID = webhookEvent.sender.id;
-                let tenentId
-                if (webhookEvent.message?.is_echo) {
-                  const IdData = await LongToken.findOne({ Instagramid: senderID })
-                  .sort({ createdAt: -1 })
-                  .limit(1);
-                console.log("tenentid for is_echo",IdData)
-                if (!IdData?.tenentId) {
-                  console.error('No tenant ID found');
-                  continue;
-                }
-                tenentId = IdData.tenentId;
-                }
-                else{
+        for (const webhookEvent of entry.messaging) {
+          const recipientID = webhookEvent.recipient.id;
+          const messageId = webhookEvent.message?.mid;
+          const timestamp = webhookEvent.timestamp;
+          const senderID = webhookEvent.sender.id;
+          let tenentId
+          if (webhookEvent.message?.is_echo) {
+            const IdData = await LongToken.findOne({ Instagramid: senderID })
+              .sort({ createdAt: -1 })
+              .limit(1);
+            console.log("tenentid for is_echo", IdData)
+            if (!IdData?.tenentId) {
+              console.error('No tenant ID found');
+              continue;
+            }
+            tenentId = IdData.tenentId;
+          }
+          else {
             const IdData = await LongToken.findOne({ Instagramid: recipientID })
               .sort({ createdAt: -1 })
               .limit(1);
@@ -3027,139 +3037,142 @@ router.post('/webhook', async (req, res) => {
               continue;
             }
 
-             tenentId = IdData.tenentId;
+            tenentId = IdData.tenentId;
           }
 
-                 // Handle postback events
-            if (webhookEvent.postback) {
-              addToMessageQueue(tenentId, {
-                ...webhookEvent,
-                eventType: 'postback'
-              });
-            }
+          // Handle postback events
+          if (webhookEvent.postback) {
+            addToMessageQueue(tenentId, {
+              ...webhookEvent,
+              eventType: 'postback'
+            });
+          }
 
-            // Handle quick reply events
-            if (webhookEvent.message?.quick_reply) {
-              addToMessageQueue(tenentId, {
-                ...webhookEvent,
-                eventType: 'quick_reply'
-              });
-            }
-            if (webhookEvent.message?.attachments?.some(att => att.type === 'audio')) {
-              addToMessageQueue(tenentId, {
-                ...webhookEvent,
-                eventType: 'audio'
-              });
+          // Handle quick reply events
+          if (webhookEvent.message?.quick_reply) {
+            addToMessageQueue(tenentId, {
+              ...webhookEvent,
+              eventType: 'quick_reply'
+            });
+          }
+          if (webhookEvent.message?.attachments?.some(att => att.type === 'audio')) {
+            addToMessageQueue(tenentId, {
+              ...webhookEvent,
+              eventType: 'audio'
+            });
 
-            }
-            if (webhookEvent.message?.attachments?.some(att => att.type === 'image')) {
-              // Add to message queue for processing
-              addToMessageQueue(tenentId, {
-                ...webhookEvent,
-                eventType: 'image'
-              });
-            console.log("image message");}
+          }
+          if (webhookEvent.message?.attachments?.some(att => att.type === 'image')) {
+            // Add to message queue for processing
+            addToMessageQueue(tenentId, {
+              ...webhookEvent,
+              eventType: 'image'
+            });
+            console.log("image message");
+          }
 
-            if (webhookEvent.message?.attachments?.some(att => att.type === 'video')) {
-              // Add to message queue for processing
+          if (webhookEvent.message?.attachments?.some(att => att.type === 'video')) {
+            // Add to message queue for processing
+            addToMessageQueue(tenentId, {
+              ...webhookEvent,
+              eventType: 'video'
+            });
+            console.log("video message");
+          }
+          if (webhookEvent.message?.attachments?.some(att => att.type === 'ig_reel')) {
+            // Add to message queue for processing
+            addToMessageQueue(tenentId, {
+              ...webhookEvent,
+              eventType: 'ig_reel'
+            });
+            console.log("Reels message");
+          }
+          if (webhookEvent.message?.reply_to?.story?.id) {
+            // Add to message queue for processing
+            addToMessageQueue(tenentId, {
+              ...webhookEvent,
+              eventType: 'ig_story_reply'
+            });
+            console.log("Story reply message");
+          }
+
+
+          // Handle message events
+          if (webhookEvent.message) {
+            const messageId = webhookEvent.message.mid;
+            const messageText = webhookEvent.message?.text;
+            const is_deleted = webhookEvent.message?.is_deleted;
+            if (is_deleted === true) {
               addToMessageQueue(tenentId, {
                 ...webhookEvent,
-                eventType: 'video'
+                eventType: 'deleted_message'
               });
-            console.log("video message");}
-            if (webhookEvent.message?.attachments?.some(att => att.type === 'ig_reel')) {
-              // Add to message queue for processing
-              addToMessageQueue(tenentId, {
-                ...webhookEvent,
-                eventType: 'ig_reel'
-              });
-            console.log("Reels message");}
+              return;
+            }
             if (webhookEvent.message?.reply_to?.story?.id) {
-              // Add to message queue for processing
+              return;
+            }
+
+            // Handle echo messages
+
+
+            // Skip if already processed
+            if (messageId && processedMessages.has(messageId)) {
+              console.log(`Message ${messageId} already processed`);
+              continue;
+            }
+
+            // Mark as processed
+            processedMessages.add(messageId);
+
+            // Get tenant ID
+            const recipientID = webhookEvent.recipient.id;
+
+            if (webhookEvent.object === 'instagram' &&
+              webhookEvent.entry[0].messaging &&
+              webhookEvent.entry[0].messaging[0].message &&
+              webhookEvent.entry[0].messaging[0].message.attachments &&
+              webhookEvent.entry[0].messaging[0].message.attachments[0].type === 'audio') {
+
+              await handleInstagramAudioMessage(webhookEvent);
+            }
+            // Add to processing queue
+            if (webhookEvent.message.text) {
               addToMessageQueue(tenentId, {
-                  ...webhookEvent,
-                  eventType: 'ig_story_reply'
+                ...webhookEvent,
+                eventType: 'message'
               });
-              console.log("Story reply message");
+            }
           }
-
-
-                  // Handle message events
-                  if (webhookEvent.message) {
-                      const messageId = webhookEvent.message.mid;
-                      const messageText = webhookEvent.message?.text;
-                      const is_deleted = webhookEvent.message?.is_deleted;
-                      if (is_deleted === true) {
-                        addToMessageQueue(tenentId, {
-                            ...webhookEvent,
-                            eventType: 'deleted_message'
-                        });
-                        return;
-                    }
-                    if (webhookEvent.message?.reply_to?.story?.id) {
-                      return;
-                    }
-
-                      // Handle echo messages
-
-
-                      // Skip if already processed
-                      if (messageId && processedMessages.has(messageId)) {
-                          console.log(`Message ${messageId} already processed`);
-                          continue;
-                      }
-
-                      // Mark as processed
-                      processedMessages.add(messageId);
-
-                      // Get tenant ID
-                      const recipientID = webhookEvent.recipient.id;
-
-                      if (webhookEvent.object === 'instagram' &&
-                        webhookEvent.entry[0].messaging &&
-                        webhookEvent.entry[0].messaging[0].message &&
-                        webhookEvent.entry[0].messaging[0].message.attachments &&
-                        webhookEvent.entry[0].messaging[0].message.attachments[0].type === 'audio') {
-
-                        await handleInstagramAudioMessage(webhookEvent);
-                    }
-                      // Add to processing queue
-                      if (webhookEvent.message.text) {
-                        addToMessageQueue(tenentId, {
-                          ...webhookEvent,
-                          eventType: 'message'
-                        });
-                      }
-                  }
-              }
-          }
-      } catch (error) {
-          console.error('Error processing webhook:', error);
+        }
       }
+    } catch (error) {
+      console.error('Error processing webhook:', error);
+    }
   } else {
-      console.warn('Unrecognized event type');
-      res.sendStatus(404);
+    console.warn('Unrecognized event type');
+    res.sendStatus(404);
   }
 });
 async function saveAudioFile(audioBuffer, tenentId) {
   try {
-      const uploadsDir = path.join(__dirname, 'uploads', 'audio', tenentId);
+    const uploadsDir = path.join(__dirname, 'uploads', 'audio', tenentId);
 
-      // Create directory recursively using fs.mkdirSync
-      if (!fs.existsSync(uploadsDir)) {
-          fs.mkdirSync(uploadsDir, { recursive: true });
-      }
+    // Create directory recursively using fs.mkdirSync
+    if (!fs.existsSync(uploadsDir)) {
+      fs.mkdirSync(uploadsDir, { recursive: true });
+    }
 
-      const fileName = `voice_${Date.now()}.mp3`;
-      const filePath = path.join(uploadsDir, fileName);
+    const fileName = `voice_${Date.now()}.mp3`;
+    const filePath = path.join(uploadsDir, fileName);
 
-      // Write file using fs promises
-      await fsPromises.writeFile(filePath, audioBuffer);
+    // Write file using fs promises
+    await fsPromises.writeFile(filePath, audioBuffer);
 
-      return filePath;
+    return filePath;
   } catch (error) {
-      console.error('Error saving audio file:', error);
-      throw error;
+    console.error('Error saving audio file:', error);
+    throw error;
   }
 }
 async function handleVoiceMessage(audioBuffer, tenentId, senderID, audiomessagetype) {
@@ -3184,15 +3197,15 @@ async function handleVoiceMessage(audioBuffer, tenentId, senderID, audiomessaget
 
     // Send to OpenAI Whisper
     const transcriptionResponse = await axios.post(
-          'https://api.openai.com/v1/audio/transcriptions',
-          formData,
-          {
-              headers: {
-                  'Authorization': `Bearer ${process.env.OPENAI_API_KEY}`,
-                  ...formData.getHeaders() // Now this will work with proper FormData
-              }
-          }
-      );
+      'https://api.openai.com/v1/audio/transcriptions',
+      formData,
+      {
+        headers: {
+          'Authorization': `Bearer ${process.env.OPENAI_API_KEY}`,
+          ...formData.getHeaders() // Now this will work with proper FormData
+        }
+      }
+    );
 
     const transcribedText = transcriptionResponse.data.text;
     console.log("transcribedText", transcribedText);
@@ -3503,31 +3516,31 @@ async function handleInstagramAudioMessage(webhookEvent) {
 }
 async function handleDeletedMessage(eventData) {
   try {
-      const messageId = eventData.message.mid;
-      //const tenentId = eventData.tenentId;
-      const recipientID = eventData.recipient.id;
-      const deletedMessage = "This message is deleted";
-      const latestToken = await LongToken.findOne({ Instagramid: recipientID })
-          .sort({ createdAt: -1 })
-          .limit(1);
+    const messageId = eventData.message.mid;
+    //const tenentId = eventData.tenentId;
+    const recipientID = eventData.recipient.id;
+    const deletedMessage = "This message is deleted";
+    const latestToken = await LongToken.findOne({ Instagramid: recipientID })
+      .sort({ createdAt: -1 })
+      .limit(1);
 
-      if (!latestToken) {
-          throw new Error('No token found for recipient');
-      }
+    if (!latestToken) {
+      throw new Error('No token found for recipient');
+    }
 
-      const tenentId = latestToken.tenentId;
-      const updateResult = await Message.findOneAndUpdate(
-          { messageid: messageId, tenentId: tenentId },
-          { $set: { message: deletedMessage } },
-          {new: true}
-      );
+    const tenentId = latestToken.tenentId;
+    const updateResult = await Message.findOneAndUpdate(
+      { messageid: messageId, tenentId: tenentId },
+      { $set: { message: deletedMessage } },
+      { new: true }
+    );
 
 
-      console.log("Message marked as deleted in queue:", updateResult);
+    console.log("Message marked as deleted in queue:", updateResult);
 
-    } catch (error) {
-      console.error('Error handling deleted message:', error);
-      throw error;
+  } catch (error) {
+    console.error('Error handling deleted message:', error);
+    throw error;
   }
 }
 
@@ -4397,7 +4410,7 @@ async function handleig_story_replyMessage(webhookEvent) {
   }
 }
 
-async function sendInstagramStoryTextMessage(igProAccountId, recipientId, userAccessToken, messageText, tenentId, originalMessageId,formattedMessage) {
+async function sendInstagramStoryTextMessage(igProAccountId, recipientId, userAccessToken, messageText, tenentId, originalMessageId, formattedMessage) {
   try {
     // Note: Instagram messaging has its own rate limits. You might need a separate rate limiter
     // if the volume is high, but for now we will proceed directly.
@@ -4421,13 +4434,13 @@ async function sendInstagramStoryTextMessage(igProAccountId, recipientId, userAc
 
     // Save the automated response to your Message database for logging
     const savedMessage = await Message.create({ // Assuming a generic create method
-        senderId: recipientId, // The user
-        recipientId: igProAccountId, // Your page
-        message: formattedMessage,
-        messageid: response.data.message_id,
-        response: messageText, // The automated response text
-        timestamp: new Date().toISOString(),
-        tenentId
+      senderId: recipientId, // The user
+      recipientId: igProAccountId, // Your page
+      message: formattedMessage,
+      messageid: response.data.message_id,
+      response: messageText, // The automated response text
+      timestamp: new Date().toISOString(),
+      tenentId
     });
     console.log("Automated story reply saved to DB:", savedMessage);
 
@@ -4438,7 +4451,7 @@ async function sendInstagramStoryTextMessage(igProAccountId, recipientId, userAc
   }
 }
 
-async function sendInstagramStoryCarouselMessage(igProAccountId, recipientId, userAccessToken, tenentId, elements, originalMessageId,formattedMessage) {
+async function sendInstagramStoryCarouselMessage(igProAccountId, recipientId, userAccessToken, tenentId, elements, originalMessageId, formattedMessage) {
   try {
     const url = `https://graph.instagram.com/v19.0/me/messages`;
 
@@ -4513,8 +4526,8 @@ async function sendInstagramStoryCarouselMessage(igProAccountId, recipientId, us
 
 async function handlewelcomeMessage(recipientID, userAccessToken, senderID, tenentId, timestamp) {
   const welcomePageConfig = await WelcomePage.findOne({ tenentId: tenentId })
-                .sort({ createdAt: -1 })
-                .limit(1);
+    .sort({ createdAt: -1 })
+    .limit(1);
 
   if (welcomePageConfig) {
     try {
@@ -4545,7 +4558,7 @@ async function handlewelcomeMessage(recipientID, userAccessToken, senderID, tene
     }
   }
 }
-async function handlePayload(payload, senderID,tenentId,recipientID,title,userAccessToken,timestamp,status) {
+async function handlePayload(payload, senderID, tenentId, recipientID, title, userAccessToken, timestamp, status) {
   let response;
   let response1;
   let messageresponseWithEmoji;
@@ -4555,12 +4568,12 @@ async function handlePayload(payload, senderID,tenentId,recipientID,title,userAc
   console.log("status", status);
 
   // Existing code for fetching icebreaker, mode, etc.
-  const icebreaker = await Icebreaker.findOne({tenentId }, 'questions');
+  const icebreaker = await Icebreaker.findOne({ tenentId }, 'questions');
   const latestMainMode = await Mainmode.findOne({ tenentId }).sort({ createdAt: -1 });
   let currentMainMode = latestMainMode?.mainmode || 'offline';
   const latestMode = await Mode.findOne({ senderId: senderID, tenentId }).sort({ createdAt: -1 });
   let currentMode = latestMode?.mode || 'chat';
-  const emailid = await Signup.findOne({tenentId:tenentId}).sort({ createdAt: -1 }).limit(1);
+  const emailid = await Signup.findOne({ tenentId: tenentId }).sort({ createdAt: -1 }).limit(1);
   if (emailid) {
     console.log('Latest emailid retrieved:', emailid);
     email = emailid.email;
@@ -4664,841 +4677,882 @@ async function handlePayload(payload, senderID,tenentId,recipientID,title,userAc
 
   switch (payload) {
     case "HUMAN_AGENT":
-      const usernamedata1 = await Newuser.findOne({ senderId : senderID,tenentId:tenentId }).sort({ createdAt: -1 }).limit(1);
-      let name=usernamedata1.name;
-      console.log("name",name);
-      if(name=="Nil"){
-        name=usernamedata1.username;
+      const usernamedata1 = await Newuser.findOne({ senderId: senderID, tenentId: tenentId }).sort({ createdAt: -1 }).limit(1);
+      let name = usernamedata1.name;
+      console.log("name", name);
+      if (name == "Nil") {
+        name = usernamedata1.username;
       }
 
       response = `You will be assisted by a human agent. If you want to chat with the chatbot, click the three lines in the top-right corner and then select 'Chatbot'.`;
 
-        if(username=="Vaseegrah Veda" || username=="Vaseegrahveda" ){
-          if(status=="new"){
-        //response = `Welcome to Vaseegrah Veda `;
-        response = `Welcome to Vaseegrah Veda!You will be assisted by a human agent. If you want to chat with the chatbot, click the three lines in the top-right corner and then select 'Chatbot'.`;
+      if (username == "Vaseegrah Veda" || username == "Vaseegrahveda") {
+        if (status == "new") {
+          //response = `Welcome to Vaseegrah Veda `;
+          response = `Welcome to Vaseegrah Veda!You will be assisted by a human agent. If you want to chat with the chatbot, click the three lines in the top-right corner and then select 'Chatbot'.`;
         }
-        if(status=="old"){
-        response = `You will be assisted by a human agent. If you want to chat with the chatbot, click the three lines in the top-right corner and then select 'Chatbot'.`;
-        }}
-        mode = "human";
-         response=await sendInstagramMessage(recipientID, userAccessToken, senderID, response);
-          // Create and save the mode with the senderId
-          chatdata = await Mode.findOne({ senderId: senderID,tenentId: tenentId  }).sort({ createdAt: -1 }).limit(1);
-          console.log("chatdata",chatdata );
-          if(chatdata){
-          try {
-            const updatedContact = await Mode.findOneAndUpdate(
-              { senderId: senderID ,tenentId: tenentId},
-                // Query to match the document
-              { $set:{ mode: mode }}, // Update operation
-              { new: true }       // Option to return the updated document
+        if (status == "old") {
+          response = `You will be assisted by a human agent. If you want to chat with the chatbot, click the three lines in the top-right corner and then select 'Chatbot'.`;
+        }
+      }
+      mode = "human";
+      response = await sendInstagramMessage(recipientID, userAccessToken, senderID, response);
+      // Create and save the mode with the senderId
+      chatdata = await Mode.findOne({ senderId: senderID, tenentId: tenentId }).sort({ createdAt: -1 }).limit(1);
+      console.log("chatdata", chatdata);
+      if (chatdata) {
+        try {
+          const updatedContact = await Mode.findOneAndUpdate(
+            { senderId: senderID, tenentId: tenentId },
+            // Query to match the document
+            { $set: { mode: mode } }, // Update operation
+            { new: true }       // Option to return the updated document
           );
-        console.log("updatedContact1",updatedContact)
-         // Return the updated contact
-        const modedata={senderId: senderID ,
-                        tenentId: tenentId,
-                        mode: mode}
-          const sentstatus=await sendChatModeUpdate(modedata);
-          console.log("sentstatus",sentstatus);
+          console.log("updatedContact1", updatedContact)
+          // Return the updated contact
+          const modedata = {
+            senderId: senderID,
+            tenentId: tenentId,
+            mode: mode
+          }
+          const sentstatus = await sendChatModeUpdate(modedata);
+          console.log("sentstatus", sentstatus);
 
         } catch (error) {
           console.error(error);
-        }}
-        else{
-          try {
+        }
+      }
+      else {
+        try {
           const modeDocument = {
-              mode: mode,
-              senderId: senderID, // Now included in the same object
-              tenentId:tenentId
-            };
-            const mode_c = new Mode(modeDocument);
-            const savedMode = await mode_c.save();
-                  console.log('Mode data saved:', savedMode);
+            mode: mode,
+            senderId: senderID, // Now included in the same object
+            tenentId: tenentId
+          };
+          const mode_c = new Mode(modeDocument);
+          const savedMode = await mode_c.save();
+          console.log('Mode data saved:', savedMode);
 
-      await sendChatModeUpdate(modeDocument);}
+          await sendChatModeUpdate(modeDocument);
+        }
 
         catch (error) {
-              console.error('Error saving mode data:', error);
-          }}
-        // Save message
-        const payloadmessagedata={senderId: senderID,
-                                recipientId: recipientID,
-                                message: title,
-                                //response: response,
-                                Timestamp: timestamp,
-                                tenentId: tenentId};
-        console.log("senderID for notification",senderID);
-        console.log("tenentId for notification",tenentId);
-        const payloadmessage=await Message.createTextMessage(payloadmessagedata);
-        if(payloadmessage){
-         console.log("payloadmessage",payloadmessage);
-         const type="text";
-          await sendNewMessage(payloadmessagedata, tenentId,type);
+          console.error('Error saving mode data:', error);
         }
-        //const phoneNumber="918270307371";
-        const tech_response=`A Human Agent has been requested from ${name}.`;
-        //await sendEmailAlert(email, senderID);
-        console.log("senderID for notification",senderID);
-        console.log("tenentId for notification",tenentId);
-        /*const tech_recipientID="1052845676641199";
-        const tech_response=`A Human Agent has been requested from ${username}.`;
-        await sendInstagramMessage(tech_recipientID, userAccessToken, recipientID, tech_response);*/
-        await saveNotificationToDashboard(senderID, tenentId, `A Human agent has been requested from ${name}.`);
-         //const whatsappNumber = "918015434844"; // Add the number where you want to send notifications
+      }
+      // Save message
+      const payloadmessagedata = {
+        senderId: senderID,
+        recipientId: recipientID,
+        message: title,
+        //response: response,
+        Timestamp: timestamp,
+        tenentId: tenentId
+      };
+      console.log("senderID for notification", senderID);
+      console.log("tenentId for notification", tenentId);
+      const payloadmessage = await Message.createTextMessage(payloadmessagedata);
+      if (payloadmessage) {
+        console.log("payloadmessage", payloadmessage);
+        const type = "text";
+        await sendNewMessage(payloadmessagedata, tenentId, type);
+      }
+      //const phoneNumber="918270307371";
+      const tech_response = `A Human Agent has been requested from ${name}.`;
+      //await sendEmailAlert(email, senderID);
+      console.log("senderID for notification", senderID);
+      console.log("tenentId for notification", tenentId);
+      /*const tech_recipientID="1052845676641199";
+      const tech_response=`A Human Agent has been requested from ${username}.`;
+      await sendInstagramMessage(tech_recipientID, userAccessToken, recipientID, tech_response);*/
+      await saveNotificationToDashboard(senderID, tenentId, `A Human agent has been requested from ${name}.`);
+      //const whatsappNumber = "918015434844"; // Add the number where you want to send notifications
       //const tech_response = `A Human Agent has been requested from ${username}.`;
 
       // Send WhatsApp message
-        break;
+      break;
 
-      case "AI_ASSISTANT": // Note: corrected spelling here
+    case "AI_ASSISTANT": // Note: corrected spelling here
       response = `You will be assisted by an AI Assistant. If you want to chat with the Human Agent, click the three lines in the top-right corner and then select 'Human Agent'.`;
 
 
-          if(username=="Vaseegrah Veda"){
-            if(status=="new"){
+      if (username == "Vaseegrah Veda") {
+        if (status == "new") {
           //response = `Welcome to Vaseegrah Veda `;
-          response = `Welcome to Vaseegrah Veda!You will be assisted by an AI Assistant.`;}
-          if(status=="old"){
-          response = `You will be assisted by an AI Assistant.`;}}
-          mode = "chat";
-          response=await sendInstagramMessage(recipientID, userAccessToken, senderID, response);
-            // Create and save the mode with the senderId
-                chatdata = await Mode.findOne({ senderId: senderID,tenentId: tenentId  }).sort({ createdAt: -1 }).limit(1);
-                console.log("chatdata",chatdata );
-                if(chatdata){
-                try {
-                  const updatedContact = await Mode.findOneAndUpdate(
-                    { senderId: senderID ,tenentId: tenentId},
-                      // Query to match the document
-                    { $set:{ mode: mode }}, // Update operation
-                    { new: true }       // Option to return the updated document
-                );
-              console.log("updatedContact1",updatedContact)
-                // Return the updated contact
-                const modedata={senderId: senderID ,
-                  tenentId: tenentId,
-                  mode: mode}
-                await sendChatModeUpdate(modedata);
-
-              } catch (error) {
-                console.error(error);
-              }}
-              else{
-                try {
-                const modeDocument = {
-                    mode: mode,
-                    senderId: senderID, // Now included in the same object
-                    tenentId:tenentId
-                  };
-                  const mode_c = new Mode(modeDocument);
-                  const savedMode = await mode_c.save();
-                        console.log('Mode data saved:', savedMode);
-                        await sendChatModeUpdate(modeDocument);
-                      }
-              catch (error) {
-                    console.error('Error saving mode data:', error);
-                }}
-          // Save message
-          const payloadmessageAIdata={senderId: senderID,
-                                      recipientId: recipientID,
-                                      message: title,
-                                      //response: response,
-                                      Timestamp: timestamp,
-                                      tenentId: tenentId};
-          const payloadmessageAI=await Message.createTextMessage(payloadmessageAIdata);
-          if(payloadmessageAI){
-            console.log("payloadmessageAI",payloadmessageAI);
-            const type="text";
-            await sendNewMessage(payloadmessageAIdata, tenentId,type);
-          }
-          state="success";
-          break;
-          case "PRODUCT_CATAGORY":
-            try {
-              const signupdata=await Signup.findOne({tenentId:tenentId}).sort({ createdAt: -1 }).limit(1);
-                    if(signupdata){
-                      const username=signupdata.name;
-              // Fetch product types for this tenant from MongoDB
-              const productTypes = await ProductType.findOne({ tenentId });
-            if(username!="Techvaseegrah"){
-              if (!productTypes || !productTypes.productTypes.length) {
-                const response= "No product or services categories found. Please contact support.";
-                await sendInstagramMessage(recipientID, userAccessToken, senderID, response);
-
-                break;
-              }}}
-
-              // Create message data object
-              const messageData = {
-                senderId: recipientID,
-                recipientId: senderID,
-                tenentId,
-                Timestamp: timestamp
-              };
-
-
-            } catch (error) {
-              console.error('Error handling PRODUCT_CATEGORY:', error);
-              const response = "Sorry, something went wrong. Please try again later."
-              await sendInstagramMessage(recipientID, userAccessToken, senderID, response);
-
-            }
-            try {
-              const IdData = await LongToken.findOne({ tenentId: tenentId })
-                  .sort({ createdAt: -1 })
-                  .limit(1);
-
-              if (!IdData?.tenentId) return;
-              let title="Browse our Product";
-              const signupdata=await Signup.findOne({tenentId:tenentId}).sort({ createdAt: -1 }).limit(1);
-                    if(signupdata){
-                      const username=signupdata.name;
-                      if(username=="Techvaseegrah"){
-                      title="Browse our Product and Services"
-                      }
-                    }
-              //const tenentId = IdData.tenentId;
-              //const userAccessToken = IdData.userAccessToken;
-              const browseproductmessagedata={senderId: senderID,
-                                              recipientId: recipientID,
-                                              message: title,
-                                              tenentId,
-                                              Timestamp: timestamp};
-              const browseproductmessage=await Message.createTextMessage(browseproductmessagedata);
-              if(browseproductmessage){
-                console.log("browseproductmessage",browseproductmessage);
-                const type="text";
-                await sendNewMessage(browseproductmessagedata, tenentId,type);
-              }
-              await sendInstagramProduct_type_quick_reply(
-                recipientID,
-                userAccessToken,
-                senderID,
-                tenentId,
-                timestamp
-              );
-              response="success";
-            } catch (error) {
-              console.error('Failed to send product template:', error);
-            }
-            break;
-            case "PRODUCT_CATAGORY_LINK":
-            try {
-              const signupdata=await Signup.findOne({tenentId:tenentId}).sort({ createdAt: -1 }).limit(1);
-                    if(signupdata){
-                      const username=signupdata.name;
-              // Fetch product types for this tenant from MongoDB
-              const productTypes = await ProductType.findOne({ tenentId });
-            if(username!="Techvaseegrah"){
-              if (!productTypes || !productTypes.productTypes.length) {
-                const response= "No product or services categories found. Please contact support.";
-                await sendInstagramMessage(recipientID, userAccessToken, senderID, response);
-                break;
-              }}}
-
-              // Create message data object
-              const messageData = {
-                senderId: recipientID,
-                recipientId: senderID,
-                tenentId,
-                Timestamp: timestamp
-              };
-
-            } catch (error) {
-              console.error('Error handling PRODUCT_CATEGORY:', error);
-              const response = "Sorry, something went wrong. Please try again later."
-              await sendInstagramMessage(recipientID, userAccessToken, senderID, response);
-            }
-            try {
-              const IdData = await LongToken.findOne({ tenentId: tenentId })
-                  .sort({ createdAt: -1 })
-                  .limit(1);
-
-              if (!IdData?.tenentId) return;
-              let title="Browse our Product";
-              let catalogtype;
-              const signupdata=await Signup.findOne({tenentId:tenentId}).sort({ createdAt: -1 }).limit(1);
-                    if(signupdata){
-                      catalogtype=signupdata.type;
-                      const username=signupdata.name;
-                      if(username=="Techvaseegrah"){
-                      title="Browse our Product and Services"
-                      }
-                    }
-
-              const browseproductmessagedata={senderId: senderID,
-                                              recipientId: recipientID,
-                                              message: title,
-                                              tenentId,
-                                              Timestamp: timestamp};
-              const browseproductmessage=await Message.createTextMessage(browseproductmessagedata);
-              if(browseproductmessage){
-                console.log("browseproductmessage",browseproductmessage);
-                const type="text";
-                await sendNewMessage(browseproductmessagedata, tenentId,type);
-              }
-
-              let existingToken = await SecurityAccessToken.findOne({ senderId: senderID, tenentId: tenentId });
-              let securityaccessToken;
-              if (existingToken) {
-                console.log('Existing Security Access Token:', existingToken);
-                securityaccessToken=existingToken.securityaccessToken;
-              }
-              else{
-                const accessToken = crypto.randomBytes(32).toString('hex');
-
-              const accessTokenEntry = new SecurityAccessToken({
-                senderId: senderID,
-                securityaccessToken: accessToken,
-                tenentId: tenentId
-              });
-
-              const savedAccessToken = await accessTokenEntry.save();
-              console.log('New Security Access Token created:', savedAccessToken);
-              let existingToken = await SecurityAccessToken.findOne({ senderId: senderID, tenentId: tenentId });
-              if (existingToken) {
-                console.log('Existing Security Access Token:', existingToken);
-                securityaccessToken=existingToken.securityaccessToken;
-              }
-              }
-
-              let productcatalogurl='https://app.instaxbot.com/productcatalog';
-              if(catalogtype==="size-variation"){
-
-                 productcatalogurl='https://app.instaxbot.com/productcatalogsize'
-              }
-
-              const firstresponse={
-                attachment: {
-                  type: "template",
-                  payload: {
-                    template_type: "button",
-                    text:  "Click the button below to browse our products",
-                    default_action: {
-                      type: "web_url",
-                      url: `${productcatalogurl}?tenentId=${tenentId}&securityaccessToken=${securityaccessToken}`
-                    },
-                    buttons: [
-                      {
-                        type: "web_url",
-                        title: "View Our Products",
-                        url: `${productcatalogurl}?tenentId=${tenentId}&securityaccessToken=${securityaccessToken}`
-                      }
-
-                    ],
-                  },
-                },
-              };
-
-              await sendInstagramProductTemplateMessage(recipientID, userAccessToken, senderID,tenentId,firstresponse);
-              const timestamp2=timestamp+10
-              const messagedata = {
-                senderId: senderID,
-                recipientId: recipientID,
-                response:firstresponse,
-                Timestamp:timestamp2,
-                tenentId:tenentId
-              }
-              try {
-                  const message = await Message.createProductTemplateMessage(messagedata);
-                console.log('Message data one saved:', message);
-                const type="template";
-                await sendNewMessage(messagedata, tenentId,type);
-              } catch (error) {
-                console.error('Error Message user data:', error);
-              }
-              response="success";
-            } catch (error) {
-              console.error('Failed to send product template:', error);
-            }
-            break;
-
-                      case "FOLLOW_STATUS":
-  try {
-    console.log("Checking follow status for:", senderID);
-
-    // 1. Check if user is now following
-    const userdata = await getUserProfileFollowInformation(senderID, tenentId);
-    console.log("Follow status check result:", userdata);
-    const userName=userdata.username;
-     const acknowledgeMessageData = {
-        senderId: senderID,
-        recipientId: recipientID,
-        message: title,
-        Timestamp: timestamp,
-        tenentId: tenentId
-      };
-      await Message.createTextMessage(acknowledgeMessageData);
-      await sendNewMessage(acknowledgeMessageData, tenentId, "text");
-    if (userdata.is_user_follow_business === true) {
-      // Save the acknowledgment message
-      /*const acknowledgeMessageData = {
-        senderId: senderID,
-        recipientId: recipientID,
-        message: title,
-        Timestamp: timestamp,
-        tenentId: tenentId
-      };
-      await Message.createTextMessage(acknowledgeMessageData);
-      await sendNewMessage(acknowledgeMessageData, tenentId, "text");*/
-
-      // ✅ User is now following!
-      response = "Thanks for your comment! 🎉 Here's our reply for you:";
-      await sendInstagramMessage(recipientID, userAccessToken, senderID, response);
-
-
-      // 2. Find the most recent CommentAutomationLog for this user
-      const latestLog = await CommentAutomationLog.findOne({
-        senderId: senderID,
-        tenentId: tenentId
-      }).sort({ createdAt: -1 })
-    .limit(1);
-
-      if (!latestLog) {
-        console.error("No pending follow log found for this user");
-        response = "We couldn't find your previous request. Please try commenting again!";
-        //await sendInstagramMessage(recipientID, userAccessToken, senderID, response);
-        break;
-      }
-      const ruleId=latestLog.ruleId;
-      const commentId=latestLog.commentId;
-      const commentText=latestLog.commentText;
-      const mediaId=latestLog.mediaId;
-      console.log("Found pending log:", latestLog);
-      console.log("ruleId foe payload",ruleId);
-      // 3. Get the rule from the log
-      const rule = await CommentAutomationRule.findOne({ruleId:latestLog.ruleId});
-      console.log("rule for follow",rule);
-      if (!rule) {
-        console.error("Rule not found for ID:", latestLog.ruleId);
-        response = "Sorry, we couldn't process your request. Please try again!";
-        //await sendInstagramMessage(recipientID, userAccessToken, senderID, response);
-        break;
-      }
-
-      console.log("Found rule:", rule.triggerText, "Type:", rule.ruleType);
-      const ruleType=rule.ruleType;
-      // 4. Send the appropriate response based on rule type
-      if (ruleType === 'text') {
-        const replyText = rule.replyText;
-        const commentReply = rule.commentReply;
-
-
-
-        try {
-          if (rateLimiter.canMakePrivateRepliesPostCall(tenentId, recipientID)) {
-
-          const response_for_comment = await sendInstagramMessage(recipientID, userAccessToken, senderID, replyText);
-              console.log("successfully send the comment text message",response_for_comment.data);
-
-          } else {
-            console.log(`Rate limit exceeded for Private Replies API for tenant ${tenentId}, scheduling retry`);
-
-            setTimeout(async () => {
-              try {
-                if (rateLimiter.canMakePrivateRepliesPostCall(tenentId, recipientID)) {
-               const response_for_comment = await sendInstagramMessage(recipientID, userAccessToken, senderID, replyText);
-
-
-                }
-              } catch (retryErr) {
-                console.error("Error in delayed comment reply:", retryErr);
-              }
-            }, 5000);
-          }
-        } catch (error) {
-          console.error('Error sending comment text reply:', error);
+          response = `Welcome to Vaseegrah Veda!You will be assisted by an AI Assistant.`;
         }
-      } else if (ruleType === 'template') {
-        const templateItems = rule.carouselItems || [];
-        console.log("templateItems",templateItems);
-        if (templateItems.length === 0) {
-          console.error('Template rule has no items to display');
-          response = "Sorry, there was an error loading the products. Please try again!";
-          await sendInstagramMessage(recipientID, userAccessToken, senderID, response);
+        if (status == "old") {
+          response = `You will be assisted by an AI Assistant.`;
+        }
+      }
+      mode = "chat";
+      response = await sendInstagramMessage(recipientID, userAccessToken, senderID, response);
+      // Create and save the mode with the senderId
+      chatdata = await Mode.findOne({ senderId: senderID, tenentId: tenentId }).sort({ createdAt: -1 }).limit(1);
+      console.log("chatdata", chatdata);
+      if (chatdata) {
+        try {
+          const updatedContact = await Mode.findOneAndUpdate(
+            { senderId: senderID, tenentId: tenentId },
+            // Query to match the document
+            { $set: { mode: mode } }, // Update operation
+            { new: true }       // Option to return the updated document
+          );
+          console.log("updatedContact1", updatedContact)
+          // Return the updated contact
+          const modedata = {
+            senderId: senderID,
+            tenentId: tenentId,
+            mode: mode
+          }
+          await sendChatModeUpdate(modedata);
 
-          // Save error message
-          const errorMessageData = {
+        } catch (error) {
+          console.error(error);
+        }
+      }
+      else {
+        try {
+          const modeDocument = {
+            mode: mode,
+            senderId: senderID, // Now included in the same object
+            tenentId: tenentId
+          };
+          const mode_c = new Mode(modeDocument);
+          const savedMode = await mode_c.save();
+          console.log('Mode data saved:', savedMode);
+          await sendChatModeUpdate(modeDocument);
+        }
+        catch (error) {
+          console.error('Error saving mode data:', error);
+        }
+      }
+      // Save message
+      const payloadmessageAIdata = {
+        senderId: senderID,
+        recipientId: recipientID,
+        message: title,
+        //response: response,
+        Timestamp: timestamp,
+        tenentId: tenentId
+      };
+      const payloadmessageAI = await Message.createTextMessage(payloadmessageAIdata);
+      if (payloadmessageAI) {
+        console.log("payloadmessageAI", payloadmessageAI);
+        const type = "text";
+        await sendNewMessage(payloadmessageAIdata, tenentId, type);
+      }
+      state = "success";
+      break;
+    case "PRODUCT_CATAGORY":
+      try {
+        const signupdata = await Signup.findOne({ tenentId: tenentId }).sort({ createdAt: -1 }).limit(1);
+        if (signupdata) {
+          const username = signupdata.name;
+          // Fetch product types for this tenant from MongoDB
+          const productTypes = await ProductType.findOne({ tenentId });
+          if (username != "Techvaseegrah") {
+            if (!productTypes || !productTypes.productTypes.length) {
+              const response = "No product or services categories found. Please contact support.";
+              await sendInstagramMessage(recipientID, userAccessToken, senderID, response);
+
+              break;
+            }
+          }
+        }
+
+        // Create message data object
+        const messageData = {
+          senderId: recipientID,
+          recipientId: senderID,
+          tenentId,
+          Timestamp: timestamp
+        };
+
+
+      } catch (error) {
+        console.error('Error handling PRODUCT_CATEGORY:', error);
+        const response = "Sorry, something went wrong. Please try again later."
+        await sendInstagramMessage(recipientID, userAccessToken, senderID, response);
+
+      }
+      try {
+        const IdData = await LongToken.findOne({ tenentId: tenentId })
+          .sort({ createdAt: -1 })
+          .limit(1);
+
+        if (!IdData?.tenentId) return;
+        let title = "Browse our Product";
+        const signupdata = await Signup.findOne({ tenentId: tenentId }).sort({ createdAt: -1 }).limit(1);
+        if (signupdata) {
+          const username = signupdata.name;
+          if (username == "Techvaseegrah") {
+            title = "Browse our Product and Services"
+          }
+        }
+        //const tenentId = IdData.tenentId;
+        //const userAccessToken = IdData.userAccessToken;
+        const browseproductmessagedata = {
+          senderId: senderID,
+          recipientId: recipientID,
+          message: title,
+          tenentId,
+          Timestamp: timestamp
+        };
+        const browseproductmessage = await Message.createTextMessage(browseproductmessagedata);
+        if (browseproductmessage) {
+          console.log("browseproductmessage", browseproductmessage);
+          const type = "text";
+          await sendNewMessage(browseproductmessagedata, tenentId, type);
+        }
+        await sendInstagramProduct_type_quick_reply(
+          recipientID,
+          userAccessToken,
+          senderID,
+          tenentId,
+          timestamp
+        );
+        response = "success";
+      } catch (error) {
+        console.error('Failed to send product template:', error);
+      }
+      break;
+    case "PRODUCT_CATAGORY_LINK":
+      try {
+        const signupdata = await Signup.findOne({ tenentId: tenentId }).sort({ createdAt: -1 }).limit(1);
+        if (signupdata) {
+          const username = signupdata.name;
+          // Fetch product types for this tenant from MongoDB
+          const productTypes = await ProductType.findOne({ tenentId });
+          if (username != "Techvaseegrah") {
+            if (!productTypes || !productTypes.productTypes.length) {
+              const response = "No product or services categories found. Please contact support.";
+              await sendInstagramMessage(recipientID, userAccessToken, senderID, response);
+              break;
+            }
+          }
+        }
+
+        // Create message data object
+        const messageData = {
+          senderId: recipientID,
+          recipientId: senderID,
+          tenentId,
+          Timestamp: timestamp
+        };
+
+      } catch (error) {
+        console.error('Error handling PRODUCT_CATEGORY:', error);
+        const response = "Sorry, something went wrong. Please try again later."
+        await sendInstagramMessage(recipientID, userAccessToken, senderID, response);
+      }
+      try {
+        const IdData = await LongToken.findOne({ tenentId: tenentId })
+          .sort({ createdAt: -1 })
+          .limit(1);
+
+        if (!IdData?.tenentId) return;
+        let title = "Browse our Product";
+        let catalogtype;
+        const signupdata = await Signup.findOne({ tenentId: tenentId }).sort({ createdAt: -1 }).limit(1);
+        if (signupdata) {
+          catalogtype = signupdata.type;
+          const username = signupdata.name;
+          if (username == "Techvaseegrah") {
+            title = "Browse our Product and Services"
+          }
+        }
+
+        const browseproductmessagedata = {
+          senderId: senderID,
+          recipientId: recipientID,
+          message: title,
+          tenentId,
+          Timestamp: timestamp
+        };
+        const browseproductmessage = await Message.createTextMessage(browseproductmessagedata);
+        if (browseproductmessage) {
+          console.log("browseproductmessage", browseproductmessage);
+          const type = "text";
+          await sendNewMessage(browseproductmessagedata, tenentId, type);
+        }
+
+        let existingToken = await SecurityAccessToken.findOne({ senderId: senderID, tenentId: tenentId });
+        let securityaccessToken;
+        if (existingToken) {
+          console.log('Existing Security Access Token:', existingToken);
+          securityaccessToken = existingToken.securityaccessToken;
+        }
+        else {
+          const accessToken = crypto.randomBytes(32).toString('hex');
+
+          const accessTokenEntry = new SecurityAccessToken({
+            senderId: senderID,
+            securityaccessToken: accessToken,
+            tenentId: tenentId
+          });
+
+          const savedAccessToken = await accessTokenEntry.save();
+          console.log('New Security Access Token created:', savedAccessToken);
+          let existingToken = await SecurityAccessToken.findOne({ senderId: senderID, tenentId: tenentId });
+          if (existingToken) {
+            console.log('Existing Security Access Token:', existingToken);
+            securityaccessToken = existingToken.securityaccessToken;
+          }
+        }
+
+        let productcatalogurl = 'https://enable-duckbill-lushly.ngrok-free.dev/productcatalog';
+        if (catalogtype === "size-variation") {
+
+          productcatalogurl = 'https://enable-duckbill-lushly.ngrok-free.dev/productcatalogsize'
+        }
+
+        const firstresponse = {
+          attachment: {
+            type: "template",
+            payload: {
+              template_type: "button",
+              text: "Click the button below to browse our products",
+              default_action: {
+                type: "web_url",
+                url: `${productcatalogurl}?tenentId=${tenentId}&securityaccessToken=${securityaccessToken}`
+              },
+              buttons: [
+                {
+                  type: "web_url",
+                  title: "View Our Products",
+                  url: `${productcatalogurl}?tenentId=${tenentId}&securityaccessToken=${securityaccessToken}`
+                }
+
+              ],
+            },
+          },
+        };
+
+        await sendInstagramProductTemplateMessage(recipientID, userAccessToken, senderID, tenentId, firstresponse);
+        const timestamp2 = timestamp + 10
+        const messagedata = {
+          senderId: senderID,
+          recipientId: recipientID,
+          response: firstresponse,
+          Timestamp: timestamp2,
+          tenentId: tenentId
+        }
+        try {
+          const message = await Message.createProductTemplateMessage(messagedata);
+          console.log('Message data one saved:', message);
+          const type = "template";
+          await sendNewMessage(messagedata, tenentId, type);
+        } catch (error) {
+          console.error('Error Message user data:', error);
+        }
+        response = "success";
+      } catch (error) {
+        console.error('Failed to send product template:', error);
+      }
+      break;
+
+    case "FOLLOW_STATUS":
+      try {
+        console.log("Checking follow status for:", senderID);
+
+        // 1. Check if user is now following
+        const userdata = await getUserProfileFollowInformation(senderID, tenentId);
+        console.log("Follow status check result:", userdata);
+        const userName = userdata.username;
+        const acknowledgeMessageData = {
+          senderId: senderID,
+          recipientId: recipientID,
+          message: title,
+          Timestamp: timestamp,
+          tenentId: tenentId
+        };
+        await Message.createTextMessage(acknowledgeMessageData);
+        await sendNewMessage(acknowledgeMessageData, tenentId, "text");
+        if (userdata.is_user_follow_business === true) {
+          // Save the acknowledgment message
+          /*const acknowledgeMessageData = {
             senderId: senderID,
             recipientId: recipientID,
             message: title,
-            Timestamp: timestamp + 1000,
+            Timestamp: timestamp,
             tenentId: tenentId
           };
-          await Message.createTextMessage(errorMessageData);
-          await sendNewMessage(errorMessageData, tenentId, "text");
-          break;
-        }
+          await Message.createTextMessage(acknowledgeMessageData);
+          await sendNewMessage(acknowledgeMessageData, tenentId, "text");*/
 
-        // Format template items for Instagram carousel
-        const elements = templateItems.map(item => ({
-          title: item.title,
-          image_url: item.image,
-          subtitle: item.subtitle,
-          default_action: {
-            type: 'web_url',
-            url: item.buttonUrl
-          },
-          buttons: [
-            {
-              type: 'web_url',
-              title: item.buttonText || 'View',
-              url: item.buttonUrl
+          // ✅ User is now following!
+          response = "Thanks for your comment! 🎉 Here's our reply for you:";
+          await sendInstagramMessage(recipientID, userAccessToken, senderID, response);
+
+
+          // 2. Find the most recent CommentAutomationLog for this user
+          const latestLog = await CommentAutomationLog.findOne({
+            senderId: senderID,
+            tenentId: tenentId
+          }).sort({ createdAt: -1 })
+            .limit(1);
+
+          if (!latestLog) {
+            console.error("No pending follow log found for this user");
+            response = "We couldn't find your previous request. Please try commenting again!";
+            //await sendInstagramMessage(recipientID, userAccessToken, senderID, response);
+            break;
+          }
+          const ruleId = latestLog.ruleId;
+          const commentId = latestLog.commentId;
+          const commentText = latestLog.commentText;
+          const mediaId = latestLog.mediaId;
+          console.log("Found pending log:", latestLog);
+          console.log("ruleId foe payload", ruleId);
+          // 3. Get the rule from the log
+          const rule = await CommentAutomationRule.findOne({ ruleId: latestLog.ruleId });
+          console.log("rule for follow", rule);
+          if (!rule) {
+            console.error("Rule not found for ID:", latestLog.ruleId);
+            response = "Sorry, we couldn't process your request. Please try again!";
+            //await sendInstagramMessage(recipientID, userAccessToken, senderID, response);
+            break;
+          }
+
+          console.log("Found rule:", rule.triggerText, "Type:", rule.ruleType);
+          const ruleType = rule.ruleType;
+          // 4. Send the appropriate response based on rule type
+          if (ruleType === 'text') {
+            const replyText = rule.replyText;
+            const commentReply = rule.commentReply;
+
+
+
+            try {
+              if (rateLimiter.canMakePrivateRepliesPostCall(tenentId, recipientID)) {
+
+                const response_for_comment = await sendInstagramMessage(recipientID, userAccessToken, senderID, replyText);
+                console.log("successfully send the comment text message", response_for_comment.data);
+
+              } else {
+                console.log(`Rate limit exceeded for Private Replies API for tenant ${tenentId}, scheduling retry`);
+
+                setTimeout(async () => {
+                  try {
+                    if (rateLimiter.canMakePrivateRepliesPostCall(tenentId, recipientID)) {
+                      const response_for_comment = await sendInstagramMessage(recipientID, userAccessToken, senderID, replyText);
+
+
+                    }
+                  } catch (retryErr) {
+                    console.error("Error in delayed comment reply:", retryErr);
+                  }
+                }, 5000);
+              }
+            } catch (error) {
+              console.error('Error sending comment text reply:', error);
             }
-          ]
-        }));
+          } else if (ruleType === 'template') {
+            const templateItems = rule.carouselItems || [];
+            console.log("templateItems", templateItems);
+            if (templateItems.length === 0) {
+              console.error('Template rule has no items to display');
+              response = "Sorry, there was an error loading the products. Please try again!";
+              await sendInstagramMessage(recipientID, userAccessToken, senderID, response);
 
-        try {
-          if (rateLimiter.canMakePrivateRepliesPostCall(tenentId, recipientID)) {
-            // Send as regular DM carousel using sendInstagramCarousel
-            await sendInstagramCarousel(
-              senderID,        // senderID (user who will receive)
-              recipientID,     // recipientID (your business account)
-              tenentId,        // tenentId
-              userAccessToken, // userAccessToken
-              elements         // carousel elements
-            );
-            console.log("✅ Successfully sent carousel via DM");
+              // Save error message
+              const errorMessageData = {
+                senderId: senderID,
+                recipientId: recipientID,
+                message: title,
+                Timestamp: timestamp + 1000,
+                tenentId: tenentId
+              };
+              await Message.createTextMessage(errorMessageData);
+              await sendNewMessage(errorMessageData, tenentId, "text");
+              break;
+            }
 
-            // Save carousel to database
-           /*const carouselMessageData = {
+            // Format template items for Instagram carousel
+            const elements = templateItems.map(item => ({
+              title: item.title,
+              image_url: item.image,
+              subtitle: item.subtitle,
+              default_action: {
+                type: 'web_url',
+                url: item.buttonUrl
+              },
+              buttons: [
+                {
+                  type: 'web_url',
+                  title: item.buttonText || 'View',
+                  url: item.buttonUrl
+                }
+              ]
+            }));
+
+            try {
+              if (rateLimiter.canMakePrivateRepliesPostCall(tenentId, recipientID)) {
+                // Send as regular DM carousel using sendInstagramCarousel
+                await sendInstagramCarousel(
+                  senderID,        // senderID (user who will receive)
+                  recipientID,     // recipientID (your business account)
+                  tenentId,        // tenentId
+                  userAccessToken, // userAccessToken
+                  elements         // carousel elements
+                );
+                console.log("✅ Successfully sent carousel via DM");
+
+                // Save carousel to database
+                /*const carouselMessageData = {
+                   senderId: senderID,
+                   recipientId: recipientID,
+                   tenentId: tenentId,
+                   messageType: 'carousel',
+                   response: "Carousel Message",
+                   Timestamp: timestamp + 1000,
+                   carouselData: {
+                     totalProducts: elements.length,
+                     products: elements.map((element, index) => ({
+                       _id: `carousel_item_${index}`,
+                       title: element.title,
+                       subtitle: element.subtitle,
+                       imageUrl: element.image_url,
+                       buttons: element.buttons
+                     }))
+                   }
+                 };
+                 await Message.createCarouselMessage(carouselMessageData);
+                 await sendNewMessage(carouselMessageData, tenentId, "carousel");
+                 */
+              } else {
+                console.log(`Rate limit exceeded for tenant ${tenentId}, scheduling carousel retry`);
+
+                setTimeout(async () => {
+                  try {
+                    if (rateLimiter.canMakePrivateRepliesPostCall(tenentId, recipientID)) {
+                      await sendInstagramCarousel(
+                        senderID,
+                        recipientID,
+                        tenentId,
+                        userAccessToken,
+                        elements
+                      );
+                      console.log("✅ Successfully sent carousel via DM (delayed)");
+
+                      // Save carousel to database
+                      /*const carouselMessageData = {
+                        senderId: senderID,
+                        recipientId: recipientID,
+                        tenentId: tenentId,
+                        messageType: 'carousel',
+                        response: "Carousel Message",
+                        Timestamp: Date.now(),
+                        carouselData: {
+                          totalProducts: elements.length,
+                          products: elements.map((element, index) => ({
+                            _id: `carousel_item_${index}`,
+                            title: element.title,
+                            subtitle: element.subtitle,
+                            imageUrl: element.image_url,
+                            buttons: element.buttons
+                          }))
+                        }
+                      };
+                      await Message.createCarouselMessage(carouselMessageData);
+                      await sendNewMessage(carouselMessageData, tenentId, "carousel");*/
+                    }
+                  } catch (retryErr) {
+                    console.error("Error in delayed carousel:", retryErr);
+                  }
+                }, 5000);
+              }
+            } catch (error) {
+              console.error('Error sending carousel:', error.response?.data || error.message);
+            }
+          }
+
+          // 5. Update the log to SUCCESS
+          await CommentAutomationLog.findOneAndUpdate(
+            { ruleId: latestLog.ruleId },  // Must be an object!
+            { $set: { sendReplyStatus: true, reason: "SUCCESS" } },
+            { new: true }
+          );
+
+          console.log("✅ Successfully processed follow verification and sent reply");
+
+        } else {
+          // ❌ User is still not following - resend the follow-required template
+          console.log("❌ User still not following, resending follow-required template");
+
+          const notFollowerTemplate = {
+            attachment: {
+              type: "template",
+              payload: {
+                template_type: "button",
+                text: "You are not a follower. Please follow us to get access. Click the button below after following.",
+                buttons: [
+                  {
+                    type: "postback",
+                    payload: "FOLLOW_STATUS",
+                    title: "I'm a Follower"
+                  }
+                ]
+              }
+            }
+          };
+
+          try {
+            // Add this part - save the acknowledgment for not following
+            /*const notFollowingAcknowledgeData = {
               senderId: senderID,
               recipientId: recipientID,
-              tenentId: tenentId,
-              messageType: 'carousel',
-              response: "Carousel Message",
-              Timestamp: timestamp + 1000,
-              carouselData: {
-                totalProducts: elements.length,
-                products: elements.map((element, index) => ({
-                  _id: `carousel_item_${index}`,
-                  title: element.title,
-                  subtitle: element.subtitle,
-                  imageUrl: element.image_url,
-                  buttons: element.buttons
-                }))
-              }
+              message:title,
+              Timestamp: timestamp2 + 10,
+              tenentId: tenentId
             };
-            await Message.createCarouselMessage(carouselMessageData);
-            await sendNewMessage(carouselMessageData, tenentId, "carousel");
-            */
-          } else {
-            console.log(`Rate limit exceeded for tenant ${tenentId}, scheduling carousel retry`);
+            await Message.createTextMessage(notFollowingAcknowledgeData);
+            await sendNewMessage(notFollowingAcknowledgeData, tenentId, "text");*/
+            // Send the template message again
+            await sendInstagramProductTemplateMessage(
+              recipientID,
+              userAccessToken,
+              senderID,
+              tenentId,
+              notFollowerTemplate
+            );
+            console.log("✅ Resent follow-required template to user:", senderID);
 
-            setTimeout(async () => {
-              try {
-                if (rateLimiter.canMakePrivateRepliesPostCall(tenentId, recipientID)) {
-                  await sendInstagramCarousel(
-                    senderID,
-                    recipientID,
-                    tenentId,
-                    userAccessToken,
-                    elements
-                  );
-                  console.log("✅ Successfully sent carousel via DM (delayed)");
+            // Save to Message collection
+            const timestamp2 = timestamp + 1000;
+            const messageData = {
+              senderId: senderID,
+              recipientId: recipientID,
+              response: notFollowerTemplate,
+              Timestamp: timestamp2,
+              tenentId: tenentId
+            };
 
-                  // Save carousel to database
-                  /*const carouselMessageData = {
-                    senderId: senderID,
-                    recipientId: recipientID,
-                    tenentId: tenentId,
-                    messageType: 'carousel',
-                    response: "Carousel Message",
-                    Timestamp: Date.now(),
-                    carouselData: {
-                      totalProducts: elements.length,
-                      products: elements.map((element, index) => ({
-                        _id: `carousel_item_${index}`,
-                        title: element.title,
-                        subtitle: element.subtitle,
-                        imageUrl: element.image_url,
-                        buttons: element.buttons
-                      }))
-                    }
-                  };
-                  await Message.createCarouselMessage(carouselMessageData);
-                  await sendNewMessage(carouselMessageData, tenentId, "carousel");*/
-                }
-              } catch (retryErr) {
-                console.error("Error in delayed carousel:", retryErr);
-              }
-            }, 5000);
+            try {
+              const message = await Message.createProductTemplateMessage(messageData);
+              console.log('✅ Message data saved:', message._id);
+              const type = "template";
+              await sendNewMessage(messageData, tenentId, type);
+            } catch (error) {
+              console.error('❌ Error saving Message user data:', error);
+            }
+
+
+
+          } catch (error) {
+            console.error('❌ Error resending follow-required template:', error);
+            // Fallback to text message if template fails
+            response = "It looks like you're not following us yet. Please follow our account first, then click the button again! 😊";
+            await sendInstagramMessage(recipientID, userAccessToken, senderID, response);
+
+            // Save fallback text message
+            const fallbackMessageData = {
+              senderId: senderID,
+              recipientId: recipientID,
+              message: response,
+              Timestamp: Date.now(),
+              tenentId: tenentId
+            };
+            await Message.createTextMessage(fallbackMessageData);
+            await sendNewMessage(fallbackMessageData, tenentId, "text");
           }
-        } catch (error) {
-          console.error('Error sending carousel:', error.response?.data || error.message);
+        }
+
+      } catch (error) {
+        console.error("Error handling FOLLOW_STATUS:", error);
+        response = "Sorry, there was an error checking your follow status. Please try again!";
+        await sendInstagramMessage(recipientID, userAccessToken, senderID, response);
+      }
+      break;
+    case "ORDER":
+      response = `To place an order with VaseegrahVeda, you can browse their products on their website INDIA - www.vaseegrahveda.com. Singapore - www.vaseegrahveda.sg. UAE - www.vaseegrahveda.ae., add the items you want to your cart, proceed to checkout, enter your shipping details, choose a payment method, review your order, and then place the order. You will receive a confirmation via WhatsApp or email after completing the payment. To view specific products, click the three lines in the top-right corner of the Instagram inbox and select 'Browse Our Products' to view product categories and details.`;
+      response = await sendInstagramMessage(recipientID, userAccessToken, senderID, response);
+      state = "success";
+      break;
+
+    case "QUESTION_1":
+      const firstQuestion = icebreaker.questions[0];
+      console.log("firstQuestion", firstQuestion);
+      console.log("tenentId for firstquestion", tenentId);
+
+
+      if (currentMainMode !== "online") {
+
+        messageData = {
+
+          senderId: senderID,
+          recipientId: recipientID,
+          message: firstQuestion,
+          //response:response,
+          Timestamp: timestamp,
+          tenentId: tenentId
         }
       }
+      messageData = {
 
-      // 5. Update the log to SUCCESS
-      await CommentAutomationLog.findOneAndUpdate(
-     { ruleId: latestLog.ruleId },  // Must be an object!
-     { $set: { sendReplyStatus: true, reason: "SUCCESS" } },
-     { new: true }
-   );
+        senderId: senderID,
+        recipientId: recipientID,
+        message: firstQuestion,
 
-      console.log("✅ Successfully processed follow verification and sent reply");
-
-    } else {
-  // ❌ User is still not following - resend the follow-required template
-  console.log("❌ User still not following, resending follow-required template");
-
-  const notFollowerTemplate = {
-    attachment: {
-      type: "template",
-      payload: {
-        template_type: "button",
-        text: "You are not a follower. Please follow us to get access. Click the button below after following.",
-        buttons: [
-          {
-            type: "postback",
-            payload: "FOLLOW_STATUS",
-            title: "I'm a Follower"
-          }
-        ]
+        Timestamp: timestamp,
+        tenentId: tenentId
       }
-    }
-  };
+      try {
+        const message = await Message.createTextMessage(messageData);
+        console.log('Message data four saved:', message);
+        const type = "text";
+        await sendNewMessage(messageData, tenentId, type);
+      } catch (error) {
+        console.error('Error Message user data:', error);
+      }
+      if (status == "new") {
+        if (currentMainMode !== "online") {
+          const timestamp1 = timestamp + 1000;
+          await handlewelcomeMessage(recipientID, userAccessToken, senderID, tenentId, timestamp1);
+        }
+      }
+      if (currentMode !== "human" && currentMainMode !== "online") {
+        response = await getGptResponse(firstQuestion, tenentId, senderID);
+        console.log("response", response);
+        response1 = await sendInstagramMessage(recipientID, userAccessToken, senderID, response);
+      }
+      break;
+    case "QUESTION_2":
+      const SecondQuestion = icebreaker.questions[1];
+      console.log("SecondQuestion", SecondQuestion);
+      console.log("tenentId for SecondQuestion", tenentId);
+      if (currentMainMode !== "online") {
 
-  try {
-    // Add this part - save the acknowledgment for not following
-    /*const notFollowingAcknowledgeData = {
-      senderId: senderID,
-      recipientId: recipientID,
-      message:title,
-      Timestamp: timestamp2 + 10,
-      tenentId: tenentId
-    };
-    await Message.createTextMessage(notFollowingAcknowledgeData);
-    await sendNewMessage(notFollowingAcknowledgeData, tenentId, "text");*/
-    // Send the template message again
-    await sendInstagramProductTemplateMessage(
-      recipientID,
-      userAccessToken,
-      senderID,
-      tenentId,
-      notFollowerTemplate
-    );
-    console.log("✅ Resent follow-required template to user:", senderID);
+        messageData = {
 
-    // Save to Message collection
-    const timestamp2 = timestamp + 1000;
-    const messageData = {
-      senderId: senderID,
-      recipientId: recipientID,
-      response: notFollowerTemplate,
-      Timestamp: timestamp2,
-      tenentId: tenentId
-    };
+          senderId: senderID,
+          recipientId: recipientID,
+          message: SecondQuestion,
+          //response:response,
+          Timestamp: timestamp,
+          tenentId: tenentId
+        }
+      }
+      messageData = {
 
-    try {
-      const message = await Message.createProductTemplateMessage(messageData);
-      console.log('✅ Message data saved:', message._id);
-      const type = "template";
-      await sendNewMessage(messageData, tenentId, type);
-    } catch (error) {
-      console.error('❌ Error saving Message user data:', error);
-    }
+        senderId: senderID,
+        recipientId: recipientID,
+        message: SecondQuestion,
+        Timestamp: timestamp,
+        tenentId: tenentId
+      }
+      try {
+        const message = await Message.createTextMessage(messageData);
+        console.log('Message data four saved:', message);
+        const type = "text";
+        await sendNewMessage(messageData, tenentId, type);
+      } catch (error) {
+        console.error('Error Message user data:', error);
+      }
+      if (status == "new") {
+        if (currentMainMode !== "online") {
+          const timestamp1 = timestamp + 1000;
+          await handlewelcomeMessage(recipientID, userAccessToken, senderID, tenentId, timestamp1);
+        }
+      }
+      if (currentMode !== "human" && currentMainMode !== "online") {
+        response = await getGptResponse(SecondQuestion, tenentId, senderID);
+        console.log("response", response);
+        response1 = await sendInstagramMessage(recipientID, userAccessToken, senderID, response);
+      }
+      break;
+    case "QUESTION_3":
+      const ThirdQuestion = icebreaker.questions[2];
+      console.log("ThirdQuestion", ThirdQuestion);
+      console.log("tenentId for ThirdQuestion", tenentId);
+      if (currentMainMode !== "online") {
 
+        messageData = {
 
+          senderId: senderID,
+          recipientId: recipientID,
+          message: ThirdQuestion,
+          //response:response,
+          Timestamp: timestamp,
+          tenentId: tenentId
+        }
+      }
+      messageData = {
 
-  } catch (error) {
-    console.error('❌ Error resending follow-required template:', error);
-    // Fallback to text message if template fails
-    response = "It looks like you're not following us yet. Please follow our account first, then click the button again! 😊";
-    await sendInstagramMessage(recipientID, userAccessToken, senderID, response);
+        senderId: senderID,
+        recipientId: recipientID,
+        message: ThirdQuestion,
+        Timestamp: timestamp,
+        tenentId: tenentId
+      }
+      try {
+        const message = await Message.createTextMessage(messageData);
+        console.log('Message data four saved:', message);
+        const type = "text";
+        await sendNewMessage(messageData, tenentId, type);
+      } catch (error) {
+        console.error('Error Message user data:', error);
+      }
+      if (status == "new") {
+        if (currentMainMode !== "online") {
+          const timestamp1 = timestamp + 1000;
+          await handlewelcomeMessage(recipientID, userAccessToken, senderID, tenentId, timestamp1);
+        }
+      }
+      if (currentMode !== "human" && currentMainMode !== "online") {
+        response = await getGptResponse(ThirdQuestion, tenentId, senderID);
+        console.log("response", response);
+        response1 = await sendInstagramMessage(recipientID, userAccessToken, senderID, response);
+      }
+      break;
+    case "QUESTION_4":
+      const FourthQuestion = icebreaker.questions[3];
+      console.log("FourthQuestion", FourthQuestion);
+      console.log("tenentId for FourthQuestion", tenentId);
+      if (currentMainMode !== "online") {
 
-    // Save fallback text message
-    const fallbackMessageData = {
-      senderId: senderID,
-      recipientId: recipientID,
-      message: response,
-      Timestamp: Date.now(),
-      tenentId: tenentId
-    };
-    await Message.createTextMessage(fallbackMessageData);
-    await sendNewMessage(fallbackMessageData, tenentId, "text");
-  }
-}
+        messageData = {
 
-  } catch (error) {
-    console.error("Error handling FOLLOW_STATUS:", error);
-    response = "Sorry, there was an error checking your follow status. Please try again!";
-    await sendInstagramMessage(recipientID, userAccessToken, senderID, response);
-  }
-  break;
-            case "ORDER":
-              response = `To place an order with VaseegrahVeda, you can browse their products on their website INDIA - www.vaseegrahveda.com. Singapore - www.vaseegrahveda.sg. UAE - www.vaseegrahveda.ae., add the items you want to your cart, proceed to checkout, enter your shipping details, choose a payment method, review your order, and then place the order. You will receive a confirmation via WhatsApp or email after completing the payment. To view specific products, click the three lines in the top-right corner of the Instagram inbox and select 'Browse Our Products' to view product categories and details.`;
-              response=await sendInstagramMessage(recipientID, userAccessToken, senderID, response);
-              state="success";
-              break;
+          senderId: senderID,
+          recipientId: recipientID,
+          message: FourthQuestion,
+          //response:response,
+          Timestamp: timestamp,
+          tenentId: tenentId
+        }
+      }
+      messageData = {
 
-            case "QUESTION_1":
-              const firstQuestion = icebreaker.questions[0];
-              console.log("firstQuestion",firstQuestion);
-              console.log("tenentId for firstquestion",tenentId);
-
-
-              if (currentMainMode !== "online") {
-
-              messageData = {
-
-                senderId: senderID,
-                recipientId: recipientID,
-                message: firstQuestion,
-                //response:response,
-                Timestamp:timestamp,
-                tenentId:tenentId
-              }}
-              messageData = {
-
-                senderId: senderID,
-                recipientId: recipientID,
-                message: firstQuestion,
-
-                Timestamp:timestamp,
-                tenentId:tenentId
-              }
-              try {
-                  const message = await Message.createTextMessage(messageData);
-                console.log('Message data four saved:', message);
-                const type="text";
-                await sendNewMessage(messageData, tenentId,type);
-              } catch (error) {
-                console.error('Error Message user data:', error);
-              }
-              if(status=="new"){
-                if (currentMainMode !== "online") {
-              const timestamp1=timestamp+1000;
-              await handlewelcomeMessage(recipientID,userAccessToken,senderID,tenentId,timestamp1);}}
-              if (currentMode !== "human" && currentMainMode !== "online") {
-              response=await getGptResponse(firstQuestion, tenentId,senderID);
-              console.log("response",response);
-              response1=await sendInstagramMessage(recipientID, userAccessToken, senderID, response);}
-              break;
-              case "QUESTION_2":
-                const SecondQuestion = icebreaker.questions[1];
-                console.log("SecondQuestion",SecondQuestion);
-                console.log("tenentId for SecondQuestion",tenentId);
-                if (currentMainMode !== "online") {
-
-                messageData = {
-
-                  senderId: senderID,
-                  recipientId: recipientID,
-                  message: SecondQuestion,
-                  //response:response,
-                  Timestamp:timestamp,
-                  tenentId:tenentId
-                }}
-                messageData = {
-
-                  senderId: senderID,
-                  recipientId: recipientID,
-                  message: SecondQuestion,
-                  Timestamp:timestamp,
-                  tenentId:tenentId
-                }
-                try {
-                    const message = await Message.createTextMessage(messageData);
-                  console.log('Message data four saved:', message);
-                  const type="text";
-                  await sendNewMessage(messageData, tenentId,type);
-                } catch (error) {
-                  console.error('Error Message user data:', error);
-                }
-                if(status=="new"){
-                  if (currentMainMode !== "online") {
-                const timestamp1=timestamp+1000;
-                await handlewelcomeMessage(recipientID,userAccessToken,senderID,tenentId,timestamp1);}}
-                if (currentMode !== "human" && currentMainMode !== "online") {
-                response=await getGptResponse(SecondQuestion, tenentId,senderID);
-                console.log("response",response);
-                response1=await sendInstagramMessage(recipientID, userAccessToken, senderID, response);}
-                break;
-                case "QUESTION_3":
-                const ThirdQuestion = icebreaker.questions[2];
-                console.log("ThirdQuestion",ThirdQuestion);
-                console.log("tenentId for ThirdQuestion",tenentId);
-                if (currentMainMode !== "online") {
-
-                messageData = {
-
-                  senderId: senderID,
-                  recipientId: recipientID,
-                  message: ThirdQuestion,
-                  //response:response,
-                  Timestamp:timestamp,
-                  tenentId:tenentId
-                }}
-                messageData = {
-
-                  senderId: senderID,
-                  recipientId: recipientID,
-                  message: ThirdQuestion,
-                  Timestamp:timestamp,
-                  tenentId:tenentId
-                }
-                try {
-                    const message = await Message.createTextMessage(messageData);
-                  console.log('Message data four saved:', message);
-                  const type="text";
-                  await sendNewMessage(messageData, tenentId,type);
-                } catch (error) {
-                  console.error('Error Message user data:', error);
-                }
-                if(status=="new"){
-                  if (currentMainMode !== "online") {
-                const timestamp1=timestamp+1000;
-                await handlewelcomeMessage(recipientID,userAccessToken,senderID,tenentId,timestamp1);}}
-                if (currentMode !== "human" && currentMainMode !== "online") {
-                response=await getGptResponse(ThirdQuestion, tenentId,senderID);
-                console.log("response",response);
-                response1=await sendInstagramMessage(recipientID, userAccessToken, senderID, response);}
-                break;
-                case "QUESTION_4":
-                const FourthQuestion = icebreaker.questions[3];
-                console.log("FourthQuestion",FourthQuestion);
-                console.log("tenentId for FourthQuestion",tenentId);
-                if (currentMainMode !== "online") {
-
-                messageData = {
-
-                  senderId: senderID,
-                  recipientId: recipientID,
-                  message: FourthQuestion,
-                  //response:response,
-                  Timestamp:timestamp,
-                  tenentId:tenentId
-                }}
-                messageData = {
-
-                  senderId: senderID,
-                  recipientId: recipientID,
-                  message: FourthQuestion,
-                  Timestamp:timestamp,
-                  tenentId:tenentId
-                }
-                try {
-                    const message = await Message.createTextMessage(messageData);
-                  console.log('Message data four saved:', message);
-                  const type="text";
-                  await sendNewMessage(messageData, tenentId,type);
-                } catch (error) {
-                  console.error('Error Message user data:', error);
-                }
-                if(status=="new"){
-                  if (currentMainMode !== "online") {
-                const timestamp1=timestamp+1000;
-                await handlewelcomeMessage(recipientID,userAccessToken,senderID,tenentId,timestamp1);}}
-                if (currentMode !== "human" && currentMainMode !== "online") {
-                response=await getGptResponse(FourthQuestion, tenentId,senderID);
-                console.log("response",response);
-                response1=await sendInstagramMessage(recipientID, userAccessToken, senderID, response);}
-                break;
-      default:
-          response = `Sorry, I didn't understand that.`;
-     // Exit early for unknown payloads
+        senderId: senderID,
+        recipientId: recipientID,
+        message: FourthQuestion,
+        Timestamp: timestamp,
+        tenentId: tenentId
+      }
+      try {
+        const message = await Message.createTextMessage(messageData);
+        console.log('Message data four saved:', message);
+        const type = "text";
+        await sendNewMessage(messageData, tenentId, type);
+      } catch (error) {
+        console.error('Error Message user data:', error);
+      }
+      if (status == "new") {
+        if (currentMainMode !== "online") {
+          const timestamp1 = timestamp + 1000;
+          await handlewelcomeMessage(recipientID, userAccessToken, senderID, tenentId, timestamp1);
+        }
+      }
+      if (currentMode !== "human" && currentMainMode !== "online") {
+        response = await getGptResponse(FourthQuestion, tenentId, senderID);
+        console.log("response", response);
+        response1 = await sendInstagramMessage(recipientID, userAccessToken, senderID, response);
+      }
+      break;
+    default:
+      response = `Sorry, I didn't understand that.`;
+    // Exit early for unknown payloads
 
   }
 
@@ -5529,137 +5583,140 @@ async function saveNotificationToDashboard(senderID, tenentId, message) {
 }
 async function handleQuickReply(webhookEvent) {
   const payload = webhookEvent.message.quick_reply.payload;
-    const senderID = webhookEvent.sender.id;
-    const recipientID = webhookEvent.recipient.id;
-    const text = webhookEvent.message.text;
-    const timestamp = webhookEvent.timestamp;
-    const messageId = webhookEvent.message.mid;
-    console.log("quick reply text:",text);
-     let OrderStatusurl;
-    const IdData = await LongToken.findOne({ Instagramid: recipientID })
-      .sort({ createdAt: -1 })
-      .limit(1);
+  const senderID = webhookEvent.sender.id;
+  const recipientID = webhookEvent.recipient.id;
+  const text = webhookEvent.message.text;
+  const timestamp = webhookEvent.timestamp;
+  const messageId = webhookEvent.message.mid;
+  console.log("quick reply text:", text);
+  let OrderStatusurl;
+  const IdData = await LongToken.findOne({ Instagramid: recipientID })
+    .sort({ createdAt: -1 })
+    .limit(1);
 
-    if (!IdData?.tenentId) return;
+  if (!IdData?.tenentId) return;
 
-    const tenentId = IdData.tenentId;
-    const userAccessToken = IdData.userAccessToken;
-    const userData = await getUserProfileInformation(senderID, tenentId);
-      let userName=userData.username;
-                  if(!userData.username){
-                    userName="Nil";
-                  }
-                  let Name=userData.name;
-                  if(!Name){
-                    Name="Nil";
-                  }
-                  let profile_Pic=userData.profile_pic
-                  if(!userData.profile_pic){
-                    profile_Pic = null;
-                  }
-                  console.log("saved username",userName);
-                  const userid = await Newuser.findOne({senderId:senderID,tenentId: tenentId}).sort({ createdAt: -1 }).limit(1);
-                  if (userid) {
-                      console.log('SenderID already exists');
-                      await updateUserProfile(userData, senderID, tenentId);
+  const tenentId = IdData.tenentId;
+  const userAccessToken = IdData.userAccessToken;
+  const userData = await getUserProfileInformation(senderID, tenentId);
+  let userName = userData.username;
+  if (!userData.username) {
+    userName = "Nil";
+  }
+  let Name = userData.name;
+  if (!Name) {
+    Name = "Nil";
+  }
+  let profile_Pic = userData.profile_pic
+  if (!userData.profile_pic) {
+    profile_Pic = null;
+  }
+  console.log("saved username", userName);
+  const userid = await Newuser.findOne({ senderId: senderID, tenentId: tenentId }).sort({ createdAt: -1 }).limit(1);
+  if (userid) {
+    console.log('SenderID already exists');
+    await updateUserProfile(userData, senderID, tenentId);
 
-                  }
-                  else {
-                      console.log('SenderID does not exist');
-                      const senderdata = {
-                        senderId: senderID,
-                        username: userName,
-                        profile_pic:profile_Pic,
-                        name:Name,
-                        tenentId:tenentId
-                      }
-                      const newuser = new Newuser(senderdata);
-                      try {
-                        const savednewuser = await newuser.save();
-                        console.log('User data saved:', savednewuser);
-                        await sendNewContact(savednewuser, tenentId, senderID);
-                      } catch (error) {
-                        console.error('Error saving user data:', error);
-                      }}
-                      const quick_text_data={senderId: senderID,
-                                              recipientId: recipientID,
-                                              tenentId,
-                                              message: text,
-                                              Timestamp: timestamp,
-                                              messageid:messageId};
-    const quick_text=await Message.createTextMessage(quick_text_data);
-    if(quick_text){
-      console.log("quick_text",quick_text);
-      const type="text";
-      await sendNewMessage(quick_text_data, tenentId,type);
+  }
+  else {
+    console.log('SenderID does not exist');
+    const senderdata = {
+      senderId: senderID,
+      username: userName,
+      profile_pic: profile_Pic,
+      name: Name,
+      tenentId: tenentId
     }
-    if (payload.includes("CATEGORY")) {
-      let websiteurl;
-      try {
-        // Convert "SKIN_CARE_CATEGORY" to "Skin Care"
-        const formattedProductType = payload
-          .replace("_CATEGORY", "")
-          .replace(/_/g, ' ')
-          .split(' ')
-          .map(word => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
-          .join(' ');
+    const newuser = new Newuser(senderdata);
+    try {
+      const savednewuser = await newuser.save();
+      console.log('User data saved:', savednewuser);
+      await sendNewContact(savednewuser, tenentId, senderID);
+    } catch (error) {
+      console.error('Error saving user data:', error);
+    }
+  }
+  const quick_text_data = {
+    senderId: senderID,
+    recipientId: recipientID,
+    tenentId,
+    message: text,
+    Timestamp: timestamp,
+    messageid: messageId
+  };
+  const quick_text = await Message.createTextMessage(quick_text_data);
+  if (quick_text) {
+    console.log("quick_text", quick_text);
+    const type = "text";
+    await sendNewMessage(quick_text_data, tenentId, type);
+  }
+  if (payload.includes("CATEGORY")) {
+    let websiteurl;
+    try {
+      // Convert "SKIN_CARE_CATEGORY" to "Skin Care"
+      const formattedProductType = payload
+        .replace("_CATEGORY", "")
+        .replace(/_/g, ' ')
+        .split(' ')
+        .map(word => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
+        .join(' ');
 
-        console.log('Searching for product type:', formattedProductType);
+      console.log('Searching for product type:', formattedProductType);
 
-        // Fetch products for the selected category from ProductList
-        const products = await ProductList.find({
-          tenentId,
-          productType: formattedProductType
-        }).limit(10); // Limit to 10 products for carousel
+      // Fetch products for the selected category from ProductList
+      const products = await ProductList.find({
+        tenentId,
+        productType: formattedProductType
+      }).limit(10); // Limit to 10 products for carousel
 
-        if (!products || products.length === 0) {
-          console.log("No products found in this category.");
-          const noProductMessage = "Sorry, there are no products available in this category.";
-          await sendInstagramTextMessage(recipientID, userAccessToken, senderID, noProductMessage);
-          return;
-        }
+      if (!products || products.length === 0) {
+        console.log("No products found in this category.");
+        const noProductMessage = "Sorry, there are no products available in this category.";
+        await sendInstagramTextMessage(recipientID, userAccessToken, senderID, noProductMessage);
+        return;
+      }
 
-        console.log("Products found in category:", products);
+      console.log("Products found in category:", products);
 
-        // Create an array of product details with the structure expected by createCarouselMessage
-        const productsWithDetails = await Promise.all(
-          products.map(async (product) => {
-            const productDetails = await ProductDetail.findOne({
-              tenentId,
-              productName: product.productName
-            });
-            console.log("carousol products",productDetails);
-            // Extract the correct productId dynamically
-            const productId = productDetails.productId;
-            console.log("carousol productId",productId);
-            // Generate pricing details
-            const priceList = Array.isArray(productDetails?.units)
-              ? productDetails.units.map(unit => `${unit.unit}: ₹${unit.price}`).join('\n')
-              : 'No pricing details available.';
+      // Create an array of product details with the structure expected by createCarouselMessage
+      const productsWithDetails = await Promise.all(
+        products.map(async (product) => {
+          const productDetails = await ProductDetail.findOne({
+            tenentId,
+            productName: product.productName
+          });
+          console.log("carousol products", productDetails);
+          // Extract the correct productId dynamically
+          const productId = productDetails.productId;
+          console.log("carousol productId", productId);
+          // Generate pricing details
+          const priceList = Array.isArray(productDetails?.units)
+            ? productDetails.units.map(unit => `${unit.unit}: ₹${unit.price}`).join('\n')
+            : 'No pricing details available.';
 
-            // Return the product with enriched details AND the buttons directly
-            const storeCredentials = await ecommerceCredentialsService.getCredentialsForAPI(tenentId);
-            if(storeCredentials && storeCredentials.websites && storeCredentials.websites.length > 0) {
-              // Find WooCommerce and Shopify credentials if they exist
-              const wooCommerceWebsite = storeCredentials.websites.find(website => website.type === 'woocommerce');
-              const shopifyWebsite = storeCredentials.websites.find(website => website.type === 'shopify');
+          // Return the product with enriched details AND the buttons directly
+          const storeCredentials = await ecommerceCredentialsService.getCredentialsForAPI(tenentId);
+          if (storeCredentials && storeCredentials.websites && storeCredentials.websites.length > 0) {
+            // Find WooCommerce and Shopify credentials if they exist
+            const wooCommerceWebsite = storeCredentials.websites.find(website => website.type === 'woocommerce');
+            const shopifyWebsite = storeCredentials.websites.find(website => website.type === 'shopify');
 
-              // Only access credentials if the website exists
-              const wooCredentials = wooCommerceWebsite ? wooCommerceWebsite.credentials : null;
-              const shopifyCredentials = shopifyWebsite ? shopifyWebsite.credentials : null;
-              if(wooCredentials) {
-                websiteurl = wooCredentials.url;
-              } else if(shopifyCredentials) {
-                websiteurl =  shopifyCredentials.websiteUrl;
-              } else {
-                const returnmessage="Error occur during showing carousol"
-                await sendInstagramMessage(recipientID,userAccessToken,senderID,returnmessage);
+            // Only access credentials if the website exists
+            const wooCredentials = wooCommerceWebsite ? wooCommerceWebsite.credentials : null;
+            const shopifyCredentials = shopifyWebsite ? shopifyWebsite.credentials : null;
+            if (wooCredentials) {
+              websiteurl = wooCredentials.url;
+            } else if (shopifyCredentials) {
+              websiteurl = shopifyCredentials.websiteUrl;
+            } else {
+              const returnmessage = "Error occur during showing carousol"
+              await sendInstagramMessage(recipientID, userAccessToken, senderID, returnmessage);
 
-                return ;
-
-              }
+              return;
 
             }
+
+          }
           // Return the product with enriched details AND the buttons directly
           return {
             _id: productId,
@@ -5675,7 +5732,8 @@ async function handleQuickReply(webhookEvent) {
               {
                 type: 'web_url',
                 title: 'Shop Now',
-                url: productDetails?.websiteLink},
+                url: productDetails?.websiteLink
+              },
               {
                 type: 'web_url',
                 title: '🛒 Cart',
@@ -5686,127 +5744,128 @@ async function handleQuickReply(webhookEvent) {
         })
       );
 
-        // Create elements array for Instagram carousel
-        const elements = productsWithDetails.map(product => ({
-          title: product.title,
-          image_url: product.imageUrl, // Use imageUrl since we're not adding image_url anymore
-          subtitle: product.subtitle,
-          default_action: product.default_action,
-          buttons: product.buttons // Use the same buttons objects
-        }));
+      // Create elements array for Instagram carousel
+      const elements = productsWithDetails.map(product => ({
+        title: product.title,
+        image_url: product.imageUrl, // Use imageUrl since we're not adding image_url anymore
+        subtitle: product.subtitle,
+        default_action: product.default_action,
+        buttons: product.buttons // Use the same buttons objects
+      }));
 
-        // Send the Instagram carousel
-        const response = await sendInstagramCarousel(senderID, recipientID, tenentId, userAccessToken, elements);
-        const nexttimestamp = timestamp+100;
-        // Send to database with correct structure
-        const carouselData = {
-          senderId: senderID,
-          recipientId: recipientID,
-          tenentId: tenentId,
-          response:"Carousel Message",
-          Timestamp: nexttimestamp,
-          carouselData: {
-            totalProducts: productsWithDetails.length,
-            products: productsWithDetails // These now have the buttons directly included
-          }
-        };
-
-        // Save to database
-        const response1 = await Message.createCarouselMessage(carouselData);
-
-        if (response && response1) {
-          console.log("Product carousel sent successfully!");
+      // Send the Instagram carousel
+      const response = await sendInstagramCarousel(senderID, recipientID, tenentId, userAccessToken, elements);
+      const nexttimestamp = timestamp + 100;
+      // Send to database with correct structure
+      const carouselData = {
+        senderId: senderID,
+        recipientId: recipientID,
+        tenentId: tenentId,
+        response: "Carousel Message",
+        Timestamp: nexttimestamp,
+        carouselData: {
+          totalProducts: productsWithDetails.length,
+          products: productsWithDetails // These now have the buttons directly included
         }
-      } catch (error) {
-        console.error("Error fetching category products:", error);
+      };
+
+      // Save to database
+      const response1 = await Message.createCarouselMessage(carouselData);
+
+      if (response && response1) {
+        console.log("Product carousel sent successfully!");
       }
+    } catch (error) {
+      console.error("Error fetching category products:", error);
     }
+  }
 
 }
 // Postback Handler Function
 async function handlePostback(webhookEvent) {
   try {
-      const title = webhookEvent.postback.title;
-      const senderID = webhookEvent.sender.id;
-      const recipientID = webhookEvent.recipient.id;
-      const timestamp = webhookEvent.timestamp;
-      const payload = webhookEvent.postback.payload;
-      let status;
+    const title = webhookEvent.postback.title;
+    const senderID = webhookEvent.sender.id;
+    const recipientID = webhookEvent.recipient.id;
+    const timestamp = webhookEvent.timestamp;
+    const payload = webhookEvent.postback.payload;
+    let status;
 
-      // Skip if already processed
-      const currentTimestamp = Date.now();
-      if (processedPayloads[payload] &&
-          (currentTimestamp - processedPayloads[payload]) < TIME_WINDOW_MS) {
-          console.log(`Skipping already processed payload: ${payload}`);
-          return;
+    // Skip if already processed
+    const currentTimestamp = Date.now();
+    if (processedPayloads[payload] &&
+      (currentTimestamp - processedPayloads[payload]) < TIME_WINDOW_MS) {
+      console.log(`Skipping already processed payload: ${payload}`);
+      return;
+    }
+
+    // Mark payload as processed
+    processedPayloads[payload] = currentTimestamp;
+
+    // Get tenant ID
+    const IdData = await LongToken.findOne({ Instagramid: recipientID })
+      .sort({ createdAt: -1 })
+      .limit(1);
+
+    if (!IdData?.tenentId) return;
+
+    const tenentId = IdData.tenentId;
+    const userAccessToken = IdData.userAccessToken;
+    const userData = await getUserProfileInformation(senderID, tenentId);
+    let userName = userData.username;
+    if (!userData.username) {
+      userName = "Nil";
+    }
+    let Name = userData.name;
+    if (!Name) {
+      Name = "Nil";
+    }
+    let profile_Pic = userData.profile_pic
+    if (!userData.profile_pic) {
+      profile_Pic = null;
+    }
+    console.log("saved username", userName);
+    const userid = await Newuser.findOne({ senderId: senderID, tenentId: tenentId }).sort({ createdAt: -1 }).limit(1);
+    if (userid) {
+      console.log('SenderID already exists');
+      await updateUserProfile(userData, senderID, tenentId);
+      status = "old"
+    }
+    else {
+      console.log('SenderID does not exist');
+      status = "new";
+      const senderdata = {
+        senderId: senderID,
+        username: userName,
+        profile_pic: profile_Pic,
+        name: Name,
+        tenentId: tenentId
       }
-
-      // Mark payload as processed
-      processedPayloads[payload] = currentTimestamp;
-
-      // Get tenant ID
-      const IdData = await LongToken.findOne({ Instagramid: recipientID })
-          .sort({ createdAt: -1 })
-          .limit(1);
-
-      if (!IdData?.tenentId) return;
-
-      const tenentId = IdData.tenentId;
-      const userAccessToken = IdData.userAccessToken;
-      const userData = await getUserProfileInformation(senderID, tenentId);
-      let userName=userData.username;
-                  if(!userData.username){
-                    userName="Nil";
-                  }
-                  let Name=userData.name;
-                  if(!Name){
-                    Name="Nil";
-                  }
-                  let profile_Pic=userData.profile_pic
-                  if(!userData.profile_pic){
-                    profile_Pic = null;
-                  }
-                  console.log("saved username",userName);
-                  const userid = await Newuser.findOne({senderId:senderID,tenentId: tenentId}).sort({ createdAt: -1 }).limit(1);
-                  if (userid) {
-                      console.log('SenderID already exists');
-                      await updateUserProfile(userData, senderID, tenentId);
-                       status = "old"
-                  }
-                  else {
-                      console.log('SenderID does not exist');
-                      status ="new";
-                      const senderdata = {
-                        senderId: senderID,
-                        username: userName,
-                        profile_pic:profile_Pic,
-                        name:Name,
-                        tenentId:tenentId
-                      }
-                      const newuser = new Newuser(senderdata);
-                      try {
-                        const savednewuser = await newuser.save();
-                        console.log('User data saved:', savednewuser);
-                        await sendNewContact(savednewuser, tenentId, senderID);
-                      } catch (error) {
-                        console.error('Error saving user data:', error);
-                      }}
-      // Handle the payload
-      console.log(`Processing postback payload: ${payload}`);
-      const payloadResponse = await handlePayload(payload, senderID, tenentId,recipientID,title,userAccessToken,timestamp,status);
-
-      // Send response
-      if (payloadResponse) {
-          console.log("Payload is handled successfulyvalue",payloadResponse);
-          console.log("Payload is handled successfuly");
+      const newuser = new Newuser(senderdata);
+      try {
+        const savednewuser = await newuser.save();
+        console.log('User data saved:', savednewuser);
+        await sendNewContact(savednewuser, tenentId, senderID);
+      } catch (error) {
+        console.error('Error saving user data:', error);
       }
+    }
+    // Handle the payload
+    console.log(`Processing postback payload: ${payload}`);
+    const payloadResponse = await handlePayload(payload, senderID, tenentId, recipientID, title, userAccessToken, timestamp, status);
+
+    // Send response
+    if (payloadResponse) {
+      console.log("Payload is handled successfulyvalue", payloadResponse);
+      console.log("Payload is handled successfuly");
+    }
 
   } catch (error) {
-      console.error('Error handling postback:', error);
+    console.error('Error handling postback:', error);
   }
 }
 
-async function shopifycheckProductStock(productName,shopifyCredentials) {
+async function shopifycheckProductStock(productName, shopifyCredentials) {
   const accessToken = shopifyCredentials.apiPassword;
   // Use the correct store URL that Shopify is redirecting to
   const storeUrl = shopifyCredentials.storeUrl;
@@ -5882,7 +5941,7 @@ async function shopifycheckProductStock(productName,shopifyCredentials) {
         const product = edge.node;
         const mainVariant = product.variants.edges[0]?.node;
         const price = mainVariant?.price ||
-                     (product.priceRange?.minVariantPrice?.amount || 0);
+          (product.priceRange?.minVariantPrice?.amount || 0);
 
         const inventoryQuantity = mainVariant?.inventoryQuantity || 0;
         const isActive = product.status === "ACTIVE";
@@ -5919,7 +5978,7 @@ async function shopifycheckProductStock(productName,shopifyCredentials) {
 }
 
 async function shopifygetOrderStatusResponse(orderName, shopifyCredentials) {
-  const apiPassword  = shopifyCredentials.apiPassword;
+  const apiPassword = shopifyCredentials.apiPassword;
   const storeUrl = shopifyCredentials.storeUrl;
   const apiVersion = "2023-10";
   const graphqlEndpoint = `https://${storeUrl}/admin/api/${apiVersion}/graphql.json`;
@@ -6023,293 +6082,293 @@ async function shopifygetOrderStatusResponse(orderName, shopifyCredentials) {
   }
 }
 
-async function wooCommercecheckProductStock(productName,Productavailabilityurl) {
+async function wooCommercecheckProductStock(productName, Productavailabilityurl) {
   const siteUrl = Productavailabilityurl.url;
   const consumerKey = Productavailabilityurl.consumerKey;
   const consumerSecret = Productavailabilityurl.consumerSecret;
   const productsApiUrl = `${siteUrl}/wp-json/wc/v3/products`;
 
   try {
-      // Fetch products using WooCommerce API
-      const response = await axios.get(productsApiUrl, {
-          params: {
-              search: productName,
-              consumer_key: consumerKey,
-              consumer_secret: consumerSecret,
-              per_page: 100
+    // Fetch products using WooCommerce API
+    const response = await axios.get(productsApiUrl, {
+      params: {
+        search: productName,
+        consumer_key: consumerKey,
+        consumer_secret: consumerSecret,
+        per_page: 100
 
-          }
-      });
-      //console.log("Response for stockstatus:", response);
-      const products = response.data;
-
-      // Log response for debugging
-      //console.log("Response Data:", products);
-
-      if (!Array.isArray(products) || products.length === 0) {
-          return {
-              success: false,
-              message: 'No products found',
-          };
       }
+    });
+    //console.log("Response for stockstatus:", response);
+    const products = response.data;
 
-const productDetails = products
-    .filter(product =>
+    // Log response for debugging
+    //console.log("Response Data:", products);
+
+    if (!Array.isArray(products) || products.length === 0) {
+      return {
+        success: false,
+        message: 'No products found',
+      };
+    }
+
+    const productDetails = products
+      .filter(product =>
         product.name.toLowerCase().includes(productName.toLowerCase()) &&
         !product.name.toLowerCase().includes('local') // Exclude products with "local" in the name
-    )
-    .map(product => ({
+      )
+      .map(product => ({
         name: product.name,
         stock_status: product.stock_status,
         price: product.price,
         permalink: product.permalink,
-    }));
-      // Return mapped data
-      console.log("Mapped Product Details:", productDetails);
-      return {
-          success: true,
-          data: productDetails
-      };
+      }));
+    // Return mapped data
+    console.log("Mapped Product Details:", productDetails);
+    return {
+      success: true,
+      data: productDetails
+    };
 
   } catch (error) {
-      console.error('Error fetching product details:', error.message);
-      return {
-          success: false,
-          message: 'Failed to fetch product details. Please try again later.',
-          error: error.message,
-      };
+    console.error('Error fetching product details:', error.message);
+    return {
+      success: false,
+      message: 'Failed to fetch product details. Please try again later.',
+      error: error.message,
+    };
   }
 }
 
-async function wooCommercegetOrderStatusResponse(orderId,OrderStatusurl) {
+async function wooCommercegetOrderStatusResponse(orderId, OrderStatusurl) {
   const siteUrl = OrderStatusurl.url;
   const consumerKey = OrderStatusurl.consumerKey;
   const consumerSecret = OrderStatusurl.consumerSecret;
   const notesApiUrl = `${siteUrl}/wp-json/wc/v3/orders/${orderId}/notes?consumer_key=${consumerKey}&consumer_secret=${consumerSecret}`;
-  console.log("notesApiUrl",notesApiUrl);
+  console.log("notesApiUrl", notesApiUrl);
   try {
-      const response = await axios.get(notesApiUrl);
-      const notes = response.data;
+    const response = await axios.get(notesApiUrl);
+    const notes = response.data;
 
-      // Filter customer notes
-      const customerNotes = notes.filter(note => note.customer_note);
+    // Filter customer notes
+    const customerNotes = notes.filter(note => note.customer_note);
 
-      if (customerNotes.length === 0) {
-          return 'No customer notes found for this order';
-      }
+    if (customerNotes.length === 0) {
+      return 'No customer notes found for this order';
+    }
 
-      // Sort customer notes by date in descending order
-      const sortedCustomerNotes = customerNotes.sort((a, b) => new Date(b.date_created) - new Date(a.date_created));
+    // Sort customer notes by date in descending order
+    const sortedCustomerNotes = customerNotes.sort((a, b) => new Date(b.date_created) - new Date(a.date_created));
 
-      // Get the most recent note
-      const mostRecentNote = sortedCustomerNotes[0];
+    // Get the most recent note
+    const mostRecentNote = sortedCustomerNotes[0];
 
-      return mostRecentNote.note;
+    return mostRecentNote.note;
 
   } catch (error) {
-      console.error(`Failed to retrieve the last customer note. Error: ${error}`);
-      return "We're unable to fetch the order status right now. Please try again later or contact customer support.";
+    console.error(`Failed to retrieve the last customer note. Error: ${error}`);
+    return "We're unable to fetch the order status right now. Please try again later or contact customer support.";
   }
 }
 async function mongoGetOrderDetailsResponse(orderId, tenentId) {
   try {
-      // Use the existing Order model from your schema
-      let order = null;
+    // Use the existing Order model from your schema
+    let order = null;
 
-      // First try to find by orderId
+    // First try to find by orderId
+    order = await Order.findOne({
+      orderId: orderId,
+      tenentId: tenentId
+    }).lean();
+
+    // If not found and it's a valid ObjectId, try by _id
+    if (!order && mongoose.Types.ObjectId.isValid(orderId)) {
       order = await Order.findOne({
-          orderId: orderId,
-          tenentId: tenentId
+        _id: orderId,
+        tenentId: tenentId
       }).lean();
+    }
 
-      // If not found and it's a valid ObjectId, try by _id
-      if (!order && mongoose.Types.ObjectId.isValid(orderId)) {
-          order = await Order.findOne({
-              _id: orderId,
-              tenentId: tenentId
-          }).lean();
-      }
-
-      if (!order) {
-          return `Order #${orderId} not found. Please check the order ID and try again.`;
-      }
-      console.log("okay for $2")
-      // Format the order details for user-friendly response
-      const formattedOrder = formatOrderForUserResponse(order);
-      return formattedOrder;
+    if (!order) {
+      return `Order #${orderId} not found. Please check the order ID and try again.`;
+    }
+    console.log("okay for $2")
+    // Format the order details for user-friendly response
+    const formattedOrder = formatOrderForUserResponse(order);
+    return formattedOrder;
 
   } catch (error) {
-      console.error(`Failed to retrieve order details. Error: ${error}`);
-      return "We're unable to fetch the order details right now. Please try again later or contact customer support.";
+    console.error(`Failed to retrieve order details. Error: ${error}`);
+    return "We're unable to fetch the order details right now. Please try again later or contact customer support.";
   }
 }
 function formatWooCommerceOrder(order) {
-    const productList = order.line_items.map(p =>
-        `- ${p.name} (Qty: ${p.quantity})`
-    ).join('\n');
+  const productList = order.line_items.map(p =>
+    `- ${p.name} (Qty: ${p.quantity})`
+  ).join('\n');
 
-    let result = `✅ Found your WooCommerce order!\n\n` +
-        `Order ID: #${order.id}\n` +
-        `Status: ${order.status.toUpperCase()}\n` +
-        `Customer: ${order.billing.first_name} ${order.billing.last_name}\n` +
-        `Total: ${order.currency} ${order.total}\n`;
+  let result = `✅ Found your WooCommerce order!\n\n` +
+    `Order ID: #${order.id}\n` +
+    `Status: ${order.status.toUpperCase()}\n` +
+    `Customer: ${order.billing.first_name} ${order.billing.last_name}\n` +
+    `Total: ${order.currency} ${order.total}\n`;
 
-    // Add payment information if available
-    if (order.date_paid) {
-        const paidDate = new Date(order.date_paid).toLocaleString('en-IN', {
-            dateStyle: 'medium',
-            timeStyle: 'short'
-        });
-        result += `Paid on: ${paidDate}\n`;
-    }
+  // Add payment information if available
+  if (order.date_paid) {
+    const paidDate = new Date(order.date_paid).toLocaleString('en-IN', {
+      dateStyle: 'medium',
+      timeStyle: 'short'
+    });
+    result += `Paid on: ${paidDate}\n`;
+  }
 
-    if (order.payment_method_title) {
-        result += `Payment Method: ${order.payment_method_title}\n`;
-    }
+  if (order.payment_method_title) {
+    result += `Payment Method: ${order.payment_method_title}\n`;
+  }
 
-    result += `\nProducts in this order:\n${productList}`;
+  result += `\nProducts in this order:\n${productList}`;
 
-    // Add latest customer note if available
-    if (order.latestCustomerNote) {
-        result += `\n\n📝 Latest Note:\n${order.latestCustomerNote}`;
-    }
+  // Add latest customer note if available
+  if (order.latestCustomerNote) {
+    result += `\n\n📝 Latest Note:\n${order.latestCustomerNote}`;
+  }
 
-    return result;
+  return result;
 }
 
 function formatShopifyOrder(order) {
-    const productList = order.lineItems.edges.map(edge =>
-        `- ${edge.node.title} (Qty: ${edge.node.quantity})`
-    ).join('\n');
+  const productList = order.lineItems.edges.map(edge =>
+    `- ${edge.node.title} (Qty: ${edge.node.quantity})`
+  ).join('\n');
 
-    return `✅ Found your Shopify order!\n\n` +
-        `Order: ${order.name}\n` +
-        `Payment Status: ${order.displayFinancialStatus}\n` +
-        `Fulfillment: ${order.displayFulfillmentStatus}\n` +
-        `Total: ${order.totalPriceSet.shopMoney.currencyCode} ${order.totalPriceSet.shopMoney.amount}\n\n` +
-        `Products in this order:\n${productList}`;
+  return `✅ Found your Shopify order!\n\n` +
+    `Order: ${order.name}\n` +
+    `Payment Status: ${order.displayFinancialStatus}\n` +
+    `Fulfillment: ${order.displayFulfillmentStatus}\n` +
+    `Total: ${order.totalPriceSet.shopMoney.currencyCode} ${order.totalPriceSet.shopMoney.amount}\n\n` +
+    `Products in this order:\n${productList}`;
 }
 
 async function findOrderInWooCommerce(phoneNumber, wooCreds) {
-    if (!phoneNumber || !wooCreds) return null;
-    console.log(`[WooCommerce] Searching for order with phone: ${phoneNumber}`);
+  if (!phoneNumber || !wooCreds) return null;
+  console.log(`[WooCommerce] Searching for order with phone: ${phoneNumber}`);
 
-    const { url, consumerKey, consumerSecret } = wooCreds;
-    const ordersApiUrl = `${url}/wp-json/wc/v3/orders`;
+  const { url, consumerKey, consumerSecret } = wooCreds;
+  const ordersApiUrl = `${url}/wp-json/wc/v3/orders`;
 
-    // Normalize phone number by removing all non-digits and country code
-    const normalizePhone = (phone) => {
-        if (!phone) return '';
-        // Remove all non-digit characters
-        let digits = phone.replace(/\D/g, '');
-        // Remove leading country code if present (assuming 10 digit phone number)
-        if (digits.length > 10) {
-            digits = digits.slice(-10);
-        }
-        return digits;
-    };
-
-    const normalizedSearchPhone = normalizePhone(phoneNumber);
-    console.log(`[WooCommerce] Normalized search phone: ${normalizedSearchPhone}`);
-
-    try {
-        const response = await axios.get(ordersApiUrl, {
-            params: {
-                search: phoneNumber,
-                per_page: 20, // Increased to get more results
-                orderby: 'date',
-                order: 'desc',
-                status: ['processing', 'completed', 'on-hold'], // Only fetch paid/processing orders
-            },
-            auth: {
-                username: consumerKey,
-                password: consumerSecret
-            },
-            timeout: 20000,
-        });
-
-        console.log(`[WooCommerce] Found ${response.data.length} orders in search results`);
-
-        // Find order with matching phone (normalized comparison) and has payment data
-        const foundOrder = (response.data || []).find(order => {
-            const orderPhone = normalizePhone(order.billing.phone);
-            const hasPaymentData = order.date_paid || order.transaction_id || order.status !== 'pending';
-
-            console.log(`[WooCommerce] Order #${order.id}: Phone match: ${orderPhone === normalizedSearchPhone}, Has payment: ${hasPaymentData}, Status: ${order.status}`);
-
-            return orderPhone === normalizedSearchPhone && hasPaymentData;
-        });
-
-        if (foundOrder) {
-            console.log(`[WooCommerce] Found PAID order #${foundOrder.id} with matching phone`);
-            console.log(`[WooCommerce] Order status: ${foundOrder.status}, Date paid: ${foundOrder.date_paid}, Payment method: ${foundOrder.payment_method_title}`);
-
-            // Fetch customer notes for the order
-            try {
-                const notesApiUrl = `${url}/wp-json/wc/v3/orders/${foundOrder.id}/notes`;
-                console.log(`[WooCommerce] Fetching notes from: ${notesApiUrl}`);
-
-                const notesResponse = await axios.get(notesApiUrl, {
-                    auth: {
-                        username: consumerKey,
-                        password: consumerSecret
-                    },
-                    timeout: 20000,
-                });
-
-                const notes = notesResponse.data;
-
-                // Filter and sort customer notes
-                const customerNotes = notes
-                    .filter(note => note.customer_note)
-                    .sort((a, b) => new Date(b.date_created) - new Date(a.date_created));
-
-                console.log(`[WooCommerce] Found ${customerNotes.length} customer notes`);
-
-                // Add customer notes to the order object
-                foundOrder.customerNotes = customerNotes;
-                foundOrder.latestCustomerNote = customerNotes.length > 0 ? customerNotes[0].note : null;
-
-                // Log the latest note for debugging
-                if (foundOrder.latestCustomerNote) {
-                    console.log(`[WooCommerce] Latest customer note: ${foundOrder.latestCustomerNote.substring(0, 100)}...`);
-                } else {
-                    console.log(`[WooCommerce] No customer notes found for this order`);
-                }
-
-            } catch (notesError) {
-                console.error(`[WooCommerce] Error fetching notes for order #${foundOrder.id}:`, notesError.message);
-                foundOrder.customerNotes = [];
-                foundOrder.latestCustomerNote = null;
-            }
-
-            return foundOrder;
-        }
-
-        console.log(`[WooCommerce] No PAID order found with matching phone number`);
-        return null;
-    } catch (error) {
-        console.error('[WooCommerce] Error searching for order:', error.response?.data || error.message);
-        return null;
+  // Normalize phone number by removing all non-digits and country code
+  const normalizePhone = (phone) => {
+    if (!phone) return '';
+    // Remove all non-digit characters
+    let digits = phone.replace(/\D/g, '');
+    // Remove leading country code if present (assuming 10 digit phone number)
+    if (digits.length > 10) {
+      digits = digits.slice(-10);
     }
+    return digits;
+  };
+
+  const normalizedSearchPhone = normalizePhone(phoneNumber);
+  console.log(`[WooCommerce] Normalized search phone: ${normalizedSearchPhone}`);
+
+  try {
+    const response = await axios.get(ordersApiUrl, {
+      params: {
+        search: phoneNumber,
+        per_page: 20, // Increased to get more results
+        orderby: 'date',
+        order: 'desc',
+        status: ['processing', 'completed', 'on-hold'], // Only fetch paid/processing orders
+      },
+      auth: {
+        username: consumerKey,
+        password: consumerSecret
+      },
+      timeout: 20000,
+    });
+
+    console.log(`[WooCommerce] Found ${response.data.length} orders in search results`);
+
+    // Find order with matching phone (normalized comparison) and has payment data
+    const foundOrder = (response.data || []).find(order => {
+      const orderPhone = normalizePhone(order.billing.phone);
+      const hasPaymentData = order.date_paid || order.transaction_id || order.status !== 'pending';
+
+      console.log(`[WooCommerce] Order #${order.id}: Phone match: ${orderPhone === normalizedSearchPhone}, Has payment: ${hasPaymentData}, Status: ${order.status}`);
+
+      return orderPhone === normalizedSearchPhone && hasPaymentData;
+    });
+
+    if (foundOrder) {
+      console.log(`[WooCommerce] Found PAID order #${foundOrder.id} with matching phone`);
+      console.log(`[WooCommerce] Order status: ${foundOrder.status}, Date paid: ${foundOrder.date_paid}, Payment method: ${foundOrder.payment_method_title}`);
+
+      // Fetch customer notes for the order
+      try {
+        const notesApiUrl = `${url}/wp-json/wc/v3/orders/${foundOrder.id}/notes`;
+        console.log(`[WooCommerce] Fetching notes from: ${notesApiUrl}`);
+
+        const notesResponse = await axios.get(notesApiUrl, {
+          auth: {
+            username: consumerKey,
+            password: consumerSecret
+          },
+          timeout: 20000,
+        });
+
+        const notes = notesResponse.data;
+
+        // Filter and sort customer notes
+        const customerNotes = notes
+          .filter(note => note.customer_note)
+          .sort((a, b) => new Date(b.date_created) - new Date(a.date_created));
+
+        console.log(`[WooCommerce] Found ${customerNotes.length} customer notes`);
+
+        // Add customer notes to the order object
+        foundOrder.customerNotes = customerNotes;
+        foundOrder.latestCustomerNote = customerNotes.length > 0 ? customerNotes[0].note : null;
+
+        // Log the latest note for debugging
+        if (foundOrder.latestCustomerNote) {
+          console.log(`[WooCommerce] Latest customer note: ${foundOrder.latestCustomerNote.substring(0, 100)}...`);
+        } else {
+          console.log(`[WooCommerce] No customer notes found for this order`);
+        }
+
+      } catch (notesError) {
+        console.error(`[WooCommerce] Error fetching notes for order #${foundOrder.id}:`, notesError.message);
+        foundOrder.customerNotes = [];
+        foundOrder.latestCustomerNote = null;
+      }
+
+      return foundOrder;
+    }
+
+    console.log(`[WooCommerce] No PAID order found with matching phone number`);
+    return null;
+  } catch (error) {
+    console.error('[WooCommerce] Error searching for order:', error.response?.data || error.message);
+    return null;
+  }
 }
 
 async function findOrderInShopify(phoneNumber, instagramUsername, shopifyCreds) {
-    if ((!phoneNumber && !instagramUsername) || !shopifyCreds) return null;
+  if ((!phoneNumber && !instagramUsername) || !shopifyCreds) return null;
 
-    const { storeUrl, apiPassword } = shopifyCreds;
-    const graphqlEndpoint = `https://${storeUrl}/admin/api/2023-10/graphql.json`;
+  const { storeUrl, apiPassword } = shopifyCreds;
+  const graphqlEndpoint = `https://${storeUrl}/admin/api/2023-10/graphql.json`;
 
-    let searchQuery = '';
-    if (phoneNumber) {
-        searchQuery = `phone:${phoneNumber}`;
-        console.log(`[Shopify] Searching for order with phone: ${phoneNumber}`);
-    } else if (instagramUsername) {
-        searchQuery = `customer.name:"${instagramUsername}"`;
-        console.log(`[Shopify] Searching for order with customer name like: ${instagramUsername}`);
-    }
+  let searchQuery = '';
+  if (phoneNumber) {
+    searchQuery = `phone:${phoneNumber}`;
+    console.log(`[Shopify] Searching for order with phone: ${phoneNumber}`);
+  } else if (instagramUsername) {
+    searchQuery = `customer.name:"${instagramUsername}"`;
+    console.log(`[Shopify] Searching for order with customer name like: ${instagramUsername}`);
+  }
 
-    const query = `
+  const query = `
         query {
           orders(first: 1, sortKey: PROCESSED_AT, reverse: true, query: "${searchQuery}") {
             edges {
@@ -6322,40 +6381,40 @@ async function findOrderInShopify(phoneNumber, instagramUsername, shopifyCreds) 
           }
         }`;
 
-    try {
-        const response = await axios.post(
-            graphqlEndpoint,
-            { query },
-            { headers: { 'X-Shopify-Access-Token': apiPassword, 'Content-Type': 'application/json' }, timeout: 20000 }
-        );
+  try {
+    const response = await axios.post(
+      graphqlEndpoint,
+      { query },
+      { headers: { 'X-Shopify-Access-Token': apiPassword, 'Content-Type': 'application/json' }, timeout: 20000 }
+    );
 
-        const order = response.data?.data?.orders?.edges?.[0]?.node;
-        if (order) {
-            console.log(`[Shopify] Found order ${order.name}`);
-            return order;
-        }
-        return null;
-    } catch (error) {
-        console.error('[Shopify] Error searching for order:', error.response?.data || error.message);
-        return null;
+    const order = response.data?.data?.orders?.edges?.[0]?.node;
+    if (order) {
+      console.log(`[Shopify] Found order ${order.name}`);
+      return order;
     }
+    return null;
+  } catch (error) {
+    console.error('[Shopify] Error searching for order:', error.response?.data || error.message);
+    return null;
+  }
 }
 // Helper function to format order details for user response
 function formatOrderForUserResponse(order) {
   const formatCurrency = (amount) => {
-      return new Intl.NumberFormat('en-IN', {
-          style: 'currency',
-          currency: 'INR'
-      }).format(amount || 0);
+    return new Intl.NumberFormat('en-IN', {
+      style: 'currency',
+      currency: 'INR'
+    }).format(amount || 0);
   };
 
   const formatDate = (date) => {
-      if (!date) return 'N/A';
-      return new Date(date).toLocaleDateString('en-IN', {
-          year: 'numeric',
-          month: 'long',
-          day: 'numeric'
-      });
+    if (!date) return 'N/A';
+    return new Date(date).toLocaleDateString('en-IN', {
+      year: 'numeric',
+      month: 'long',
+      day: 'numeric'
+    });
   };
 
   let response = `📦 Order Details\n\n`;
@@ -6366,57 +6425,57 @@ function formatOrderForUserResponse(order) {
   response += `📊 Status: ${(order.status || 'N/A').toUpperCase()}\n`;
 
   if (order.paymentStatus) {
-      response += `💳 Payment Status: ${order.paymentStatus.toUpperCase()}\n`;
+    response += `💳 Payment Status: ${order.paymentStatus.toUpperCase()}\n`;
   }
 
   if (order.paymentMethod) {
-      response += `💳 Payment Method: ${order.paymentMethod}\n`;
+    response += `💳 Payment Method: ${order.paymentMethod}\n`;
   }
 
   // Add products information
   if (order.products && order.products.length > 0) {
-      response += `\n📋 Products:\n`;
-      order.products.forEach((product, index) => {
-          response += `${index + 1}. ${product.product_name || 'N/A'} `;
-          response += `(Qty: ${product.quantity || 1}) - ${formatCurrency(product.price)}\n`;
-      });
+    response += `\n📋 Products:\n`;
+    order.products.forEach((product, index) => {
+      response += `${index + 1}. ${product.product_name || 'N/A'} `;
+      response += `(Qty: ${product.quantity || 1}) - ${formatCurrency(product.price)}\n`;
+    });
   }
 
   // Add shipping information
   if (order.address || order.city || order.state) {
-      response += `\n🚚 Shipping Address:\n`;
-      if (order.address) response += `${order.address}\n`;
-      if (order.city) response += `${order.city}`;
-      if (order.state) response += `, ${order.state}`;
-      if (order.zip_code || order.pincode) response += ` - ${order.zip_code || order.pincode}`;
-      response += `\n`;
+    response += `\n🚚 Shipping Address:\n`;
+    if (order.address) response += `${order.address}\n`;
+    if (order.city) response += `${order.city}`;
+    if (order.state) response += `, ${order.state}`;
+    if (order.zip_code || order.pincode) response += ` - ${order.zip_code || order.pincode}`;
+    response += `\n`;
   }
 
   // Enhanced tracking information - show courier and URL for COMPLETED orders
   if (order.tracking_number) {
-      const shippingPartner = determineShippingPartner(order.tracking_number);
-      const trackingUrl = getTrackingUrl(shippingPartner, order.tracking_number);
+    const shippingPartner = determineShippingPartner(order.tracking_number);
+    const trackingUrl = getTrackingUrl(shippingPartner, order.tracking_number);
 
-      response += `\n📍 Tracking Number: ${order.tracking_number}\n`;
+    response += `\n📍 Tracking Number: ${order.tracking_number}\n`;
 
-      // Show courier partner and tracking URL for COMPLETED orders
-      if (order.status && order.status.toUpperCase() === 'COMPLETED') {
-          response += `🚛 Courier Partner: ${shippingPartner}\n`;
-          response += `🔗 Track Your Order: ${trackingUrl}\n`;
-      }
+    // Show courier partner and tracking URL for COMPLETED orders
+    if (order.status && order.status.toUpperCase() === 'COMPLETED') {
+      response += `🚛 Courier Partner: ${shippingPartner}\n`;
+      response += `🔗 Track Your Order: ${trackingUrl}\n`;
+    }
   }
 
   if (order.tracking_status && order.tracking_status !== 'NOT_SHIPPED') {
-      response += `🚛 Tracking Status: ${order.tracking_status.replace('_', ' ')}\n`;
+    response += `🚛 Tracking Status: ${order.tracking_status.replace('_', ' ')}\n`;
   }
 
   if (order.packing_status && order.packing_status !== 'PENDING') {
-      response += `📦 Packing Status: ${order.packing_status.replace('_', ' ')}\n`;
+    response += `📦 Packing Status: ${order.packing_status.replace('_', ' ')}\n`;
   }
 
   // Add customer notes if available
   if (order.customer_notes) {
-      response += `\n📝 Customer Notes: ${order.customer_notes}\n`;
+    response += `\n📝 Customer Notes: ${order.customer_notes}\n`;
   }
 
   response += `\nLast Updated: ${formatDate(order.updated_at || order.created_at)}`;
@@ -6571,37 +6630,37 @@ async function createEmbeddingWithCache(text) {
   return embedding;
 }
 function cleanMessage(message) {
-    return message
-      .replace(/🤖:/, '')
-      .replace(/[\u{1F600}-\u{1F64F}\u{1F300}-\u{1F5FF}\u{1F680}-\u{1F6FF}]/gu, '')
-      .trim();
-  }
-  async function getConversationHistory(tenentId, senderId) {
-    const messages = await Message.find({
-      tenentId,
-      senderId,
-      messageType: 'text', // Only get text messages
-      $or: [
-        { message: { $exists: true, $ne: '' } },
-        { response: { $exists: true, $ne: '' } }
-      ]
-    })
+  return message
+    .replace(/🤖:/, '')
+    .replace(/[\u{1F600}-\u{1F64F}\u{1F300}-\u{1F5FF}\u{1F680}-\u{1F6FF}]/gu, '')
+    .trim();
+}
+async function getConversationHistory(tenentId, senderId) {
+  const messages = await Message.find({
+    tenentId,
+    senderId,
+    messageType: 'text', // Only get text messages
+    $or: [
+      { message: { $exists: true, $ne: '' } },
+      { response: { $exists: true, $ne: '' } }
+    ]
+  })
     .sort({ Timestamp: -1 })
     .limit(2)
     .lean();
 
-    return messages
-      .reverse()
-      .map(msg => ({
-        role: msg.message ? 'user' : 'assistant',
-        content: cleanMessage(msg.message || msg.response)
-      }));
-  }
+  return messages
+    .reverse()
+    .map(msg => ({
+      role: msg.message ? 'user' : 'assistant',
+      content: cleanMessage(msg.message || msg.response)
+    }));
+}
 // Function to find most relevant document (updated for tenant-specific DB)
 // Improved relevance search with context window
 async function findMostRelevantDocument(queryEmbedding, tenentId) {
   // First check in-memory cache
-  let vectorDB = tenantVectorDBs[tenentId] ;
+  let vectorDB = tenantVectorDBs[tenentId];
 
   // If not in memory, try to get from MongoDB
   if (!vectorDB || vectorDB.length === 0) {
@@ -6645,16 +6704,16 @@ async function findMostRelevantDocument(queryEmbedding, tenentId) {
 
 // Cosine similarity function
 function cosineSimilarity(vecA, vecB) {
-const dotProduct = vecA.reduce((sum, a, i) => sum + a * vecB[i], 0);
-const magnitudeA = Math.sqrt(vecA.reduce((sum, a) => sum + a * a, 0));
-const magnitudeB = Math.sqrt(vecB.reduce((sum, b) => sum + b * b, 0));
-return dotProduct / (magnitudeA * magnitudeB);
+  const dotProduct = vecA.reduce((sum, a, i) => sum + a * vecB[i], 0);
+  const magnitudeA = Math.sqrt(vecA.reduce((sum, a) => sum + a * a, 0));
+  const magnitudeB = Math.sqrt(vecB.reduce((sum, b) => sum + b * b, 0));
+  return dotProduct / (magnitudeA * magnitudeB);
 }
 async function aiDetectIntentJSON(userInput, historyMsgs = []) {
   const system = {
     role: 'system',
     content:
-`You are an intent classifier. Return ONLY minified JSON, no extra text.
+      `You are an intent classifier. Return ONLY minified JSON, no extra text.
 
 Schema:
 {"intent":"greeting"|"order_status"|"product_inquiry"|"general","args":{...}}
@@ -6708,8 +6767,8 @@ Tamil keywords:
 
     // Force "general" for usage/instruction queries
     const usageKeywords = ['how to', 'eppadi', 'எப்படி', 'use pannuvathu', 'use panna',
-                          'steps', 'vidham', 'விதம்', 'murai', 'முறை', 'method',
-                          'instructions', 'apply', 'prayogam', 'பிரயோகம்'];
+      'steps', 'vidham', 'விதம்', 'murai', 'முறை', 'method',
+      'instructions', 'apply', 'prayogam', 'பிரயோகம்'];
 
     if (usageKeywords.some(kw => low.includes(kw)) && parsed.intent === 'product_inquiry') {
       console.log(`[Intent Override] Changed from product_inquiry to general for usage query: "${userInput}"`);
@@ -6718,7 +6777,7 @@ Tamil keywords:
 
     // Force "product_inquiry" for clear availability/price queries
     const productKeywords = ['available', 'stock', 'price', 'cost', 'rate', 'kidaikkuma',
-                            'கிடைக்குமா', 'vilai', 'விலை', 'irukka', 'இருக்கா'];
+      'கிடைக்குமா', 'vilai', 'விலை', 'irukka', 'இருக்கா'];
     const hasProductKeyword = productKeywords.some(kw => low.includes(kw));
     const noUsageKeyword = !usageKeywords.some(kw => low.includes(kw));
 
@@ -6752,9 +6811,9 @@ function extractProductNameLoose(s) {
     .trim() || null;
 }
 function extractPhoneNumber(message) {
-    const m = message.replace(/\D/g, ''); // Remove all non-digit characters
-    const phoneMatch = m.match(/\d{10}/); // Find a sequence of 10 digits
-    return phoneMatch ? phoneMatch[0] : null;
+  const m = message.replace(/\D/g, ''); // Remove all non-digit characters
+  const phoneMatch = m.match(/\d{10}/); // Find a sequence of 10 digits
+  return phoneMatch ? phoneMatch[0] : null;
 }
 
 function formatMongoOrder(order, { queryIdentifier }) {
@@ -6898,103 +6957,103 @@ async function getGptResponse(userInput, tenentId, senderID) {
 
     // ---------- Execute tool intents ----------
     if (intent === 'order_status') {
-  if (!args.orderId && !args.phoneNumber) {
-    return "Please share your order number (e.g., 12345#) or your 10-digit phone number.";
-  }
+      if (!args.orderId && !args.phoneNumber) {
+        return "Please share your order number (e.g., 12345#) or your 10-digit phone number.";
+      }
 
-  const storeCredentials = await ecommerceCredentialsService.getCredentialsForAPI(tenentId);
-  const woo = storeCredentials?.websites?.find(w => w.type === 'woocommerce')?.credentials || null;
-  const shop = storeCredentials?.websites?.find(w => w.type === 'shopify')?.credentials || null;
+      const storeCredentials = await ecommerceCredentialsService.getCredentialsForAPI(tenentId);
+      const woo = storeCredentials?.websites?.find(w => w.type === 'woocommerce')?.credentials || null;
+      const shop = storeCredentials?.websites?.find(w => w.type === 'shopify')?.credentials || null;
 
-  let foundOrder = null;
+      let foundOrder = null;
 
-  // Handle Order ID lookup
-  if (args.orderId && !foundOrder) {
-    const orderId = args.orderId;
+      // Handle Order ID lookup
+      if (args.orderId && !foundOrder) {
+        const orderId = args.orderId;
 
-    // Check MongoDB
-    const escapedOrderId = orderId.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    const mongoOrder = await Order.findOne({
-      tenentId,
-      orderId: { $regex: new RegExp(`^${escapedOrderId}$`, 'i') }
-    });
+        // Check MongoDB
+        const escapedOrderId = orderId.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        const mongoOrder = await Order.findOne({
+          tenentId,
+          orderId: { $regex: new RegExp(`^${escapedOrderId}$`, 'i') }
+        });
 
-    if (mongoOrder) {
-      console.log('[Orchestrator] Found order in MongoDB by orderId.');
-      foundOrder = formatMongoOrder(mongoOrder, { queryIdentifier: `ID #${orderId}` });
-    }
+        if (mongoOrder) {
+          console.log('[Orchestrator] Found order in MongoDB by orderId.');
+          foundOrder = formatMongoOrder(mongoOrder, { queryIdentifier: `ID #${orderId}` });
+        }
 
-    // Check WooCommerce
-    if (woo && !foundOrder) {
-      console.log("woo for orderId", woo);
-      const status = await wooCommercegetOrderStatusResponse(orderId, woo);
-      if (!status.toLowerCase().includes("unable") && !status.toLowerCase().includes("not found")) {
-        foundOrder = `📦 Order Status for #${orderId}\n\n${status}\n\nAnything else I can help with?`;
+        // Check WooCommerce
+        if (woo && !foundOrder) {
+          console.log("woo for orderId", woo);
+          const status = await wooCommercegetOrderStatusResponse(orderId, woo);
+          if (!status.toLowerCase().includes("unable") && !status.toLowerCase().includes("not found")) {
+            foundOrder = `📦 Order Status for #${orderId}\n\n${status}\n\nAnything else I can help with?`;
+          }
+        }
+
+        // Check Shopify
+        if (shop && !foundOrder) {
+          const status = await shopifygetOrderStatusResponse(orderId, shop);
+          if (!status.toLowerCase().includes("unable") && !status.toLowerCase().includes("not found")) {
+            foundOrder = `📦 Order Status for #${orderId}\n\n${status}\n\nAnything else I can help with?`;
+          }
+        }
+      }
+
+      // Handle Phone Number lookup (only if not found by orderId)
+      if (args.phoneNumber && !foundOrder) {
+        const phoneNumber = args.phoneNumber;
+        console.log("phoneNumber", phoneNumber);
+
+        // Check MongoDB
+        const mongoOrder = await Order.findOne({
+          tenentId,
+          phone_number: phoneNumber
+        }).sort({ created_at: -1 });
+
+        if (mongoOrder) {
+          console.log('[Orchestrator] Found order in MongoDB by phone.');
+          foundOrder = formatMongoOrder(mongoOrder, { queryIdentifier: `Phone ${phoneNumber}` });
+        }
+
+        // Check WooCommerce
+        if (woo && !foundOrder) {
+          console.log("woo for phoneNumber", woo);
+          const wooOrder = await findOrderInWooCommerce(phoneNumber, woo);
+          if (wooOrder) {
+            foundOrder = formatWooCommerceOrder(wooOrder);
+          }
+        }
+
+        // Check Shopify
+        if (shop && !foundOrder) {
+          const shopifyOrder = await findOrderInShopify(phoneNumber, null, shop);
+          if (shopifyOrder) {
+            foundOrder = formatShopifyOrder(shopifyOrder);
+          }
+        }
+      }
+
+      // Return result or error message
+      if (foundOrder) {
+        return foundOrder;
+      }
+
+      // No store connections available
+      if (!woo && !shop) {
+        return "Store connection isn't configured yet. Please connect your store to check order status.";
+      }
+
+      // Build specific error message based on what was provided
+      if (args.orderId && args.phoneNumber) {
+        return `Sorry, I couldn't find an order with ID #${args.orderId} or phone number ${args.phoneNumber}.`;
+      } else if (args.orderId) {
+        return `Sorry, I couldn't find an order with ID #${args.orderId}.`;
+      } else {
+        return "Couldn't find an order linked to that phone number.";
       }
     }
-
-    // Check Shopify
-    if (shop && !foundOrder) {
-      const status = await shopifygetOrderStatusResponse(orderId, shop);
-      if (!status.toLowerCase().includes("unable") && !status.toLowerCase().includes("not found")) {
-        foundOrder = `📦 Order Status for #${orderId}\n\n${status}\n\nAnything else I can help with?`;
-      }
-    }
-  }
-
-  // Handle Phone Number lookup (only if not found by orderId)
-  if (args.phoneNumber && !foundOrder) {
-    const phoneNumber = args.phoneNumber;
-    console.log("phoneNumber", phoneNumber);
-
-    // Check MongoDB
-    const mongoOrder = await Order.findOne({
-      tenentId,
-      phone_number: phoneNumber
-    }).sort({ created_at: -1 });
-
-    if (mongoOrder) {
-      console.log('[Orchestrator] Found order in MongoDB by phone.');
-      foundOrder = formatMongoOrder(mongoOrder, { queryIdentifier: `Phone ${phoneNumber}` });
-    }
-
-    // Check WooCommerce
-    if (woo && !foundOrder) {
-      console.log("woo for phoneNumber", woo);
-      const wooOrder = await findOrderInWooCommerce(phoneNumber, woo);
-      if (wooOrder) {
-        foundOrder = formatWooCommerceOrder(wooOrder);
-      }
-    }
-
-    // Check Shopify
-    if (shop && !foundOrder) {
-      const shopifyOrder = await findOrderInShopify(phoneNumber, null, shop);
-      if (shopifyOrder) {
-        foundOrder = formatShopifyOrder(shopifyOrder);
-      }
-    }
-  }
-
-  // Return result or error message
-  if (foundOrder) {
-    return foundOrder;
-  }
-
-  // No store connections available
-  if (!woo && !shop) {
-    return "Store connection isn't configured yet. Please connect your store to check order status.";
-  }
-
-  // Build specific error message based on what was provided
-  if (args.orderId && args.phoneNumber) {
-    return `Sorry, I couldn't find an order with ID #${args.orderId} or phone number ${args.phoneNumber}.`;
-  } else if (args.orderId) {
-    return `Sorry, I couldn't find an order with ID #${args.orderId}.`;
-  } else {
-    return "Couldn't find an order linked to that phone number.";
-  }
-}
 
     if (intent === 'product_inquiry') {
       if (!args.productName) {
@@ -7082,150 +7141,151 @@ Rules:
   }
 }
 
-async function comment_response(userInput, tenentId,senderID) {
-  console.log("userInput for gpt",userInput);
+async function comment_response(userInput, tenentId, senderID) {
+  console.log("userInput for gpt", userInput);
 
 
-if (["hi", "hello", "hey"].includes(userInput.toLowerCase().trim())) {
-return "Helloo 🤩, How can I help you?";
-}
+  if (["hi", "hello", "hey"].includes(userInput.toLowerCase().trim())) {
+    return "Helloo 🤩, How can I help you?";
+  }
 
 
-const priceRelatedTerms = ["rate", "price", "cost", "how much"];
+  const priceRelatedTerms = ["rate", "price", "cost", "how much"];
   const isAskingPrice = priceRelatedTerms.some(term =>
     userInput.toLowerCase().includes(term)
   );
-console.log("isAskingPrice",isAskingPrice);
-const stockRelatedTerms = ["stock", "available", "out of stock", "in stock", "availability", "is it available", "when will be available"];
-const isAskingStock = stockRelatedTerms.some(term =>
-  userInput.toLowerCase().includes(term)
-);
-const signupdata=await Signup.findOne({tenentId:tenentId}).sort({ createdAt: -1 }).limit(1);
-let username
+  console.log("isAskingPrice", isAskingPrice);
+  const stockRelatedTerms = ["stock", "available", "out of stock", "in stock", "availability", "is it available", "when will be available"];
+  const isAskingStock = stockRelatedTerms.some(term =>
+    userInput.toLowerCase().includes(term)
+  );
+  const signupdata = await Signup.findOne({ tenentId: tenentId }).sort({ createdAt: -1 }).limit(1);
+  let username
 
-  if(signupdata){
+  if (signupdata) {
     username = signupdata.name;
-  let response;
+    let response;
     if (userInput.includes('#') || userInput.includes('*') || userInput.includes('$')) {
 
       console.log("userinput have# & *");
-  try {
-    if (userInput.includes('$')) {
-        // Action to take if '$' is found in user_input
-        const orderId = userInput.split('$')[0];
-        if (!orderId) {
+      try {
+        if (userInput.includes('$')) {
+          // Action to take if '$' is found in user_input
+          const orderId = userInput.split('$')[0];
+          if (!orderId) {
             return 'Invalid format. Please enter a valid order ID followed by $ (e.g., 12345$).';
-        }
+          }
 
-        // Try to get order details from MongoDB
-        if (tenentId) { // Make sure you have tenentId available in your context
+          // Try to get order details from MongoDB
+          if (tenentId) { // Make sure you have tenentId available in your context
             response = await mongoGetOrderDetailsResponse(orderId, tenentId);
             console.log("okay for $")
-        } else {
+          } else {
             return "No tenant ID available to check order details.";
+          }
+
+          console.log("The input contains a '$' character.");
+          return response;
         }
+        const storeCredentials = await ecommerceCredentialsService.getCredentialsForAPI(tenentId);
 
-        console.log("The input contains a '$' character.");
-        return response;
-      }
-    const storeCredentials = await ecommerceCredentialsService.getCredentialsForAPI(tenentId);
+        if (storeCredentials && storeCredentials.websites && storeCredentials.websites.length > 0) {
+          // Find WooCommerce and Shopify credentials if they exist
+          const wooCommerceWebsite = storeCredentials.websites.find(website => website.type === 'woocommerce');
+          const shopifyWebsite = storeCredentials.websites.find(website => website.type === 'shopify');
 
-    if(storeCredentials && storeCredentials.websites && storeCredentials.websites.length > 0) {
-      // Find WooCommerce and Shopify credentials if they exist
-      const wooCommerceWebsite = storeCredentials.websites.find(website => website.type === 'woocommerce');
-      const shopifyWebsite = storeCredentials.websites.find(website => website.type === 'shopify');
+          // Only access credentials if the website exists
+          const wooCredentials = wooCommerceWebsite ? wooCommerceWebsite.credentials : null;
+          const shopifyCredentials = shopifyWebsite ? shopifyWebsite.credentials : null;
+          console.log("wooCredentials", wooCredentials);
+          // Log available credentials
+          if (wooCredentials) console.log("WooCommerce credentials found");
+          if (shopifyCredentials) console.log("Shopify credentials found");
 
-      // Only access credentials if the website exists
-      const wooCredentials = wooCommerceWebsite ? wooCommerceWebsite.credentials : null;
-      const shopifyCredentials = shopifyWebsite ? shopifyWebsite.credentials : null;
-      console.log("wooCredentials",wooCredentials);
-      // Log available credentials
-      if (wooCredentials) console.log("WooCommerce credentials found");
-      if (shopifyCredentials) console.log("Shopify credentials found");
+          if (userInput.includes('#')) {
+            // Action to take if '#' is found in user_input
+            const orderId = userInput.split('#')[0];
+            if (!orderId) {
+              return 'Invalid format. Please enter a valid order ID followed by # (e.g., 12345#).';
+            }
 
-      if (userInput.includes('#')) {
-        // Action to take if '#' is found in user_input
-        const orderId = userInput.split('#')[0];
-        if (!orderId) {
-          return 'Invalid format. Please enter a valid order ID followed by # (e.g., 12345#).';
-        }
+            // Try to get order status using available credentials
+            if (wooCredentials) {
+              response = await wooCommercegetOrderStatusResponse(orderId, wooCredentials);
+            } else if (shopifyCredentials) {
+              response = await shopifygetOrderStatusResponse(orderId, shopifyCredentials);
+            } else {
+              return "No store credentials available to check order status.";
+            }
 
-        // Try to get order status using available credentials
-        if(wooCredentials) {
-          response = await wooCommercegetOrderStatusResponse(orderId, wooCredentials);
-        } else if(shopifyCredentials) {
-          response = await shopifygetOrderStatusResponse(orderId, shopifyCredentials);
+            console.log("The input contains a '#' character.");
+            return response;
+          }
+          if (userInput.includes('$')) {
+            // Action to take if '$' is found in user_input
+            const orderId = userInput.split('$')[0];
+            if (!orderId) {
+              return 'Invalid format. Please enter a valid order ID followed by $ (e.g., 12345$).';
+            }
+
+            // Try to get order details from MongoDB
+            if (tenentId) { // Make sure you have tenentId available in your context
+              response = await mongoGetOrderDetailsResponse(orderId, tenentId);
+              console.log("okay for $")
+            } else {
+              return "No tenant ID available to check order details.";
+            }
+
+            console.log("The input contains a '$' character.");
+            return response;
+          }
+          if (userInput.includes('*')) {
+            // Extract the product name
+            const productName = userInput.split('*')[0];
+            if (!productName) {
+              return 'Invalid format. Please enter a valid product name followed by * (e.g., productName*).';
+            }
+
+            // Try to check product stock using available credentials
+            let productResponse;
+            if (wooCredentials) {
+              productResponse = await wooCommercecheckProductStock(productName, wooCredentials);
+            } else if (shopifyCredentials) {
+              productResponse = await shopifycheckProductStock(productName, shopifyCredentials);
+            } else {
+              return "No store credentials available to check product stock.";
+            }
+
+            console.log("The input contains a '*' character.");
+            console.log("Product Stock", productResponse);
+
+            if (!productResponse || !productResponse.success || !productResponse.data || productResponse.data.length === 0) {
+              return 'No matching products found.';
+            }
+
+            // Iterate over all products and build the response
+            const productDetails = productResponse.data.map(product => {
+              const name = product.name;
+              const stock_status1 = product.stock_status === 'instock' ? 'AVAILABLE' : 'OUT OF STOCK';
+              const price = product.price;
+              const link = product.permalink;
+              return `🍀 ${name} is ${stock_status1}!🛒\n\nPrice: ₹${price} \n\nExplore it here: ${link}\n`;
+            }).join('\n\n');
+
+            return productDetails;
+          }
         } else {
-          return "No store credentials available to check order status.";
+          return "No store credentials found for this account.";
         }
-
-        console.log("The input contains a '#' character.");
-        return response;
+      } catch (error) {
+        console.error("Error retrieving or processing store credentials:", error);
+        return;
       }
-      if (userInput.includes('$')) {
-        // Action to take if '$' is found in user_input
-        const orderId = userInput.split('$')[0];
-        if (!orderId) {
-            return 'Invalid format. Please enter a valid order ID followed by $ (e.g., 12345$).';
-        }
-
-        // Try to get order details from MongoDB
-        if (tenentId) { // Make sure you have tenentId available in your context
-            response = await mongoGetOrderDetailsResponse(orderId, tenentId);
-            console.log("okay for $")
-        } else {
-            return "No tenant ID available to check order details.";
-        }
-
-        console.log("The input contains a '$' character.");
-        return response;
-      }
-      if (userInput.includes('*')) {
-        // Extract the product name
-        const productName = userInput.split('*')[0];
-        if (!productName) {
-          return 'Invalid format. Please enter a valid product name followed by * (e.g., productName*).';
-        }
-
-        // Try to check product stock using available credentials
-        let productResponse;
-        if(wooCredentials) {
-          productResponse = await wooCommercecheckProductStock(productName, wooCredentials);
-        } else if(shopifyCredentials) {
-          productResponse = await shopifycheckProductStock(productName, shopifyCredentials);
-        } else {
-          return "No store credentials available to check product stock.";
-        }
-
-        console.log("The input contains a '*' character.");
-        console.log("Product Stock", productResponse);
-
-        if (!productResponse || !productResponse.success || !productResponse.data || productResponse.data.length === 0) {
-          return 'No matching products found.';
-        }
-
-        // Iterate over all products and build the response
-        const productDetails = productResponse.data.map(product => {
-          const name = product.name;
-          const stock_status1 = product.stock_status === 'instock' ? 'AVAILABLE' : 'OUT OF STOCK';
-          const price = product.price;
-          const link = product.permalink;
-          return `🍀 ${name} is ${stock_status1}!🛒\n\nPrice: ₹${price} \n\nExplore it here: ${link}\n`;
-        }).join('\n\n');
-
-        return productDetails;
-      }
-    } else {
-      return "No store credentials found for this account.";
     }
-  } catch (error) {
-    console.error("Error retrieving or processing store credentials:", error);
-    return ;
   }
-}}
 
 
-return "Helloo 🤩, How can I help you?";
+  return "Helloo 🤩, How can I help you?";
 }
 
 // Instagram sending function
@@ -7234,35 +7294,35 @@ return "Helloo 🤩, How can I help you?";
 async function sendEmailAlert(userEmail, senderID) {
   try {
 
-      const userData = await Newuser.findOne({ senderId: senderID })
-          .sort({ createdAt: -1 })
-          .limit(1);
-          let name=userData.name;
-          console.log("name",name);
-          if(name=="Nil"){
-            name=userData.username;
-          }
-      const username = name ||  "Unknown User";
+    const userData = await Newuser.findOne({ senderId: senderID })
+      .sort({ createdAt: -1 })
+      .limit(1);
+    let name = userData.name;
+    console.log("name", name);
+    if (name == "Nil") {
+      name = userData.username;
+    }
+    const username = name || "Unknown User";
 
-      const transporter = nodemailer.createTransport({
-          service: 'gmail',
-          auth: {
-              user: process.env.EMAIL_USER,
-              pass: process.env.EMAIL_PASS
-          }
-      });
+    const transporter = nodemailer.createTransport({
+      service: 'gmail',
+      auth: {
+        user: process.env.EMAIL_USER,
+        pass: process.env.EMAIL_PASS
+      }
+    });
 
-      await transporter.sendMail({
-          from: '"Support Team" <support@example.com>',
-          to: userEmail,
-          subject: "Human Agent Requested",
-          text: `User ${username} has requested human assistance. Please respond promptly.`
-      });
+    await transporter.sendMail({
+      from: '"Support Team" <support@example.com>',
+      to: userEmail,
+      subject: "Human Agent Requested",
+      text: `User ${username} has requested human assistance. Please respond promptly.`
+    });
 
-      console.log(`Email alert sent to ${userEmail}`);
+    console.log(`Email alert sent to ${userEmail}`);
   } catch (error) {
-      console.error("Email alert error:", error);
-      throw error;
+    console.error("Email alert error:", error);
+    throw error;
   }
 }
 setInterval(cleanupMessageTracker, 30 * 60 * 1000); // Every 30 minutes

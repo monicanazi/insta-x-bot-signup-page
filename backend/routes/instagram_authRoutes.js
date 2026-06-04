@@ -414,7 +414,7 @@ router.post('/auth/instagram/data_deletion', (req, res) => {
   console.log(`Starting data deletion for user: ${userId}`);
 
   const confirmationCode = 'abc123';
-  const statusUrl = `https://app.instaxbot.com/api/instagram_authroute/auth/instagram/data_deletion?id=${confirmationCode}`;
+  const statusUrl = `https://enable-duckbill-lushly.ngrok-free.dev/api/instagram_authroute/auth/instagram/data_deletion?id=${confirmationCode}`;
 
   res.json({
     url: statusUrl,

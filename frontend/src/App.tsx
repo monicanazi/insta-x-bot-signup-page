@@ -65,11 +65,11 @@ import axios from 'axios';
 const originalFetch = window.fetch;
 window.fetch = async function (input, init) {
   const url = typeof input === 'string' ? input : (input as Request).url || '';
-  const isBackendRoute = url.includes('/api/') || 
-                         url.includes('/orderroute/') || 
-                         url.includes('/trackingroute/') || 
-                         url.includes('/systemmenusroute/') || 
-                         url.includes('/uploadmediaRoutes/');
+  const isBackendRoute = url.includes('/api/') ||
+    url.includes('/orderroute/') ||
+    url.includes('/trackingroute/') ||
+    url.includes('/systemmenusroute/') ||
+    url.includes('/uploadmediaRoutes/');
 
   if (isBackendRoute) {
     const token = localStorage.getItem('token');

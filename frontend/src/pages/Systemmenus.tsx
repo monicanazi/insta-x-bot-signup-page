@@ -9,9 +9,10 @@ interface PayloadItem {
   value: string;
 }
 
-// === SET YOUR BACKEND BASE URL HERE ===
-// Replace with your active ngrok URL or http://localhost:5000
-const API_BASE = 'https://app.instaxbot.com';
+// Automatically uses the correct domain in every environment:
+// - Local dev  → http://localhost:5173  (Vite serves frontend + proxies /api to backend)
+// - Production → https://app.instaxbot.com  (nginx serves everything)
+const API_BASE = window.location.origin;
 
 const InstaxBotSystemMenu: React.FC = () => {
   const [payloads, setPayloads] = useState<PayloadItem[]>([]);

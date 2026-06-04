@@ -194,7 +194,7 @@ const CartPage: React.FC = () => {
     }
   }, [tenentId, securityAccessToken]);
 
-  const appUrl = process.env.REACT_APP_API_URL || 'https://app.instaxbot.com';
+  const appUrl = process.env.REACT_APP_API_URL || 'https://enable-duckbill-lushly.ngrok-free.dev';
 
   useEffect(() => {
     const verifySecurity = async () => {

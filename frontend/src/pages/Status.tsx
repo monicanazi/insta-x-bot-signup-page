@@ -39,7 +39,7 @@ const Packing: React.FC<{ onBack: () => void }> = ({ onBack }) => {
   const skuInputRef = useRef<HTMLInputElement>(null);
   const orderInputRef = useRef<HTMLInputElement>(null);
 
-  const apiBaseUrl = 'https://app.instaxbot.com';
+  const apiBaseUrl = 'https://enable-duckbill-lushly.ngrok-free.dev';
 
   useEffect(() => {
     if (orderInputRef.current) {
@@ -326,7 +326,7 @@ interface Hold {
 }
 
 const HoldingPage: React.FC<{ onBack: () => void }> = ({ onBack }) => {
-  const API_BASE_URL = 'https://app.instaxbot.com/api';
+  const API_BASE_URL = 'https://enable-duckbill-lushly.ngrok-free.dev/api';
   const ENDPOINTS = {
     ORDER_DETAILS: `${API_BASE_URL}/holdingroute/details`,
     UPDATE_HOLDING: `${API_BASE_URL}/holdingroute/update-holding`,
@@ -690,7 +690,7 @@ const Tracking: React.FC<{ onBack: () => void }> = ({ onBack }) => {
     if (!tenentId) return;
     setLoading(true); setSuccessMessage(''); setErrorMessage('');
     try {
-      const response = await fetch('https://app.instaxbot.com/api/trackingroute/force-update-tracking', {
+      const response = await fetch('https://enable-duckbill-lushly.ngrok-free.dev/api/trackingroute/force-update-tracking', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ orderNumber, trackingNumber, weight: parseFloat(weight), tenentId, confirmOverride: true })
@@ -715,7 +715,7 @@ const Tracking: React.FC<{ onBack: () => void }> = ({ onBack }) => {
 
     setLoading(true); setSuccessMessage(''); setErrorMessage('');
     try {
-      const response = await fetch('https://app.instaxbot.com/api/trackingroute/update-tracking', {
+      const response = await fetch('https://enable-duckbill-lushly.ngrok-free.dev/api/trackingroute/update-tracking', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ orderNumber, trackingNumber, weight: parseFloat(weight), tenentId })

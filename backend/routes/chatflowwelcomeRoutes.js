@@ -9,7 +9,7 @@ const fs = require('fs');
 const path = require('path');
 
 // Add the app URL configuration
-const appUrl = process.env.APP_URL || 'https://app.instaxbot.com';
+const appUrl = process.env.APP_URL || 'https://enable-duckbill-lushly.ngrok-free.dev';
 
 // Configure storage for media files
 const storage = multer.diskStorage({

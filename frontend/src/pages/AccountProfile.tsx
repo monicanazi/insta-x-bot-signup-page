@@ -49,7 +49,7 @@ export default function AccountProfile() {
       }
 
       const response = await axios.get(
-        'https://app.instaxbot.com/api/accountprofileroute/accountprofile',
+        'https://enable-duckbill-lushly.ngrok-free.dev/api/accountprofileroute/accountprofile',
         {
           headers: {
             'Content-Type': 'application/json',
@@ -104,7 +104,7 @@ export default function AccountProfile() {
       }
 
       const response = await axios.put(
-        'https://app.instaxbot.com/api/accountprofileroute/accountprofile',
+        'https://enable-duckbill-lushly.ngrok-free.dev/api/accountprofileroute/accountprofile',
         { name: editedName, email: editedEmail, tenentId },
         {
           headers: {

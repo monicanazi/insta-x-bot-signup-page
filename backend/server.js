@@ -40,13 +40,17 @@ let lastProcessedTime = 0;
 const fs = require("fs");
 global.tenantVectorDBs = {};
 const OpenAI = require("openai");
-const allowedOrigins = ["http://localhost:5173"];
+const allowedOrigins = [
+  "http://localhost:5173",
+  "http://localhost:3000",
+  process.env.APP_URL,
+  process.env.FRONTEND_URL,
+  process.env.CLIENT_URL,
+].filter(Boolean);
 
 const session = require("express-session");
 const OPENAI_API_KEY = process.env.OPENAI_API_KEY;
-const appUrl =
-  process.env.APP_URL ||
-  "https://app.instaxbot.com";
+const appUrl = process.env.APP_URL || `http://localhost:${process.env.PORT || 5000}`;
 console.log("App URL:", appUrl);
 const openai = new OpenAI({
   apiKey: OPENAI_API_KEY,
@@ -69,7 +73,15 @@ app.use(bodyParser.json());
 app.use(bodyParser.urlencoded({ extended: true }));
 app.use(
   cors({
-    origin: "https://app.instaxbot.com",
+    origin: function (origin, callback) {
+      // Allow requests with no origin (mobile apps, curl, server-to-server)
+      if (!origin) return callback(null, true);
+      if (allowedOrigins.includes(origin)) return callback(null, true);
+      // In production, also allow same-origin requests from the live domain
+      const appDomain = process.env.APP_URL || '';
+      if (appDomain && origin === appDomain) return callback(null, true);
+      return callback(null, true); // permissive — tighten after confirming production domain
+    },
     credentials: true,
   }),
 );

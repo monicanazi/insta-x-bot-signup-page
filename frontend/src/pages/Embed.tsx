@@ -1,11 +1,11 @@
 import { useState, useEffect } from 'react';
 
-import { 
-  Instagram, 
-  RefreshCw, 
-  Trash2, 
-  ShieldCheck, 
-  CheckCircle2, 
+import {
+  Instagram,
+  RefreshCw,
+  Trash2,
+  ShieldCheck,
+  CheckCircle2,
   Loader2,
   Lock
 } from 'lucide-react';
@@ -203,7 +203,7 @@ export default function Embed() {
               {/* Active Permissions List */}
               <div className="space-y-3 border-t border-gray-50 pt-4">
                 <h4 className="text-xs font-bold text-gray-400 uppercase tracking-widest">Active Permissions</h4>
-                
+
                 <div className="flex items-start gap-3">
                   <CheckCircle2 className="w-5 h-5 text-emerald-500 shrink-0 mt-0.5" />
                   <div>
@@ -257,7 +257,7 @@ export default function Embed() {
               <ShieldCheck className="w-6 h-6 text-orange-500" />
               <h3 className="font-semibold text-orange-950 text-sm">Automation Shield</h3>
             </div>
-            
+
             <p className="text-xs text-gray-500 leading-relaxed">
               Your connection is secure and verified. InstaX Bot operates using secure token exchanges authorized directly through Facebook Graph API protocols.
             </p>
@@ -282,7 +282,7 @@ export default function Embed() {
   return (
     <div className="min-h-[500px] flex items-center justify-center px-4">
       <div className="bg-white shadow-[0_8px_30px_rgb(0,0,0,0.03)] p-10 rounded-[24px] max-w-[420px] w-full text-center border border-gray-100">
-        
+
         {/* Logo/Icon Area */}
         <div className="flex justify-center mb-6">
           <div className="h-20 w-20 rounded-full bg-gradient-to-br from-[#e52d27] to-[#ef8e38] flex items-center justify-center shadow-lg shadow-orange-200">
