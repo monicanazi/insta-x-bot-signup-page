@@ -112,7 +112,7 @@ const openai = new OpenAI({
 });
 const appUrl =
   process.env.APP_URL ||
-  "https://enable-duckbill-lushly.ngrok-free.dev";
+  "https://app.instaxbot.com";
 const regex = /\w+/g;
 let vectorDB = [];
 const config = require("../services/config");
@@ -158,7 +158,24 @@ router.use("/auth", authRoutes); // Public auth paths (signup/login/sso)
 router.use("/contactsroute", merchantRoute("liveChat"), contactRoutes);
 router.use("/mainmoderoute", merchantRoute("liveChat"), mainmodeRoutes);
 router.use("/fileuploadroute", authenticateJWT, tenantIsolation, fileuploadRoutes);
-router.use("/instagram_authroute", instagram_authRoutes);
+
+// Helper middleware to allow public Instagram OAuth & webhooks to bypass JWT authentication
+const instagramAuthMiddleware = (req, res, next) => {
+  const publicPaths = [
+    "/auth/instagram/callback",
+    "/auth/instagram/deauthorize",
+    "/auth/instagram/data_deletion"
+  ];
+  if (publicPaths.some(path => req.path.startsWith(path))) {
+    return next();
+  }
+  return authenticateJWT(req, res, (err) => {
+    if (err) return next(err);
+    tenantIsolation(req, res, next);
+  });
+};
+
+router.use("/instagram_authroute", instagramAuthMiddleware, instagram_authRoutes);
 router.use("/messagesroute", merchantRoute("liveChat"), messageRouter);
 //router.use('/notificationsroute', notificationRoutes);
 router.use("/profileroute", authenticateJWT, tenantIsolation, profileRoutes);

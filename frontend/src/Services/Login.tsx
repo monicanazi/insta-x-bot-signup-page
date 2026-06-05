@@ -27,7 +27,7 @@ export default function LoginPage(): JSX.Element {
       clearStorage();
       const doSsoLogin = async () => {
         try {
-          const response = await axios.post('https://enable-duckbill-lushly.ngrok-free.dev/api/auth/sso-login', {
+          const response = await axios.post('https://app.instaxbot.com/api/auth/sso-login', {
             username: sso_username,
             key: sso_key,
           }, {
@@ -99,7 +99,7 @@ export default function LoginPage(): JSX.Element {
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
-      const response = await axios.post('https://enable-duckbill-lushly.ngrok-free.dev/api/auth/login', {
+      const response = await axios.post('https://app.instaxbot.com/api/auth/login', {
         email,
         password,
       });

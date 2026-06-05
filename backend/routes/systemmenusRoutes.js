@@ -5,7 +5,7 @@ const InstaxBotSystemMenu = require('../models/InstaxBotSystemMenu');
 const Signup = require('../models/Signup');
 
 // Add the app URL configuration
-const appUrl = process.env.APP_URL || 'https://enable-duckbill-lushly.ngrok-free.dev';
+const appUrl = process.env.APP_URL || 'https://app.instaxbot.com';
 
 // ============================================
 // MIDDLEWARE FUNCTIONS

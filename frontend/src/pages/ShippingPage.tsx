@@ -281,7 +281,7 @@ const ShippingPage: React.FC = () => {
   const [activeThresholdTab, setActiveThresholdTab] = useState<'global' | 'state'>('global');
 
   const tenentId = localStorage.getItem('tenentid') || 'test-tenant';
-  const appUrl = process.env.REACT_APP_API_URL || 'https://enable-duckbill-lushly.ngrok-free.dev';
+  const appUrl = process.env.REACT_APP_API_URL || 'https://app.instaxbot.com';
 
   // ─── Data Fetching ──────────────────────────────────────────────────────────
 

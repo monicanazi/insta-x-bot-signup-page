@@ -118,7 +118,7 @@ export default function WebsiteUrlConfiguration() {
 
     try {
       await axios.post(
-        'https://enable-duckbill-lushly.ngrok-free.dev/api/urlconfigurationroute/storeCredentials',
+        'https://app.instaxbot.com/api/urlconfigurationroute/storeCredentials',
         { websites, tenentId }
       );
       alert('Website credentials have been saved!');

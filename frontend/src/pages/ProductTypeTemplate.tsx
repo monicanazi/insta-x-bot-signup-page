@@ -46,7 +46,7 @@ const ProductTypeTemplate = () => {
     try {
       const tenentId = localStorage.getItem('tenentid');
       const response = await axios.post(
-        `https://enable-duckbill-lushly.ngrok-free.dev/api/templatesroute/product-type`,
+        `https://app.instaxbot.com/api/templatesroute/product-type`,
         { tenentId, productTypes }
       );
       if (response.data) {

@@ -2,7 +2,7 @@
 import axios from 'axios';
 
 export const publicApi = axios.create({
-  baseURL: process.env.REACT_APP_API_URL || 'https://enable-duckbill-lushly.ngrok-free.dev/api',
+  baseURL: process.env.REACT_APP_API_URL || 'https://app.instaxbot.com/api',
   headers: {
     'Content-Type': 'application/json',
   },

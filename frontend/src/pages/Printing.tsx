@@ -1832,28 +1832,41 @@ const PrintManagement = ({ orderData }: PrintManagementProps) => {
   const renderStepContent = () => {
     if (step === 1) {
       return (
-        <div className="space-y-2.5 sm:space-y-4">
-          <div className="rounded-[16px] border border-slate-200 bg-white p-1 shadow-sm sm:rounded-[20px]">
-            <div className="grid grid-cols-2 gap-1 rounded-[14px] bg-slate-100 p-1 sm:rounded-[16px]">
+        <div className="space-y-5">
+          {/* Pill-style toggle - full-width on mobile, right-aligned on desktop */}
+          <div className="flex justify-center sm:justify-end w-full">
+            <div className="relative rounded-xl bg-slate-100 p-1 w-full sm:w-auto flex items-center border border-slate-200/50">
+              {/* Sliding Background Indicator */}
+              <div 
+                className="absolute top-1 bottom-1 left-1 rounded-lg bg-gradient-to-r from-[#E8611A] to-[#D44010] shadow-[0_2px_8px_rgba(232,97,26,0.25)] transition-all duration-300 cubic-bezier(0.4, 0, 0.2, 1)"
+                style={{
+                  width: 'calc(50% - 4px)',
+                  transform: `translateX(${activePrintSection === 'labels' ? '0%' : '100%'})`
+                }}
+              />
+              
               <button
                 type="button"
                 onClick={() => setActivePrintSection("labels")}
-                className={`rounded-[12px] px-3 py-2.5 text-sm font-semibold transition sm:px-4 sm:py-3 ${
+                className={`relative z-10 flex-1 sm:flex-initial min-w-[120px] sm:min-w-[130px] h-9 rounded-lg text-xs font-bold tracking-wide transition-colors duration-300 focus:outline-none ${
                   activePrintSection === "labels"
-                    ? "bg-[#2F2F33] text-white shadow-sm"
-                    : "bg-transparent text-slate-600 hover:bg-white/70"
+                    ? "text-white"
+                    : "text-slate-500 hover:text-slate-800"
                 }`}
+                style={{ WebkitTapHighlightColor: 'transparent' }}
               >
                 Bulk Print
               </button>
+              
               <button
                 type="button"
                 onClick={() => setActivePrintSection("single")}
-                className={`rounded-[12px] px-3 py-2.5 text-sm font-semibold transition sm:px-4 sm:py-3 ${
+                className={`relative z-10 flex-1 sm:flex-initial min-w-[120px] sm:min-w-[130px] h-9 rounded-lg text-xs font-bold tracking-wide transition-colors duration-300 focus:outline-none ${
                   activePrintSection === "single"
-                    ? "bg-[#2F2F33] text-white shadow-sm"
-                    : "bg-transparent text-slate-600 hover:bg-white/70"
+                    ? "text-white"
+                    : "text-slate-500 hover:text-slate-800"
                 }`}
+                style={{ WebkitTapHighlightColor: 'transparent' }}
               >
                 Single Print
               </button>
@@ -1861,45 +1874,47 @@ const PrintManagement = ({ orderData }: PrintManagementProps) => {
           </div>
 
           {activePrintSection === "labels" && (
-          <div className="overflow-hidden rounded-[16px] border border-slate-200 bg-white shadow-sm sm:rounded-[22px]">
-            <div className="border-b border-slate-200 bg-white px-3 py-4 sm:px-5 sm:py-5">
-              <div className="flex flex-col items-center text-center">
-                <div className="mb-2.5 flex h-10 w-10 items-center justify-center rounded-lg bg-slate-100 text-[#D63031] sm:mb-3 sm:h-12 sm:w-12 sm:rounded-xl">
-                  <Printer className="h-5 w-5 sm:h-6 sm:w-6" />
+          <div className="overflow-hidden rounded-[16px] border border-slate-200 bg-white shadow-sm w-full p-4 sm:p-7 md:p-8">
+            <div className="border-b border-slate-100 bg-white pb-5">
+              <div className="flex items-center gap-3.5">
+                <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-orange-50 text-[#E8611A] flex-shrink-0">
+                  <Printer className="h-5 w-5" />
                 </div>
-                <h2 className="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">Print Labels</h2>
-                <p className="mt-1 text-[11px] text-slate-500 sm:text-sm">Generate shipping labels for ready orders</p>
+                <div>
+                  <h2 className="text-base font-medium tracking-tight text-slate-900">Print Labels</h2>
+                  <p className="mt-0.5 text-xs text-slate-500">Generate shipping labels for ready orders</p>
+                </div>
               </div>
             </div>
 
-            <div className="flex flex-col gap-2.5 px-3 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-4 sm:py-3.5">
-              <div className="flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-2 sm:gap-2.5 sm:rounded-xl sm:px-3 sm:py-2.5">
-                <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-white text-[#D63031] shadow-sm sm:h-10 sm:w-10 sm:rounded-xl">
-                  <Package className="h-4 w-4 sm:h-5 sm:w-5" />
+            <div className="flex flex-col gap-4 mt-4 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex items-center gap-2.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2">
+                <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-white text-[#E8611A] shadow-sm">
+                  <Package className="h-4 w-4" />
                 </div>
                 <div>
-                  <p className="text-[11px] font-medium text-gray-500 sm:text-xs">Orders Ready</p>
-                  <p className="text-xl font-bold leading-none text-gray-900 sm:text-2xl">{bills}</p>
+                  <p className="text-[10px] font-medium uppercase tracking-[0.4px] text-gray-500">Orders Ready</p>
+                  <p className="text-xl font-bold leading-none text-gray-900">{bills}</p>
                 </div>
               </div>
 
-              <div className="flex flex-col gap-2 sm:flex-row sm:gap-2.5">
+              <div className="flex flex-row gap-2.5">
                 <button
+                  type="button"
                   onClick={() => {
                     setBillId("")
                     setShowPrintHistory(false)
                   }}
-                  className="flex items-center justify-center rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-xs font-semibold text-gray-700 transition hover:bg-gray-100 sm:rounded-xl sm:px-4 sm:py-2.5 sm:text-sm"
+                  className="h-11 rounded-lg border border-gray-200 bg-gray-50 px-5 text-xs font-semibold text-gray-700 transition hover:bg-gray-100"
                 >
-                  <RotateCcw className="mr-2 h-3 w-3 sm:h-3.5 sm:w-3.5" />
                   Reset
                 </button>
                 <button
+                  type="button"
                   onClick={openBulkPreview}
                   disabled={bills === 0 || !isAddressSaved || !selectedTemplate}
-                  className="flex items-center justify-center rounded-lg bg-orange-600 px-3 py-2 text-xs font-semibold text-white transition hover:bg-orange-700 disabled:cursor-not-allowed disabled:opacity-50 sm:rounded-xl sm:px-4 sm:py-2.5 sm:text-sm"
+                  className="h-11 rounded-lg bg-gradient-to-r from-[#E8611A] to-[#D44010] px-6 text-xs font-semibold text-white shadow-sm transition hover:opacity-95 disabled:bg-[#F9C8A8] disabled:from-[#F9C8A8] disabled:to-[#F9C8A8] disabled:cursor-not-allowed max-w-[220px]"
                 >
-                  <Printer className="mr-2 h-3 w-3 sm:h-3.5 sm:w-3.5" />
                   Print All ({bills})
                 </button>
               </div>
@@ -1908,30 +1923,34 @@ const PrintManagement = ({ orderData }: PrintManagementProps) => {
           )}
 
           {activePrintSection === "single" && (
-          <div className="rounded-[16px] border border-slate-200 bg-white p-2.5 shadow-sm sm:rounded-[20px] sm:p-4">
-            <div className="mb-2.5 flex items-center gap-2 text-gray-900 sm:mb-3">
-              <Printer className="h-4 w-4 text-[#D63031]" />
-              <h3 className="text-lg font-bold tracking-tight sm:text-xl">Single Print</h3>
+          <div className="rounded-[16px] border border-slate-200 bg-white p-4 sm:p-7 md:p-8 shadow-sm w-full">
+            <div className="mb-4 flex items-center gap-2 text-gray-900">
+              <Printer className="h-4 w-4 text-[#E8611A]" />
+              <h3 className="text-base font-medium tracking-tight">Single Print</h3>
             </div>
 
-            <div className="space-y-2 sm:space-y-2.5">
-              <input
-                type="text"
-                value={billId}
-                onChange={(e) => setBillId(e.target.value)}
-                placeholder="Enter Order ID"
-                className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm text-gray-700 outline-none transition focus:border-[#F57F26] focus:bg-white focus:ring-2 focus:ring-[#F57F26]/10 sm:rounded-xl sm:px-3.5 sm:py-3 sm:text-sm"
-              />
+            <div className="space-y-4">
+              <div className="max-w-[480px] w-full">
+                <input
+                  type="text"
+                  value={billId}
+                  onChange={(e) => setBillId(e.target.value)}
+                  placeholder="Enter Order ID"
+                  className="w-full rounded-lg border border-[#E0E0E0] bg-white h-11 px-3.5 text-sm text-gray-700 outline-none transition focus:border-[#E8611A]"
+                />
+              </div>
 
-              <div className="grid gap-2.5 md:grid-cols-[minmax(0,1fr)_auto_auto]">
+              <div className="flex flex-row items-center gap-4 mt-3 flex-wrap">
                 <button
+                  type="button"
                   onClick={() => handlePrintBill(billId)}
                   disabled={!isAddressSaved || !selectedTemplate || !billId}
-                   className="rounded-lg bg-orange-500 px-3 py-2.5 text-sm font-semibold text-white transition hover:bg-orange-600 disabled:cursor-not-allowed disabled:opacity-50 sm:rounded-xl sm:px-4 sm:py-3"
+                  className="h-11 rounded-lg bg-gradient-to-r from-[#E8611A] to-[#D44010] px-6 text-xs font-semibold text-white shadow-sm transition hover:opacity-95 disabled:bg-[#F9C8A8] disabled:from-[#F9C8A8] disabled:to-[#F9C8A8] disabled:cursor-not-allowed max-w-[180px] w-full"
                 >
                   Print Label
                 </button>
                 <button
+                  type="button"
                   onClick={async () => {
                     if (billId) {
                       await downloadBillDataAsPDF(billId)
@@ -1939,17 +1958,17 @@ const PrintManagement = ({ orderData }: PrintManagementProps) => {
                     }
                   }}
                   disabled={!billId}
-                   className="rounded-lg border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm font-semibold text-gray-700 transition hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-50 sm:rounded-xl sm:px-4 sm:py-3"
+                  className="text-xs font-semibold text-slate-600 hover:text-slate-800 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   Download PDF
                 </button>
                 <button
+                  type="button"
                   onClick={handlePrint}
                   disabled={!isAddressSaved || !selectedTemplate}
-                   className="flex items-center justify-center rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50 sm:rounded-xl sm:px-4 sm:py-3"
+                  className="text-xs font-semibold text-[#E8611A] hover:text-[#D44010] flex items-center gap-1 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                  Preview Sample
-                  <ArrowRight className="ml-2 h-3 w-3 sm:h-3.5 sm:w-3.5" />
+                  Preview Sample →
                 </button>
               </div>
             </div>
@@ -1957,25 +1976,27 @@ const PrintManagement = ({ orderData }: PrintManagementProps) => {
             {printHistory.length > 0 && (
               <div className="mt-4">
                 <button
+                  type="button"
                   onClick={() => setShowPrintHistory(!showPrintHistory)}
-                    className="flex items-center text-sm font-medium text-[#D63031]"
+                  className="flex items-center text-sm font-medium text-[#E8611A] hover:text-[#D44010]"
                 >
                   <RotateCcw className="mr-2 h-4 w-4" />
                   {showPrintHistory ? "Hide" : "Show"} recent bills
                 </button>
 
                 {showPrintHistory && (
-                  <div className="mt-2.5 rounded-lg border border-slate-200 bg-slate-50 p-2 sm:rounded-xl sm:p-2.5">
-                    <div className="mb-2 text-[11px] font-medium uppercase tracking-[0.14em] text-gray-500 sm:text-xs sm:tracking-[0.18em]">Recent Bills</div>
+                  <div className="mt-2.5 rounded-lg border border-slate-200 bg-slate-50 p-2.5">
+                    <div className="mb-2 text-[10px] font-semibold uppercase tracking-[0.4px] text-gray-500">Recent Bills</div>
                     <div className="flex flex-wrap gap-2">
                       {printHistory.map((id) => (
                         <button
                           key={id}
+                          type="button"
                           onClick={() => {
                             setBillId(id)
                             setShowPrintHistory(false)
                           }}
-                          className="rounded-full border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-gray-700 transition hover:border-slate-300 hover:bg-slate-50 sm:px-3 sm:py-1 sm:text-xs"
+                          className="rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-medium text-gray-700 transition hover:border-slate-300 hover:bg-slate-50"
                         >
                           {id}
                         </button>
@@ -1988,62 +2009,66 @@ const PrintManagement = ({ orderData }: PrintManagementProps) => {
           </div>
           )}
 
-          <div className="rounded-[16px] border border-slate-200 bg-white p-2.5 shadow-sm sm:rounded-[20px] sm:p-4">
+          <div className="rounded-[16px] border border-slate-200 bg-white p-4 sm:p-7 md:p-8 shadow-sm w-full mt-5">
             <div className="flex items-start justify-between gap-4">
               <div className="flex items-center gap-2 text-gray-900">
-                <MapPin className="h-4 w-4 text-[#D63031]" />
+                <MapPin className="h-4 w-4 text-[#E8611A]" />
                 <div>
-                  <h3 className="text-lg font-bold tracking-tight sm:text-xl">Settings</h3>
-                  <p className="text-[11px] text-gray-500 sm:text-xs">Address and label configuration</p>
+                  <h3 className="text-base font-medium tracking-tight">Settings</h3>
+                  <p className="text-[11px] text-gray-500">Address and label configuration</p>
                 </div>
               </div>
 
               <button
+                type="button"
                 onClick={() => {
                   setIsEditingAddress(true)
                   setShowTemplateEdit(true)
                 }}
-                className="text-sm font-semibold text-[#D63031] transition hover:text-[#b92c2d]"
+                className="text-sm font-semibold text-[#E8611A] transition hover:text-[#D44010]"
               >
                 Edit
               </button>
             </div>
 
-            <div className="mt-2.5 grid gap-2.5 sm:mt-3 sm:gap-3 lg:grid-cols-[minmax(0,1fr)_260px]">
-              <div className="space-y-2">
+            <div className="mt-4 grid gap-5 grid-cols-1 md:grid-cols-[1fr_260px]">
+              <div className="space-y-1.5">
                 {isAddressSaved ? (
                   <>
-                    <p className="text-sm font-semibold text-gray-900 sm:text-base">{fromAddress.name}</p>
-                    <p className="text-xs text-gray-600 sm:text-sm">{fromAddress.street}</p>
-                    <p className="text-xs text-gray-600 sm:text-sm">
+                    <p className="text-sm font-semibold text-gray-900">{fromAddress.name}</p>
+                    <p className="text-xs text-gray-600">{fromAddress.street}</p>
+                    <p className="text-xs text-gray-600">
                       {fromAddress.city}, {fromAddress.state}
                     </p>
-                    <p className="text-xs text-gray-600 sm:text-sm">{fromAddress.zipCode}</p>
-                    <p className="text-xs text-gray-600 sm:text-sm">Phone: {fromAddress.phone}</p>
+                    <p className="text-xs text-gray-600">{fromAddress.zipCode}</p>
+                    <p className="text-xs text-gray-600">Phone: {fromAddress.phone}</p>
                   </>
                 ) : (
-                  <div className="rounded-lg border border-dashed border-slate-200 bg-slate-50 p-2.5 text-xs text-gray-600 sm:rounded-xl sm:p-3 sm:text-sm">
+                  <div className="rounded-lg border border-dashed border-slate-200 bg-slate-50 p-3 text-xs text-gray-600">
                     No address saved yet. Use Edit to add the shipping-from address and choose your label size.
                   </div>
                 )}
               </div>
 
-              <div className="rounded-lg border border-slate-200 bg-slate-50 p-2.5 sm:rounded-xl sm:p-3">
-                <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-gray-500 sm:text-xs sm:tracking-[0.18em]">Selected Format</p>
-                <p className="mt-1.5 text-sm font-semibold text-gray-900 sm:text-base">
-                  {selectedTemplate?.name || "No template selected"}
-                </p>
-                {selectedTemplate?.description && (
-                  <p className="mt-1 text-[11px] text-gray-500 sm:text-xs">{selectedTemplate.description}</p>
-                )}
-                <div className="mt-2.5 overflow-hidden rounded-lg border border-slate-200 bg-white sm:mt-3 sm:rounded-xl">
-                  <div className="h-20 sm:h-24">{selectedTemplate ? renderTemplatePreview(selectedTemplate) : null}</div>
+              <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 flex flex-col justify-between">
+                <div>
+                  <p className="text-[10px] font-semibold uppercase tracking-[0.4px] text-gray-500">Selected Format</p>
+                  <p className="mt-1.5 text-sm font-semibold text-gray-900">
+                    {selectedTemplate?.name || "No template selected"}
+                  </p>
+                  {selectedTemplate?.description && (
+                    <p className="mt-1 text-[10px] text-gray-500">{selectedTemplate.description}</p>
+                  )}
+                </div>
+                <div className="mt-2.5 overflow-hidden rounded-lg border border-slate-200 bg-white">
+                  <div className="h-20">{selectedTemplate ? renderTemplatePreview(selectedTemplate) : null}</div>
                 </div>
               </div>
             </div>
 
-            <div className="mt-3 flex flex-col gap-2 border-t border-slate-200 pt-2.5 sm:mt-4 sm:gap-2.5 sm:pt-3 sm:flex-row">
+            <div className="mt-6 flex justify-start border-t border-slate-100 pt-4">
               <button
+                type="button"
                 onClick={async () => {
                   try {
                     setIsLoading(true)
@@ -2066,7 +2091,7 @@ const PrintManagement = ({ orderData }: PrintManagementProps) => {
                   }
                 }}
                 disabled={bills === 0 || !isAddressSaved || !selectedTemplate}
-                className="rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-sm font-semibold text-gray-700 transition hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-50 sm:rounded-xl sm:px-4 sm:py-2.5 sm:text-sm"
+                className="h-11 rounded-lg bg-gradient-to-r from-[#E8611A] to-[#D44010] px-6 text-xs font-semibold text-white shadow-sm transition hover:opacity-95 disabled:bg-[#F9C8A8] disabled:from-[#F9C8A8] disabled:to-[#F9C8A8] disabled:cursor-not-allowed min-w-[180px] w-auto"
               >
                 Download All PDFs
               </button>
@@ -2248,7 +2273,7 @@ const PrintManagement = ({ orderData }: PrintManagementProps) => {
   }
 
   return (
-    <div className="container mx-auto max-w-4xl px-2 sm:px-3 py-4">
+    <div className="w-full py-3 pb-24 bg-slate-50">
       <div className="mb-4">
         {step === 2 && (
           <button className="mt-2 flex items-center text-[#D63031]" onClick={() => setStep(1)}>

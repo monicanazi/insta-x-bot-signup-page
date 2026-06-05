@@ -591,7 +591,7 @@ export default function LiveChat() {
     if (!wsService.isConnected()) {
       const appUrl = window.location.hostname === 'localhost'
         ? 'http://localhost:5000'
-        : (process.env.REACT_APP_API_URL || 'https://enable-duckbill-lushly.ngrok-free.dev');
+        : (process.env.REACT_APP_API_URL || 'https://app.instaxbot.com');
       wsService.connect(appUrl);
     }
 
