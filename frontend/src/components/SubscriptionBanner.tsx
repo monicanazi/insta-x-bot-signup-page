@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import axios from 'axios';
 import { useNavigate } from 'react-router-dom';
 
-const BASE_URL = 'https://enable-duckbill-lushly.ngrok-free.dev';
+const BASE_URL = 'https://app.instaxbot.com';
 
 export function SubscriptionBanner() {
   const [sub, setSub] = useState<{ status: string; daysRemaining: number; plan: string } | null>(null);

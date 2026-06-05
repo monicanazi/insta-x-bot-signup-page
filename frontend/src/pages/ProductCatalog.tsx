@@ -78,7 +78,7 @@ const ProductCatalog: React.FC<ProductCatalogProps> = ({ bypassTokenCheck = fals
 
   // Define appUrl using useMemo to prevent recreating on every render
   const appUrl = useMemo(() => {
-    return process.env.REACT_APP_API_URL || 'https://enable-duckbill-lushly.ngrok-free.dev';
+    return process.env.REACT_APP_API_URL || 'https://app.instaxbot.com';
   }, []);
 
   // Create axios instance with useMemo

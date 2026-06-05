@@ -56,7 +56,7 @@ export default function NotificationIcon() {
 
     wsService.addMessageHandler(handleWebSocketMessage);
 
-    const wsUrl = `https://enable-duckbill-lushly.ngrok-free.dev`;
+    const wsUrl = `https://app.instaxbot.com`;
     wsService.connect(wsUrl);
 
     wsService.onConnect(() => {

@@ -5,7 +5,7 @@ import { Input } from "@/components/ui/input";
 import axios from 'axios';
 import { useNavigate } from 'react-router-dom';
 
-const BASE_URL = 'https://enable-duckbill-lushly.ngrok-free.dev';
+const BASE_URL = 'https://app.instaxbot.com';
 
 interface Notification {
   _id: string;

@@ -22,7 +22,7 @@ interface TemplateMessage {
 const MAX_BODY_LENGTH = 1024;
 const MAX_WORKFLOWS = 3;
 
-const API_BASE_URL = process.env.REACT_APP_API_URL || 'https://enable-duckbill-lushly.ngrok-free.dev';
+const API_BASE_URL = process.env.REACT_APP_API_URL || 'https://app.instaxbot.com';
 
 const InstaxBot: React.FC = () => {
   const [messageTemplate, setMessageTemplate] = useState<MessageTemplateProps>({

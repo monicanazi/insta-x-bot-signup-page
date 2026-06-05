@@ -58,7 +58,7 @@ module.exports = {
   shopUrl: process.env.SHOP_URL || "https://www.originalcoastclothing.com",
 
   // URL of your app domain. Will be automatically updated.
-  appUrl: process.env.APP_URL || "https://enable-duckbill-lushly.ngrok-free.dev",
+  appUrl: process.env.APP_URL || "https://app.instaxbot.com",
 
   // Preferred port (default to 3000)
   port: process.env.PORT || 80,

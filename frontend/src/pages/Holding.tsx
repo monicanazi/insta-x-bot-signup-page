@@ -31,7 +31,7 @@ interface StatusBadgeProps {
 }
 
 // Configuration
-const API_BASE_URL = 'https://enable-duckbill-lushly.ngrok-free.dev/api';
+const API_BASE_URL = 'https://app.instaxbot.com/api';
 const ENDPOINTS = {
   ORDER_DETAILS: `${API_BASE_URL}/holdingroute/details`,
   UPDATE_HOLDING: `${API_BASE_URL}/holdingroute/update-holding`,

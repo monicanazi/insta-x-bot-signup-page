@@ -128,7 +128,7 @@ const {
 // Configuration
 //global.tenantVectorDBs = {};
 const config = require("../services/config");
-const appUrl = process.env.APP_URL || 'https://enable-duckbill-lushly.ngrok-free.dev';
+const appUrl = process.env.APP_URL || 'https://app.instaxbot.com';
 const regex = /\w+/g;
 const { Worker } = require('worker_threads');
 const { clients } = require('./messageRoutes');
@@ -5001,10 +5001,10 @@ async function handlePayload(payload, senderID, tenentId, recipientID, title, us
           }
         }
 
-        let productcatalogurl = 'https://enable-duckbill-lushly.ngrok-free.dev/productcatalog';
+        let productcatalogurl = 'https://app.instaxbot.com/productcatalog';
         if (catalogtype === "size-variation") {
 
-          productcatalogurl = 'https://enable-duckbill-lushly.ngrok-free.dev/productcatalogsize'
+          productcatalogurl = 'https://app.instaxbot.com/productcatalogsize'
         }
 
         const firstresponse = {
