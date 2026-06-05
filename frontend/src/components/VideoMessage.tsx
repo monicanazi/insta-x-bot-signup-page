@@ -82,7 +82,7 @@ const VideoMessage: React.FC<VideoMessageProps> = ({
       }
 
       try {
-        const baseUrl = process.env.REACT_APP_API_URL || 'https://app.instaxbot.com';
+        const baseUrl = process.env.REACT_APP_API_URL || 'https://enable-duckbill-lushly.ngrok-free.dev';
         const proxyUrl = `${baseUrl}/api/imageproxyroutes/proxy-video`;
 
         if (sourceVideoUrl) {

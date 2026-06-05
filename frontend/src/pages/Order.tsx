@@ -156,7 +156,7 @@ const OrderManagement = () => {
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  const API_BASE_URL = 'https://app.instaxbot.com/api';
+  const API_BASE_URL = 'https://enable-duckbill-lushly.ngrok-free.dev/api';
 
   const statusOptions = [
     'CREATED', 'PENDING', 'PROCESSING', 'PAID',

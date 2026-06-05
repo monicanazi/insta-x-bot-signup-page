@@ -209,7 +209,7 @@ const Tracking: React.FC<{ onBack?: () => void }> = ({ onBack }) => {
                 confirmOverride: true
             };
 
-            const response = await fetch('https://app.instaxbot.com/api/trackingroute/force-update-tracking', {
+            const response = await fetch('https://enable-duckbill-lushly.ngrok-free.dev/api/trackingroute/force-update-tracking', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(requestBody)
@@ -251,7 +251,7 @@ const Tracking: React.FC<{ onBack?: () => void }> = ({ onBack }) => {
                 tenentId
             };
 
-            const response = await fetch('https://app.instaxbot.com/api/trackingroute/update-tracking', {
+            const response = await fetch('https://enable-duckbill-lushly.ngrok-free.dev/api/trackingroute/update-tracking', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(requestBody)

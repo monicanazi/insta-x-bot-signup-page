@@ -112,7 +112,7 @@ const openai = new OpenAI({
 });
 const appUrl =
   process.env.APP_URL ||
-  "https://app.instaxbot.com";
+  "https://enable-duckbill-lushly.ngrok-free.dev";
 const regex = /\w+/g;
 let vectorDB = [];
 const config = require("../services/config");

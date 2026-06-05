@@ -50,7 +50,7 @@ export default function FileUpload() {
     try {
 
       const response = await axios.post(
-        'https://app.instaxbot.com/api/fileuploadroute/upload',
+        'https://enable-duckbill-lushly.ngrok-free.dev/api/fileuploadroute/upload',
         formData,
         {
           headers: {

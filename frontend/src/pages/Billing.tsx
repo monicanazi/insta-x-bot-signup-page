@@ -12,7 +12,7 @@ declare global {
   interface Window { Razorpay: any; }
 }
 
-const BASE_URL = 'https://app.instaxbot.com';
+const BASE_URL = 'https://enable-duckbill-lushly.ngrok-free.dev';
 const authHeaders = () => ({ Authorization: `Bearer ${localStorage.getItem('token')}` });
 
 interface SubStatus {

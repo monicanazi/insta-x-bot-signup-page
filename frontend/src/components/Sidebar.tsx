@@ -65,7 +65,7 @@ export default function Sidebar({ isOpen: isOpenProp, onToggle }: SidebarProps) 
       try {
         const token = localStorage.getItem("token");
         if (!token) return;
-        const res = await fetch("https://app.instaxbot.com/api/instagram_authroute/status", {
+        const res = await fetch("https://enable-duckbill-lushly.ngrok-free.dev/api/instagram_authroute/status", {
           headers: {
             "Authorization": `Bearer ${token}`,
             "ngrok-skip-browser-warning": "true"

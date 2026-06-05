@@ -3,7 +3,7 @@ import { Key, Plus, Trash2, Eye, EyeOff, Copy, Check, AlertCircle, BarChart3, Sh
 import Swal from 'sweetalert2';
 
 // Configuration
-const API_BASE_URL = process.env.REACT_APP_API_URL || 'https://app.instaxbot.com';
+const API_BASE_URL = process.env.REACT_APP_API_URL || 'https://enable-duckbill-lushly.ngrok-free.dev';
 
 // Helper function to get tenentId from localStorage
 const getTenentId = () => {

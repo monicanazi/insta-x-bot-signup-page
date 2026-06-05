@@ -100,7 +100,7 @@ const ProductInventory: React.FC = () => {
     try {
       const tenentId = localStorage.getItem('tenentid');
       const response = await axios.get(
-        'https://app.instaxbot.com/api/productinventoryroute/inventory',
+        'https://enable-duckbill-lushly.ngrok-free.dev/api/productinventoryroute/inventory',
         { params: { tenentId } }
       );
       if (response.data && response.data.products) {
@@ -180,7 +180,7 @@ const ProductInventory: React.FC = () => {
     try {
       const tenentId = localStorage.getItem('tenentid');
       const status = calculateStatus(editingProduct.quantityInStock, editingProduct.threshold);
-      await axios.put(`https://app.instaxbot.com/api/productinventoryroute/inventory/${editingProduct.id}`, {
+      await axios.put(`https://enable-duckbill-lushly.ngrok-free.dev/api/productinventoryroute/inventory/${editingProduct.id}`, {
         id: editingProduct.id, tenentId,
         productName: editingProduct.productName, sku: editingProduct.sku,
         units: [{ unit: editingProduct.unitSize, price: editingProduct.price }],
@@ -207,7 +207,7 @@ const ProductInventory: React.FC = () => {
       if (result.isConfirmed) {
         try {
           const tenentId = localStorage.getItem('tenentid');
-          await axios.delete(`https://app.instaxbot.com/api/productinventoryroute/inventory/${id}`, { params: { tenentId } });
+          await axios.delete(`https://enable-duckbill-lushly.ngrok-free.dev/api/productinventoryroute/inventory/${id}`, { params: { tenentId } });
           const updated = products.filter(p => p.id !== id);
           setProducts(updated); applyFilters(searchTerm, activeFilter, updated);
           Swal.fire('Deleted!', 'Product removed from inventory.', 'success');
@@ -236,7 +236,7 @@ const ProductInventory: React.FC = () => {
           if (!product) return;
           const newQuantity = product.quantityInStock + quantity;
           const status = calculateStatus(newQuantity, product.threshold);
-          await axios.post(`https://app.instaxbot.com/api/productinventoryroute/inventory/${id}/restock`, {
+          await axios.post(`https://enable-duckbill-lushly.ngrok-free.dev/api/productinventoryroute/inventory/${id}/restock`, {
             tenentId, addQuantity: quantity, newTotal: newQuantity,
             lastRestocked: new Date().toISOString().split('T')[0]
           });
