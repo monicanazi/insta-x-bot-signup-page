@@ -124,7 +124,7 @@ router.get('/auth/instagram/callback', async (req, res) => {
             const user_id = useriddata.user_id;
             console.log("userid", user_id)
             const accountType = (useriddata.account_type || '').toUpperCase();
-            if (accountType !== 'BUSINESS' && accountType !== 'CREATOR') {
+            if (accountType !== 'BUSINESS' && accountType !== 'CREATOR' && accountType !== 'MEDIA_CREATOR') {
               res.send(`
                 <html>
                   <head>

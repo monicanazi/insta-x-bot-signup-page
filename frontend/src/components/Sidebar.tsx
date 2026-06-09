@@ -38,69 +38,23 @@ interface SidebarProps {
 
 // ─── Sidebar ─────────────────────────────────────────────────────────────────
 export default function Sidebar({ isOpen: isOpenProp, onToggle }: SidebarProps) {
-  const [isMobile, setIsMobile] = useState(false);
-  const [isHovering, setIsHovering] = useState(false);
+  const [isMobile, setIsMobile]         = useState(false);
+  const [isHovering, setIsHovering]     = useState(false);
   const [expandedMenus, setExpandedMenus] = useState<string[]>([]);
   const [hoveredSubMenu, setHoveredSubMenu] = useState<string | null>(null);
-  const [hidden, setHidden] = useState(false);
-  const [currentPlan, setCurrentPlan] = useState<string>("Pro");
+  const [hidden, setHidden]             = useState(false);
+  const [currentPlan, setCurrentPlan]   = useState<string>("Pro");
 
-  const scrollRef = useRef<HTMLDivElement>(null);
+  const scrollRef  = useRef<HTMLDivElement>(null);
   const sidebarRef = useRef<HTMLDivElement>(null);
   const lastScrollY = useRef(0);
 
   const location = useLocation();
-  const navigate = useNavigate();
+  const navigate  = useNavigate();
 
   const isOpen = isMobile ? isOpenProp : isHovering;
-  const type = localStorage.getItem("type");
+  const type   = localStorage.getItem("type");
   const tenentId = localStorage.getItem("tenentid");
-
-  const [isInstagramConnected, setIsInstagramConnected] = useState<boolean>(
-    () => localStorage.getItem("instagramConnected") === "true"
-  );
-
-  useEffect(() => {
-    const checkStatus = async () => {
-      try {
-        const token = localStorage.getItem("token");
-        if (!token) return;
-        const res = await fetch("https://app.instaxbot.com/api/instagram_authroute/status", {
-          headers: {
-            "Authorization": `Bearer ${token}`,
-            "ngrok-skip-browser-warning": "true"
-          }
-        });
-        const data = await res.json();
-        if (data && typeof data.connected === 'boolean') {
-          setIsInstagramConnected(data.connected);
-          localStorage.setItem("instagramConnected", String(data.connected));
-        }
-      } catch (error) {
-        console.error("Error checking Instagram status in sidebar:", error);
-      }
-    };
-
-    checkStatus();
-
-    const handleStatusChange = (e: Event) => {
-      const customEvent = e as CustomEvent<{ connected: boolean }>;
-      if (customEvent && customEvent.detail && typeof customEvent.detail.connected === 'boolean') {
-        setIsInstagramConnected(customEvent.detail.connected);
-      } else {
-        const connectedVal = localStorage.getItem("instagramConnected") === "true";
-        setIsInstagramConnected(connectedVal);
-      }
-    };
-
-    window.addEventListener("instagram-status-changed", handleStatusChange);
-    window.addEventListener("storage", handleStatusChange);
-
-    return () => {
-      window.removeEventListener("instagram-status-changed", handleStatusChange);
-      window.removeEventListener("storage", handleStatusChange);
-    };
-  }, []);
 
   const getTenantPlan = () => {
     try {
@@ -244,13 +198,13 @@ export default function Sidebar({ isOpen: isOpenProp, onToggle }: SidebarProps) 
   const getNavItems = (): NavItem[] => {
     const isFreePlan = currentPlan === "Free";
     const items: NavItem[] = [
-      { name: "Dashboard", icon: Home, path: "/dashboard" },
-      { name: "Live Chat", icon: MessageCircle, path: "/live-chat", locked: !isInstagramConnected },
-      { name: "Comments Chat", icon: MessageSquareDot, path: "/comments_chat", locked: !isInstagramConnected },
-      { name: "Instagram Automation", icon: MessageSquareMore, path: "/allcomments_automation", locked: !isInstagramConnected },
-      { name: "Products", icon: Boxes, path: "/product-inventory", locked: isFreePlan },
-      { name: "Fullfillment", icon: Truck, path: "/fullfillment", locked: isFreePlan },
-      { name: "Setting", icon: Settings, path: "/setting" },
+      { name: "Dashboard",            icon: Home,              path: "/dashboard" },
+      { name: "Live Chat",            icon: MessageCircle,     path: "/live-chat" },
+      { name: "Comments Chat",        icon: MessageSquareDot,  path: "/comments_chat" },
+      { name: "Instagram Automation", icon: MessageSquareMore, path: "/allcomments_automation" },
+      { name: "Products",             icon: Boxes,             path: "/product-inventory", locked: isFreePlan },
+      { name: "Fullfillment",         icon: Truck,             path: "/fullfillment", locked: isFreePlan },
+      { name: "Setting",              icon: Settings,          path: "/setting", locked: isFreePlan },
     ];
     if (type === "size-variation") {
       const idx = items.findIndex(i => i.name === "Products");
@@ -261,9 +215,9 @@ export default function Sidebar({ isOpen: isOpenProp, onToggle }: SidebarProps) 
 
   const mobileNavItems = [
     { name: "Home", icon: Home, path: "/dashboard" },
-    { name: "Auto", icon: Zap, path: "/allcomments_automation", locked: !isInstagramConnected },
-    { name: "Chat", icon: MessageCircle, path: "/live-chat", locked: !isInstagramConnected },
-    { name: "Fullfillment", icon: Truck, path: "/fullfillment", locked: currentPlan === "Free" },
+    { name: "Auto", icon: Zap, path: "/allcomments_automation" },
+    { name: "Chat", icon: MessageCircle, path: "/live-chat" },
+    { name: "Fulfil", icon: Truck, path: "/fullfillment", locked: currentPlan === "Free" },
     {
       name: "Store",
       icon: Boxes,
@@ -273,9 +227,9 @@ export default function Sidebar({ isOpen: isOpenProp, onToggle }: SidebarProps) 
   ];
 
   const bottomNavItems: NavItem[] = [
-    { name: "Terms & Condition", icon: ShieldCheck, path: "/terms" },
-    { name: "Privacy Policy", icon: ReceiptText, path: "/policy" },
-    { name: "My Profile", icon: CircleUserRound, path: "/profile" },
+    { name: "Terms & Condition", icon: ShieldCheck,     path: "/terms" },
+    { name: "Privacy Policy",    icon: ReceiptText,     path: "/policy" },
+    { name: "My Profile",        icon: CircleUserRound, path: "/profile" },
   ];
 
   const activeIndex = mobileNavItems.findIndex(item => location.pathname.includes(item.path));
@@ -283,11 +237,11 @@ export default function Sidebar({ isOpen: isOpenProp, onToggle }: SidebarProps) 
   // ── render nav items (sidebar) ────────────────────────────────────────────
   const renderNavItems = (items: NavItem[]) =>
     items.map((item) => {
-      const isChildActive = item.children?.some(child => location.pathname === child.path);
+      const isChildActive  = item.children?.some(child => location.pathname === child.path);
       const isParentActive = location.pathname === item.path || isChildActive;
-      const IconComponent = item.icon;
-      const hasChildren = item.children && item.children.length > 0;
-      const isExpanded = expandedMenus.includes(item.name);
+      const IconComponent  = item.icon;
+      const hasChildren    = item.children && item.children.length > 0;
+      const isExpanded     = expandedMenus.includes(item.name);
       const isSubmenuVisible = isExpanded || (isOpen && hoveredSubMenu === item.name);
       const isLocked = Boolean(item.locked);
       const activeBg = "bg-gradient-to-r from-[#C90000] via-[#D74100] to-[#DF7701]";
@@ -304,7 +258,7 @@ export default function Sidebar({ isOpen: isOpenProp, onToggle }: SidebarProps) 
             className={`
               flex items-center rounded-xl transition-all duration-200
               ${isLocked
-                ? "text-gray-400 bg-gray-50 pointer-events-none opacity-60 cursor-not-allowed"
+                ? "text-gray-400 bg-gray-50"
                 : isParentActive
                   ? `${activeBg} shadow-sm`
                   : "text-gray-600 hover:bg-orange-50 hover:text-[#E86C15]"}
@@ -450,7 +404,7 @@ export default function Sidebar({ isOpen: isOpenProp, onToggle }: SidebarProps) 
           initial="visible"
           variants={{
             visible: { y: 0, opacity: 1, scale: 1 },
-            hidden: { y: 120, opacity: 0, scale: 0.98 },
+            hidden:  { y: 120, opacity: 0, scale: 0.98 },
           }}
           animate={hidden ? "hidden" : "visible"}
           transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
@@ -469,25 +423,22 @@ export default function Sidebar({ isOpen: isOpenProp, onToggle }: SidebarProps) 
                 transition={{ type: "spring", stiffness: 400, damping: 32 }}
                 style={{
                   width: `calc((100% - 16px) / 5)`,
-                  left: `calc(8px + (${activeIndex} * (100% - 16px) / 5))`,
+                  left:  `calc(8px + (${activeIndex} * (100% - 16px) / 5))`,
                 }}
               />
             )}
 
             {mobileNavItems.map((item, idx) => {
               const isActive = activeIndex === idx;
-              const isChat = item.name === "Chat";
+              const isChat   = item.name === "Chat";
               const isLocked = Boolean(item.locked);
 
               if (isChat) {
                 return (
                   <button
                     key={item.name}
-                    onClick={() => {
-                      if (isLocked) return;
-                      navigate(item.path);
-                    }}
-                    className={`relative z-20 flex flex-1 flex-col items-center outline-none ${isLocked ? "opacity-50 cursor-not-allowed" : ""}`}
+                    onClick={() => navigate(item.path)}
+                    className="relative z-20 flex flex-1 flex-col items-center outline-none"
                     style={{ marginTop: -36 }}
                   >
                     <div
@@ -510,8 +461,9 @@ export default function Sidebar({ isOpen: isOpenProp, onToggle }: SidebarProps) 
                         `}
                       >
                         <div
-                          className={`flex items-center justify-center w-[50px] h-[50px] rounded-full transition-all duration-300 ${isActive ? "border-2 border-orange-400 bg-white" : "bg-white"
-                            }`}
+                          className={`flex items-center justify-center w-[50px] h-[50px] rounded-full transition-all duration-300 ${
+                            isActive ? "border-2 border-orange-400 bg-white" : "bg-white"
+                          }`}
                         >
                           <img src={chatLogo} alt="Chat" className="w-7 h-7 object-contain" />
                         </div>
@@ -534,11 +486,8 @@ export default function Sidebar({ isOpen: isOpenProp, onToggle }: SidebarProps) 
               return (
                 <button
                   key={item.name}
-                  onClick={() => {
-                    if (isLocked) return;
-                    navigate(item.path);
-                  }}
-                  className={`relative z-10 flex flex-1 flex-col items-center justify-center gap-1 outline-none ${isLocked ? "opacity-50 cursor-not-allowed" : ""}`}
+                  onClick={() => navigate(item.path)}
+                  className="relative z-10 flex flex-1 flex-col items-center justify-center gap-1 outline-none"
                 >
                   <motion.div
                     animate={{ scale: isActive && !isLocked ? 1.15 : 1, y: isActive && !isLocked ? -1 : 0 }}
@@ -547,8 +496,9 @@ export default function Sidebar({ isOpen: isOpenProp, onToggle }: SidebarProps) 
                     <item.icon size={22} strokeWidth={isActive ? 2.5 : 2} />
                   </motion.div>
                   <span
-                    className={`text-[10px] font-bold uppercase tracking-tight transition-colors duration-200 ${isLocked ? "text-slate-300" : isActive ? "text-white" : "text-slate-500"
-                      }`}
+                    className={`text-[10px] font-bold uppercase tracking-tight transition-colors duration-200 ${
+                      isLocked ? "text-slate-300" : isActive ? "text-white" : "text-slate-500"
+                    }`}
                   >
                     {item.name}
                   </span>
@@ -567,4 +517,3 @@ export default function Sidebar({ isOpen: isOpenProp, onToggle }: SidebarProps) 
     </>
   );
 }
-

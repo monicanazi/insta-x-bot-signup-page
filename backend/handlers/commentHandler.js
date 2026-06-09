@@ -487,7 +487,8 @@ async function updateCommentUserProfile(userData, senderID, tenentId) {
   }
 }
 
-// ── sendInstagramPublicReply ──────────────────────────────────────
+// ── sendInstagramPublicReply ─────────────────────────────────────
+
 async function sendInstagramPublicReply(commentId, userAccessToken, messageText, tenentId, igProAccountId) {
   try {
     const response = await axios({
@@ -497,7 +498,7 @@ async function sendInstagramPublicReply(commentId, userAccessToken, messageText,
         'Content-Type': 'application/json',
         Authorization: `Bearer ${userAccessToken}`
       },
-      data: { message: messageText },
+      data: { message: messageText },   // ✅ body, not params
       timeout: 15000
     });
     console.log(`✅ Public reply posted for tenant ${tenentId}:`, response.data);
@@ -836,8 +837,8 @@ async function handleNotFollower(
   commentId,
   igProAccountId,
   userAccessToken,
-  productcatalogurl,
-  securityaccessToken,
+  productcatalogurl,      // ← DELETE THIS LINE
+  securityaccessToken, 
   userName,  // Added parameter
   timestamp  // Added parameter
 ) {

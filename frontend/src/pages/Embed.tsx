@@ -88,7 +88,7 @@ export default function Embed() {
     console.log('Embed page initiating Instagram connection with redirect URI:', dynamicRedirectUri);
     const instagramOAuthUrl =
       'https://www.instagram.com/oauth/authorize?enable_fb_login=0&force_authentication=1&' +
-      `client_id=1628360401362198&redirect_uri=${dynamicRedirectUri}&response_type=code&scope=instagram_business_basic%2Cinstagram_business_manage_messages%2Cinstagram_business_manage_comments&state=${tenantId || ''}`;
+      `client_id=1577839799518386&redirect_uri=${dynamicRedirectUri}&response_type=code&scope=instagram_business_basic%2Cinstagram_business_manage_messages%2Cinstagram_business_manage_comments&state=${tenantId || ''}`;
 
     const popupWidth = 600;
     const popupHeight = 700;

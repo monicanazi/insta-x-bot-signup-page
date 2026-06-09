@@ -4,6 +4,57 @@ const { clients } = require('../routes/messageRoutes');
 const rateLimiter = require('../services/rateLimitService');
 const processedMessagesapp = new Set();
 
+async function sendNewComment(commentData, tenentId) {
+  try {
+    const data = {
+      commentId:   commentData.commentId,
+      senderId:    commentData.senderId,
+      username:    commentData.username,
+      message:     commentData.message,
+      response:    commentData.response || '',
+      mediaId:     commentData.mediaId,
+      recipientId: commentData.recipientId,
+      Timestamp:   commentData.Timestamp,
+      tenentId:    commentData.tenentId,
+      responseType: commentData.responseType || 'none'
+    };
+
+    console.log(`Connected WebSocket Clients: ${clients.size}`);
+
+    let sent = false;
+    clients.forEach((ws, clientId) => {
+      console.log(`Checking client ${clientId}...`);
+
+      if (clientId.startsWith(tenentId) && ws.readyState === WebSocket.OPEN) {
+        console.log(`Sending 'new_comment' WebSocket message to client ${clientId}`);
+
+        ws.send(JSON.stringify({
+          type: 'new_comment',
+          tenentId: tenentId,
+          comment: data
+        }), (err) => {
+          if (err) {
+            console.error(`Error sending comment to client ${clientId}:`, err);
+          } else {
+            console.log(`Comment successfully sent to client ${clientId}`);
+            sent = true;
+          }
+        });
+      } else {
+        console.log(`Skipping client ${clientId}: WebSocket not open or doesn't match tenant.`);
+      }
+    });
+
+    if (!sent) {
+      console.warn(`No clients received 'new_comment' WebSocket message. Clients may not be connected.`);
+    }
+
+  } catch (error) {
+    console.error('Error sending new comment notification:', error);
+  }
+}
+
+
 async function sendNewContact(newUser, tenentId, senderID) {
   try {
     // Get the last message for this user
@@ -251,5 +302,6 @@ module.exports = {
   sendNewContact,
   sendNewMessage,
   sendChatModeUpdate,
-  sendNotificationUpdate
+  sendNotificationUpdate,
+ sendNewComment 
 };
