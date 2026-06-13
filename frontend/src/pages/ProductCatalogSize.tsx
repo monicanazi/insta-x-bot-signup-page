@@ -85,7 +85,7 @@ const ProductCatalogSize: React.FC<ProductCatalogProps> = ({ bypassTokenCheck = 
   const [showModal, setShowModal] = useState(false);
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
 
-  const appUrl = useMemo(() => process.env.REACT_APP_API_URL || 'https://app.instaxbot.com', []);
+  const appUrl = useMemo(() => process.env.REACT_APP_API_URL || 'https://nonevangelically-frazzled-sylvie.ngrok-free.dev', []);
   const axiosInstance = useMemo(() => axios.create({ baseURL: appUrl }), [appUrl]);
 
   // Handle unit selection for dropdowns

@@ -112,7 +112,7 @@ const openai = new OpenAI({
 });
 const appUrl =
   process.env.APP_URL ||
-  "https://app.instaxbot.com";
+  "https://nonevangelically-frazzled-sylvie.ngrok-free.dev";
 const regex = /\w+/g;
 let vectorDB = [];
 const config = require("../services/config");
@@ -164,7 +164,8 @@ const instagramAuthMiddleware = (req, res, next) => {
   const publicPaths = [
     "/auth/instagram/callback",
     "/auth/instagram/deauthorize",
-    "/auth/instagram/data_deletion"
+    "/auth/instagram/data_deletion",
+    "/client-id"
   ];
   if (publicPaths.some(path => req.path.startsWith(path))) {
     return next();

@@ -84,7 +84,7 @@ const ImageMessage: React.FC<ImageMessageProps> = ({
       }
 
       try {
-        const baseUrl = process.env.REACT_APP_API_URL || 'https://app.instaxbot.com';
+        const baseUrl = process.env.REACT_APP_API_URL || 'https://nonevangelically-frazzled-sylvie.ngrok-free.dev';
         const proxyUrl = `${baseUrl}/api/imageproxyroutes/proxy-image`;
 
         if (sourceImageUrl) {

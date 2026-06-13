@@ -5,7 +5,7 @@ const InstaxBotSystemMenu = require('../models/InstaxBotSystemMenu');
 const Signup = require('../models/Signup');
 
 // Add the app URL configuration
-const appUrl = process.env.APP_URL || 'https://app.instaxbot.com';
+const appUrl = process.env.APP_URL || 'https://nonevangelically-frazzled-sylvie.ngrok-free.dev';
 
 // ============================================
 // MIDDLEWARE FUNCTIONS

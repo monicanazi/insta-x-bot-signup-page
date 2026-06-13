@@ -5,7 +5,7 @@ import { Input } from "@/components/ui/input";
 import axios from 'axios';
 import { useNavigate } from 'react-router-dom';
 
-const BASE_URL = 'https://app.instaxbot.com';
+const BASE_URL = 'https://nonevangelically-frazzled-sylvie.ngrok-free.dev';
 
 interface Notification {
   _id: string;

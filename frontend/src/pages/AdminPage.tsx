@@ -37,7 +37,7 @@ export default function AdminPage() {
   const fetchUsers = async () => {
     try {
       const token = localStorage.getItem('token');
-      const response = await axios.get('https://app.instaxbot.com/api/auth/users', {
+      const response = await axios.get('https://nonevangelically-frazzled-sylvie.ngrok-free.dev/api/auth/users', {
         headers: { Authorization: `Bearer ${token}` }
       });
       const initializedUsers = response.data.map((u: User) => ({
@@ -59,7 +59,7 @@ export default function AdminPage() {
       const tenentId = localStorage.getItem('tenentid');
       setLoading(true);
       const response = await axios.put(
-        `https://app.instaxbot.com/api/auth/users/${userId}/block`,
+        `https://nonevangelically-frazzled-sylvie.ngrok-free.dev/api/auth/users/${userId}/block`,
         { currentStatus, tenentId },
         { headers: { Authorization: `Bearer ${token}` } }
       );
@@ -82,7 +82,7 @@ export default function AdminPage() {
     try {
       const token = localStorage.getItem('token');
       const response = await axios.patch(
-        `https://app.instaxbot.com/api/auth/users/${userId}/plan`,
+        `https://nonevangelically-frazzled-sylvie.ngrok-free.dev/api/auth/users/${userId}/plan`,
         { plan: getBackendPlanValue(newPlan) },
         { headers: { Authorization: `Bearer ${token}` } }
       );

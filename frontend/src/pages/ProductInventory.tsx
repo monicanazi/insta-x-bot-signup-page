@@ -37,6 +37,76 @@ const mobileStyles = `
     transition: transform 0.25s cubic-bezier(0.25, 0.46, 0.45, 0.94);
     will-change: transform;
   }
+  .inv-tab-nav {
+    background: #ffffff;
+    border-bottom: 1px solid #f0f0f0;
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    width: 100%;
+    margin-bottom: 14px;
+  }
+  .inv-tab-nav__inner {
+    display: flex;
+    width: 100%;
+  }
+  .inv-tab-btn {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    padding: 10px 4px 8px;
+    height: 64px;
+    border: none;
+    border-bottom: 2px solid transparent;
+    background: transparent;
+    cursor: pointer;
+    font-family: inherit;
+    color: #9ca3af;
+    white-space: nowrap;
+    transition: color 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+  }
+  .inv-tab-btn:hover {
+    color: #E8470A;
+    background: rgba(232,71,10,0.04);
+  }
+  .inv-tab-btn.active {
+    color: #E8470A;
+    border-bottom: 2px solid #E8470A;
+    background: rgba(232,71,10,0.04);
+  }
+  .inv-tab-btn__icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .inv-tab-btn__text-group {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .inv-tab-btn__label {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.3px;
+    line-height: 1;
+  }
+  .inv-tab-btn__badge {
+    font-size: 10px;
+    font-weight: 700;
+    padding: 2px 6px;
+    border-radius: 99px;
+    line-height: 1;
+    background: #f1f5f9;
+    color: #64748b;
+  }
+  .inv-tab-btn.active .inv-tab-btn__badge {
+    background: #ffebe3;
+    color: #e8470a;
+  }
 `;
 
 const SWIPE_REVEAL_WIDTH = 152;
@@ -100,7 +170,7 @@ const ProductInventory: React.FC = () => {
     try {
       const tenentId = localStorage.getItem('tenentid');
       const response = await axios.get(
-        'https://app.instaxbot.com/api/productinventoryroute/inventory',
+        'https://nonevangelically-frazzled-sylvie.ngrok-free.dev/api/productinventoryroute/inventory',
         { params: { tenentId } }
       );
       if (response.data && response.data.products) {
@@ -180,7 +250,7 @@ const ProductInventory: React.FC = () => {
     try {
       const tenentId = localStorage.getItem('tenentid');
       const status = calculateStatus(editingProduct.quantityInStock, editingProduct.threshold);
-      await axios.put(`https://app.instaxbot.com/api/productinventoryroute/inventory/${editingProduct.id}`, {
+      await axios.put(`https://nonevangelically-frazzled-sylvie.ngrok-free.dev/api/productinventoryroute/inventory/${editingProduct.id}`, {
         id: editingProduct.id, tenentId,
         productName: editingProduct.productName, sku: editingProduct.sku,
         units: [{ unit: editingProduct.unitSize, price: editingProduct.price }],
@@ -207,7 +277,7 @@ const ProductInventory: React.FC = () => {
       if (result.isConfirmed) {
         try {
           const tenentId = localStorage.getItem('tenentid');
-          await axios.delete(`https://app.instaxbot.com/api/productinventoryroute/inventory/${id}`, { params: { tenentId } });
+          await axios.delete(`https://nonevangelically-frazzled-sylvie.ngrok-free.dev/api/productinventoryroute/inventory/${id}`, { params: { tenentId } });
           const updated = products.filter(p => p.id !== id);
           setProducts(updated); applyFilters(searchTerm, activeFilter, updated);
           Swal.fire('Deleted!', 'Product removed from inventory.', 'success');
@@ -236,7 +306,7 @@ const ProductInventory: React.FC = () => {
           if (!product) return;
           const newQuantity = product.quantityInStock + quantity;
           const status = calculateStatus(newQuantity, product.threshold);
-          await axios.post(`https://app.instaxbot.com/api/productinventoryroute/inventory/${id}/restock`, {
+          await axios.post(`https://nonevangelically-frazzled-sylvie.ngrok-free.dev/api/productinventoryroute/inventory/${id}/restock`, {
             tenentId, addQuantity: quantity, newTotal: newQuantity,
             lastRestocked: new Date().toISOString().split('T')[0]
           });
@@ -391,30 +461,38 @@ const ProductInventory: React.FC = () => {
   if (isMobileView) {
     return (
       <div style={{ minHeight: '100dvh', background: '#f3f4f6' }} onClick={() => { if (openSwipeId) setOpenSwipeId(null); }}>
-        <div className="scroll-smooth" style={{ paddingTop: `calc(env(safe-area-inset-top, 0px) + 16px)`, paddingBottom: `calc(env(safe-area-inset-bottom, 0px) + 90px)`, paddingLeft: 16, paddingRight: 16, maxWidth: 768, margin: '0 auto' }} onClick={e => e.stopPropagation()}>
-
-          {/* Header */}
-
-          {/* FIX 2: Stock Summary Cards FIRST */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 10, marginBottom: 14 }}>
+        {/* ── Flat Tab Bar (Sticky Header) ── */}
+        <div className="inv-tab-nav">
+          <div className="inv-tab-nav__inner">
             {([
-              { key: 'all', label: 'ALL STOCK', count: allCount, icon: Package },
-              { key: 'low', label: 'LOW STOCK', count: lowCount, icon: AlertTriangle },
-              { key: 'out', label: 'OUT STOCK', count: outCount, icon: XCircle },
+              { key: 'all', label: 'All Stock', count: allCount, icon: Package },
+              { key: 'low', label: 'Low Stock', count: lowCount, icon: AlertTriangle },
+              { key: 'out', label: 'Out Stock', count: outCount, icon: XCircle },
             ] as const).map(({ key, label, count, icon: Icon }) => {
-              const isActive = activeFilter === key;
+              const active = activeFilter === key;
               return (
-                <button key={key} onClick={() => handleFilterClick(key)}
-                  style={{ background: isActive ? ORANGE_GRADIENT : 'white', border: isActive ? 'none' : '1px solid #f0f0f0', borderRadius: 18, padding: '14px 8px', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 6, cursor: 'pointer', boxShadow: isActive ? `0 4px 12px ${ORANGE_SHADOW}` : '0 1px 4px rgba(0,0,0,0.06)', transition: 'all 0.2s' }}>
-                  <div style={{ width: 34, height: 34, borderRadius: 10, background: isActive ? 'rgba(255,255,255,0.22)' : '#f5f5f5', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                    <Icon size={16} color={isActive ? 'white' : ORANGE} />
-                  </div>
-                  <span style={{ fontSize: 9, fontWeight: 800, letterSpacing: 0.5, textTransform: 'uppercase', textAlign: 'center', lineHeight: 1.2, color: isActive ? 'rgba(255,255,255,0.9)' : '#9ca3af' }}>{label}</span>
-                  <span style={{ fontSize: 22, fontWeight: 800, lineHeight: 1, color: isActive ? 'white' : '#111827' }}>{count}</span>
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => handleFilterClick(key)}
+                  className={`inv-tab-btn ${active ? 'active' : ''}`}
+                >
+                  <span className="inv-tab-btn__icon">
+                    <Icon size={16} color={active ? '#E8470A' : '#9ca3af'} />
+                  </span>
+                  <span className="inv-tab-btn__text-group">
+                    <span className="inv-tab-btn__label">{label}</span>
+                    <span className="inv-tab-btn__badge">{count}</span>
+                  </span>
                 </button>
               );
             })}
           </div>
+        </div>
+
+        <div className="scroll-smooth" style={{ paddingTop: `calc(env(safe-area-inset-top, 0px) + 16px)`, paddingBottom: `calc(env(safe-area-inset-bottom, 0px) + 90px)`, paddingLeft: 16, paddingRight: 16, maxWidth: 768, margin: '0 auto' }} onClick={e => e.stopPropagation()}>
+
+          {/* Header */}
 
           {/* FIX 2: Search + Add SECOND */}
           <div style={{ display: 'flex', gap: 10, marginBottom: 16, alignItems: 'center' }}>

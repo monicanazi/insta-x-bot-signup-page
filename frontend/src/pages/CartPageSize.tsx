@@ -203,7 +203,7 @@ const CartPageSize: React.FC = () => {
   };
 
   const { sku, securityAccessToken, tenentId } = getQueryParams();
-  const appUrl = process.env.REACT_APP_API_URL || 'https://app.instaxbot.com';
+  const appUrl = process.env.REACT_APP_API_URL || 'https://nonevangelically-frazzled-sylvie.ngrok-free.dev';
 
   // --- ENHANCED STOCK VALIDATION FUNCTIONS ---
 

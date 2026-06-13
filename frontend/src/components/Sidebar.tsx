@@ -38,22 +38,22 @@ interface SidebarProps {
 
 // ─── Sidebar ─────────────────────────────────────────────────────────────────
 export default function Sidebar({ isOpen: isOpenProp, onToggle }: SidebarProps) {
-  const [isMobile, setIsMobile]         = useState(false);
-  const [isHovering, setIsHovering]     = useState(false);
+  const [isMobile, setIsMobile] = useState(false);
+  const [isHovering, setIsHovering] = useState(false);
   const [expandedMenus, setExpandedMenus] = useState<string[]>([]);
   const [hoveredSubMenu, setHoveredSubMenu] = useState<string | null>(null);
-  const [hidden, setHidden]             = useState(false);
-  const [currentPlan, setCurrentPlan]   = useState<string>("Pro");
+  const [hidden, setHidden] = useState(false);
+  const [currentPlan, setCurrentPlan] = useState<string>("Pro");
 
-  const scrollRef  = useRef<HTMLDivElement>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
   const sidebarRef = useRef<HTMLDivElement>(null);
   const lastScrollY = useRef(0);
 
   const location = useLocation();
-  const navigate  = useNavigate();
+  const navigate = useNavigate();
 
   const isOpen = isMobile ? isOpenProp : isHovering;
-  const type   = localStorage.getItem("type");
+  const type = localStorage.getItem("type");
   const tenentId = localStorage.getItem("tenentid");
 
   const getTenantPlan = () => {
@@ -198,13 +198,13 @@ export default function Sidebar({ isOpen: isOpenProp, onToggle }: SidebarProps) 
   const getNavItems = (): NavItem[] => {
     const isFreePlan = currentPlan === "Free";
     const items: NavItem[] = [
-      { name: "Dashboard",            icon: Home,              path: "/dashboard" },
-      { name: "Live Chat",            icon: MessageCircle,     path: "/live-chat" },
-      { name: "Comments Chat",        icon: MessageSquareDot,  path: "/comments_chat" },
+      { name: "Dashboard", icon: Home, path: "/dashboard" },
+      { name: "Live Chat", icon: MessageCircle, path: "/live-chat" },
+      { name: "Comments Chat", icon: MessageSquareDot, path: "/comments_chat" },
       { name: "Instagram Automation", icon: MessageSquareMore, path: "/allcomments_automation" },
-      { name: "Products",             icon: Boxes,             path: "/product-inventory", locked: isFreePlan },
-      { name: "Fullfillment",         icon: Truck,             path: "/fullfillment", locked: isFreePlan },
-      { name: "Setting",              icon: Settings,          path: "/setting", locked: isFreePlan },
+      { name: "Products", icon: Boxes, path: "/product-inventory", locked: isFreePlan },
+      { name: "Fullfillment", icon: Truck, path: "/fullfillment", locked: isFreePlan },
+      { name: "Setting", icon: Settings, path: "/setting", locked: isFreePlan },
     ];
     if (type === "size-variation") {
       const idx = items.findIndex(i => i.name === "Products");
@@ -227,9 +227,9 @@ export default function Sidebar({ isOpen: isOpenProp, onToggle }: SidebarProps) 
   ];
 
   const bottomNavItems: NavItem[] = [
-    { name: "Terms & Condition", icon: ShieldCheck,     path: "/terms" },
-    { name: "Privacy Policy",    icon: ReceiptText,     path: "/policy" },
-    { name: "My Profile",        icon: CircleUserRound, path: "/profile" },
+    { name: "Terms & Condition", icon: ShieldCheck, path: "/terms" },
+    { name: "Privacy Policy", icon: ReceiptText, path: "/policy" },
+    { name: "My Profile", icon: CircleUserRound, path: "/profile" },
   ];
 
   const activeIndex = mobileNavItems.findIndex(item => location.pathname.includes(item.path));
@@ -237,11 +237,11 @@ export default function Sidebar({ isOpen: isOpenProp, onToggle }: SidebarProps) 
   // ── render nav items (sidebar) ────────────────────────────────────────────
   const renderNavItems = (items: NavItem[]) =>
     items.map((item) => {
-      const isChildActive  = item.children?.some(child => location.pathname === child.path);
+      const isChildActive = item.children?.some(child => location.pathname === child.path);
       const isParentActive = location.pathname === item.path || isChildActive;
-      const IconComponent  = item.icon;
-      const hasChildren    = item.children && item.children.length > 0;
-      const isExpanded     = expandedMenus.includes(item.name);
+      const IconComponent = item.icon;
+      const hasChildren = item.children && item.children.length > 0;
+      const isExpanded = expandedMenus.includes(item.name);
       const isSubmenuVisible = isExpanded || (isOpen && hoveredSubMenu === item.name);
       const isLocked = Boolean(item.locked);
       const activeBg = "bg-gradient-to-r from-[#C90000] via-[#D74100] to-[#DF7701]";
@@ -404,7 +404,7 @@ export default function Sidebar({ isOpen: isOpenProp, onToggle }: SidebarProps) 
           initial="visible"
           variants={{
             visible: { y: 0, opacity: 1, scale: 1 },
-            hidden:  { y: 120, opacity: 0, scale: 0.98 },
+            hidden: { y: 120, opacity: 0, scale: 0.98 },
           }}
           animate={hidden ? "hidden" : "visible"}
           transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
@@ -423,14 +423,14 @@ export default function Sidebar({ isOpen: isOpenProp, onToggle }: SidebarProps) 
                 transition={{ type: "spring", stiffness: 400, damping: 32 }}
                 style={{
                   width: `calc((100% - 16px) / 5)`,
-                  left:  `calc(8px + (${activeIndex} * (100% - 16px) / 5))`,
+                  left: `calc(8px + (${activeIndex} * (100% - 16px) / 5))`,
                 }}
               />
             )}
 
             {mobileNavItems.map((item, idx) => {
               const isActive = activeIndex === idx;
-              const isChat   = item.name === "Chat";
+              const isChat = item.name === "Chat";
               const isLocked = Boolean(item.locked);
 
               if (isChat) {
@@ -461,9 +461,8 @@ export default function Sidebar({ isOpen: isOpenProp, onToggle }: SidebarProps) 
                         `}
                       >
                         <div
-                          className={`flex items-center justify-center w-[50px] h-[50px] rounded-full transition-all duration-300 ${
-                            isActive ? "border-2 border-orange-400 bg-white" : "bg-white"
-                          }`}
+                          className={`flex items-center justify-center w-[50px] h-[50px] rounded-full transition-all duration-300 ${isActive ? "border-2 border-orange-400 bg-white" : "bg-white"
+                            }`}
                         >
                           <img src={chatLogo} alt="Chat" className="w-7 h-7 object-contain" />
                         </div>
@@ -496,9 +495,8 @@ export default function Sidebar({ isOpen: isOpenProp, onToggle }: SidebarProps) 
                     <item.icon size={22} strokeWidth={isActive ? 2.5 : 2} />
                   </motion.div>
                   <span
-                    className={`text-[10px] font-bold uppercase tracking-tight transition-colors duration-200 ${
-                      isLocked ? "text-slate-300" : isActive ? "text-white" : "text-slate-500"
-                    }`}
+                    className={`text-[10px] font-bold uppercase tracking-tight transition-colors duration-200 ${isLocked ? "text-slate-300" : isActive ? "text-white" : "text-slate-500"
+                      }`}
                   >
                     {item.name}
                   </span>

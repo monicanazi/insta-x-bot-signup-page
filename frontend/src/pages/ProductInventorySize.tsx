@@ -58,7 +58,7 @@ const ProductInventorySize: React.FC = () => {
     try {
       const tenentId = localStorage.getItem('tenentid');
 
-      const response = await axios.get('https://app.instaxbot.com/api/productinventorysizeroute/inventory', {
+      const response = await axios.get('https://nonevangelically-frazzled-sylvie.ngrok-free.dev/api/productinventorysizeroute/inventory', {
         params: { tenentId }
       });
 
@@ -231,7 +231,7 @@ const ProductInventorySize: React.FC = () => {
           const tenentId = localStorage.getItem('tenentid');
 
           const response = await axios.post(
-            `https://app.instaxbot.com/api/productinventorysizeroute/inventory/${productId}/units/${unitIndex}/restock`,
+            `https://nonevangelically-frazzled-sylvie.ngrok-free.dev/api/productinventorysizeroute/inventory/${productId}/units/${unitIndex}/restock`,
             {
               tenentId,
               addQuantity: quantity
@@ -342,7 +342,7 @@ const ProductInventorySize: React.FC = () => {
       };
 
       const response = await axios.put(
-        `https://app.instaxbot.com/api/productinventorysizeroute/inventory/${editingProduct.id}`,
+        `https://nonevangelically-frazzled-sylvie.ngrok-free.dev/api/productinventorysizeroute/inventory/${editingProduct.id}`,
         productData
       );
 
@@ -394,7 +394,7 @@ const ProductInventorySize: React.FC = () => {
       if (result.isConfirmed) {
         try {
           const tenentId = localStorage.getItem('tenentid');
-          await axios.delete(`https://app.instaxbot.com/api/productinventorysizeroute/inventory/${productName}`, {
+          await axios.delete(`https://nonevangelically-frazzled-sylvie.ngrok-free.dev/api/productinventorysizeroute/inventory/${productName}`, {
             params: { tenentId }
           });
 

@@ -591,7 +591,7 @@ export default function LiveChat() {
     if (!wsService.isConnected()) {
       const appUrl = window.location.hostname === 'localhost'
         ? 'http://localhost:5000'
-        : (process.env.REACT_APP_API_URL || 'https://app.instaxbot.com');
+        : (process.env.REACT_APP_API_URL || 'https://nonevangelically-frazzled-sylvie.ngrok-free.dev');
       wsService.connect(appUrl);
     }
 

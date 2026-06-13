@@ -6,8 +6,8 @@ const newuserSchema = new mongoose.Schema({
     username: { type: String, required: true },
     name: { type: String, required: true },
     profile_pic:{ type: String },
-    tenentId: { type: String, required: true }
-    
+    tenentId: { type: String, required: true },
+    brandingSent: { type: Boolean, default: false }
   }, { timestamps: true });
   const Newuser = mongoose.model('Newuser', newuserSchema);
   module.exports = Newuser;

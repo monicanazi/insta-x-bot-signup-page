@@ -11,8 +11,8 @@ import EmojiPicker, { EmojiClickData, Theme } from 'emoji-picker-react';
 import { useNavigate } from 'react-router-dom';
 
 // ----------------- CONFIG -----------------
-const API_BASE_URL_CHATBOT = "https://app.instaxbot.com/api/dashboardroute/chatbot";
-const API_BASE_URL_DASHBOARD = "https://app.instaxbot.com/api/dashboardroute";
+const API_BASE_URL_CHATBOT = "https://nonevangelically-frazzled-sylvie.ngrok-free.dev/api/dashboardroute/chatbot";
+const API_BASE_URL_DASHBOARD = "https://nonevangelically-frazzled-sylvie.ngrok-free.dev/api/dashboardroute";
 
 // ----------------- TYPES -----------------
 interface Message {
@@ -428,14 +428,27 @@ export default function Dashboard() {
     return () => window.removeEventListener('message', handleMessage);
   }, [tenentId]);
 
-  const handleConnectInstagram = () => {
+  const handleConnectInstagram = async () => {
     const tenantId = localStorage.getItem('tenentid');
     const dynamicRedirectUri = `${window.location.origin}/api/instagram_authroute/auth/instagram/callback`;
     console.log('Initiating Instagram Connection with Redirect URI:', dynamicRedirectUri);
 
+    let clientId = '1628360401362198';
+    try {
+      const response = await fetch(`${window.location.origin}/api/instagram_authroute/client-id`, {
+        headers: { 'ngrok-skip-browser-warning': 'true' }
+      });
+      const data = await response.json();
+      if (data && data.success && data.clientId) {
+        clientId = data.clientId;
+      }
+    } catch (error) {
+      console.error('Failed to fetch dynamic client ID, using fallback:', error);
+    }
+
     const instagramOAuthUrl =
       'https://www.instagram.com/oauth/authorize?enable_fb_login=0&force_authentication=1&' +
-      `client_id=1577839799518386&redirect_uri=${dynamicRedirectUri}&response_type=code&scope=instagram_business_basic%2Cinstagram_business_manage_messages%2Cinstagram_business_manage_comments&state=${tenantId || ''}`;
+      `client_id=${clientId}&redirect_uri=${dynamicRedirectUri}&response_type=code&scope=instagram_business_basic%2Cinstagram_business_manage_messages%2Cinstagram_business_manage_comments&state=${tenantId || ''}`;
 
     const popupWidth = 600;
     const popupHeight = 700;

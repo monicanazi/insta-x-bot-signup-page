@@ -128,7 +128,48 @@ const {
 // Configuration
 //global.tenantVectorDBs = {};
 const config = require("../services/config");
-const appUrl = process.env.APP_URL || 'https://app.instaxbot.com';
+const appUrl = process.env.APP_URL || 'https://nonevangelically-frazzled-sylvie.ngrok-free.dev';
+
+async function sendBrandingIfNeeded(recipientID, userAccessToken, senderID, tenentId) {
+  try {
+    const signupdata = await Signup.findOne({ tenentId }).sort({ createdAt: -1 }).limit(1);
+    const plan = signupdata ? (signupdata.subscriptionPlan || signupdata.plan) : 'free';
+    const isPaid = signupdata ? (signupdata.isPaid === true) : false;
+    const isFree = !signupdata || isPaid === false || plan === 'free';
+
+    if (isFree) {
+      const user = await Newuser.findOne({ senderId: senderID, tenentId });
+      if (user && !user.brandingSent) {
+        console.log(`Sending branding message to user ${senderID}`);
+        await new Promise(resolve => setTimeout(resolve, 1000));
+        await sendInstagramMessage(
+          recipientID,
+          userAccessToken,
+          senderID,
+          "Automation By Tech Vaseegrah",
+          true
+        );
+        user.brandingSent = true;
+        await user.save();
+      }
+    }
+  } catch (err) {
+    console.error("Error in sendBrandingIfNeeded:", err);
+  }
+}
+
+async function sendBotResponseAndBranding(recipientID, userAccessToken, senderID, botResponse, tenentId) {
+  const response = await sendInstagramMessage(
+    recipientID,
+    userAccessToken,
+    senderID,
+    botResponse
+  );
+
+  await sendBrandingIfNeeded(recipientID, userAccessToken, senderID, tenentId);
+
+  return response;
+}
 const regex = /\w+/g;
 const { Worker } = require('worker_threads');
 const { clients } = require('./messageRoutes');
@@ -1186,6 +1227,10 @@ function handleProcessingError(error, context) {
 async function processMessage(webhookEvent) {
   const messageId = webhookEvent.message?.mid;
   const messageText = webhookEvent.message?.text;
+  if (messageText && (messageText.includes("Automation By Tech Vaseegrah") || messageText.includes("Automation powered by"))) {
+    console.log("Skipping branding message processing");
+    return;
+  }
   const senderID = webhookEvent.sender.id;
   const recipientID = webhookEvent.recipient.id;
 
@@ -1336,6 +1381,10 @@ async function processMessage(webhookEvent) {
 
 // User Message Processing Function
 async function processUserMessage({ webhookEvent, tenentId, userAccessToken, senderID, recipientID, messageText, messageId }) {
+  if (messageText && (messageText.includes("Automation By Tech Vaseegrah") || messageText.includes("Automation powered by"))) {
+    console.log("Skipping branding message in processUserMessage");
+    return;
+  }
   try {
     console.log(`🔍 DEBUG: Starting processUserMessage for user ${senderID}, message: "${messageText}"`);
 
@@ -1453,6 +1502,9 @@ async function processUserMessage({ webhookEvent, tenentId, userAccessToken, sen
 
           if (rateLimiter.canMakeSendApiTextCall(tenentId, recipientID, senderID)) {
             await sendInstagramTemplateMessage(recipientID, userAccessToken, senderID, tenentId);
+            console.log("Welcome message sent");
+
+            await sendBrandingIfNeeded(recipientID, userAccessToken, senderID, tenentId);
 
             const firstresponse = await createWelcomeMessageResponse(tenentId, welcomePageConfig);
 
@@ -1500,25 +1552,28 @@ async function processUserMessage({ webhookEvent, tenentId, userAccessToken, sen
               if (rateLimiter.canMakeSendApiTextCall(tenentId, recipientID, senderID)) {
                 console.log(`🔍 DEBUG: Rate limit OK for new user, calling sendInstagramMessage...`);
 
-                const response = await sendInstagramMessage(
+                const response = await sendBotResponseAndBranding(
                   recipientID,
                   userAccessToken,
                   senderID,
-                  botResponse
+                  botResponse,
+                  tenentId
                 );
 
                 console.log(`🔍 DEBUG: Bot response sent to new user:`, response);
+
               } else {
                 console.log(`Rate limit exceeded for Send API (Text) for tenant ${tenentId}, delaying bot response`);
                 // Schedule retry after short delay
                 setTimeout(async () => {
                   try {
                     if (rateLimiter.canMakeSendApiTextCall(tenentId, recipientID, senderID)) {
-                      await sendInstagramMessage(
+                      await sendBotResponseAndBranding(
                         recipientID,
                         userAccessToken,
                         senderID,
-                        botResponse
+                        botResponse,
+                        tenentId
                       );
                     }
                   } catch (err) {
@@ -1563,11 +1618,12 @@ async function processUserMessage({ webhookEvent, tenentId, userAccessToken, sen
               if (rateLimiter.canMakeSendApiTextCall(tenentId, recipientID, senderID)) {
                 console.log(`🔍 DEBUG: Rate limit OK for new user (no welcome), calling sendInstagramMessage...`);
 
-                const response = await sendInstagramMessage(
+                const response = await sendBotResponseAndBranding(
                   recipientID,
                   userAccessToken,
                   senderID,
-                  botResponse
+                  botResponse,
+                  tenentId
                 );
 
                 console.log(`🔍 DEBUG: Direct bot response sent to new user:`, response);
@@ -1997,11 +2053,12 @@ async function processUserMessage({ webhookEvent, tenentId, userAccessToken, sen
             if (rateLimiter.canMakeSendApiTextCall(tenentId, recipientID, senderID)) {
               console.log(`🔍 DEBUG: Rate limit check PASSED, calling sendInstagramMessage...`);
 
-              const response = await sendInstagramMessage(
+              const response = await sendBotResponseAndBranding(
                 recipientID,
                 userAccessToken,
                 senderID,
-                botResponse
+                botResponse,
+                tenentId
               );
 
               console.log(`🔍 DEBUG: sendInstagramMessage completed with response:`, response);
@@ -2033,11 +2090,12 @@ async function processUserMessage({ webhookEvent, tenentId, userAccessToken, sen
               setTimeout(async () => {
                 try {
                   if (rateLimiter.canMakeSendApiTextCall(tenentId, recipientID, senderID)) {
-                    await sendInstagramMessage(
+                    await sendBotResponseAndBranding(
                       recipientID,
                       userAccessToken,
                       senderID,
-                      botResponse
+                      botResponse,
+                      tenentId
                     );
 
                     // Save message
@@ -2788,6 +2846,9 @@ async function processChatflowMessage({
           tenentId,
           textTemplateData
         );
+        console.log("Welcome message sent");
+
+        await sendBrandingIfNeeded(recipientID, userAccessToken, senderID, tenentId);
 
         // Save the template response
         const templateResponseData = {
@@ -2858,6 +2919,9 @@ async function processChatflowMessage({
           tenentId,
           carouselTemplateData
         );
+        console.log("Welcome message sent");
+
+        await sendBrandingIfNeeded(recipientID, userAccessToken, senderID, tenentId);
 
         // Save the carousel template response
         const carouselResponseData = {
@@ -3015,6 +3079,18 @@ router.post('/webhook', async (req, res) => {
           const messageId = webhookEvent.message?.mid;
           const timestamp = webhookEvent.timestamp;
           const senderID = webhookEvent.sender.id;
+
+          if (senderID === recipientID) {
+            console.log("Skipping self-messaging event to prevent loop");
+            continue;
+          }
+
+          const isSenderBot = await LongToken.findOne({ Instagramid: senderID });
+          if (isSenderBot && !webhookEvent.message?.is_echo) {
+            console.log("Skipping message because the sender is a managed bot page");
+            continue;
+          }
+
           let tenentId
           if (webhookEvent.message?.is_echo) {
             const IdData = await LongToken.findOne({ Instagramid: senderID })
@@ -3101,6 +3177,10 @@ router.post('/webhook', async (req, res) => {
           if (webhookEvent.message) {
             const messageId = webhookEvent.message.mid;
             const messageText = webhookEvent.message?.text;
+            if (messageText && (messageText.includes("Automation By Tech Vaseegrah") || messageText.includes("Automation powered by"))) {
+              console.log("Skipping branding message in webhook");
+              continue;
+            }
             const is_deleted = webhookEvent.message?.is_deleted;
             if (is_deleted === true) {
               addToMessageQueue(tenentId, {
@@ -3424,11 +3504,12 @@ async function handleInstagramAudioMessage(webhookEvent) {
           const result = await handleVoiceMessage(audioBuffer, tenentId, senderID, audiomessagetype);
 
           if (result && result.response) {
-            const response = await sendInstagramMessage(
+            const response = await sendBotResponseAndBranding(
               recipientID,
               userAccessToken,
               senderID,
-              result.response
+              result.response,
+              tenentId
             );
 
             const messagetype = "audio";
@@ -4532,6 +4613,21 @@ async function handlewelcomeMessage(recipientID, userAccessToken, senderID, tene
   if (welcomePageConfig) {
     try {
       await sendInstagramTemplateMessage(recipientID, userAccessToken, senderID, tenentId);
+      console.log("Welcome message sent");
+
+      try {
+        const signupdata = await Signup.findOne({ tenentId }).sort({ createdAt: -1 }).limit(1);
+        const plan = signupdata ? (signupdata.subscriptionPlan || signupdata.plan) : 'free';
+        const isFree = !plan || plan === 'free' || (plan !== 'pro' && plan !== 'paid');
+        if (isFree) {
+          console.log("Free tier detected");
+          await sendInstagramMessage(recipientID, userAccessToken, senderID, "Automation By Tech Vaseegrah", true);
+        } else {
+          console.log("Branding message skipped (paid plan)");
+        }
+      } catch (err) {
+        console.error("Error processing branding message:", err);
+      }
     } catch (error) {
       console.error("Failed to send message:", error.response?.data || error.message);
       // handle error, log it, or continue app logic without crashing
@@ -5001,10 +5097,10 @@ async function handlePayload(payload, senderID, tenentId, recipientID, title, us
           }
         }
 
-        let productcatalogurl = 'https://app.instaxbot.com/productcatalog';
+        let productcatalogurl = 'https://nonevangelically-frazzled-sylvie.ngrok-free.dev/productcatalog';
         if (catalogtype === "size-variation") {
 
-          productcatalogurl = 'https://app.instaxbot.com/productcatalogsize'
+          productcatalogurl = 'https://nonevangelically-frazzled-sylvie.ngrok-free.dev/productcatalogsize'
         }
 
         const firstresponse = {
@@ -5415,7 +5511,7 @@ async function handlePayload(payload, senderID, tenentId, recipientID, title, us
       if (currentMode !== "human" && currentMainMode !== "online") {
         response = await getGptResponse(firstQuestion, tenentId, senderID);
         console.log("response", response);
-        response1 = await sendInstagramMessage(recipientID, userAccessToken, senderID, response);
+        response1 = await sendBotResponseAndBranding(recipientID, userAccessToken, senderID, response, tenentId);
       }
       break;
     case "QUESTION_2":
@@ -5459,7 +5555,7 @@ async function handlePayload(payload, senderID, tenentId, recipientID, title, us
       if (currentMode !== "human" && currentMainMode !== "online") {
         response = await getGptResponse(SecondQuestion, tenentId, senderID);
         console.log("response", response);
-        response1 = await sendInstagramMessage(recipientID, userAccessToken, senderID, response);
+        response1 = await sendBotResponseAndBranding(recipientID, userAccessToken, senderID, response, tenentId);
       }
       break;
     case "QUESTION_3":
@@ -5503,7 +5599,7 @@ async function handlePayload(payload, senderID, tenentId, recipientID, title, us
       if (currentMode !== "human" && currentMainMode !== "online") {
         response = await getGptResponse(ThirdQuestion, tenentId, senderID);
         console.log("response", response);
-        response1 = await sendInstagramMessage(recipientID, userAccessToken, senderID, response);
+        response1 = await sendBotResponseAndBranding(recipientID, userAccessToken, senderID, response, tenentId);
       }
       break;
     case "QUESTION_4":
@@ -5547,7 +5643,7 @@ async function handlePayload(payload, senderID, tenentId, recipientID, title, us
       if (currentMode !== "human" && currentMainMode !== "online") {
         response = await getGptResponse(FourthQuestion, tenentId, senderID);
         console.log("response", response);
-        response1 = await sendInstagramMessage(recipientID, userAccessToken, senderID, response);
+        response1 = await sendBotResponseAndBranding(recipientID, userAccessToken, senderID, response, tenentId);
       }
       break;
     default:

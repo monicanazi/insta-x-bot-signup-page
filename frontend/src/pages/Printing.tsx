@@ -6,7 +6,7 @@ import { Printer, RotateCcw, ArrowRight, Package, MapPin, X } from "lucide-react
 import OrderPrintPage from "@/components/OrderPrintPage"
 import ShippingLabelTemplate from "@/components/ShippingLabelTemplate"
 import { publicApi } from "@/utils/axios"
-import { jsPDF } from "jspdf"
+import jsPDF from "jspdf"
 
 // Add JsBarcode type declaration
 declare global {
@@ -1968,7 +1968,7 @@ const PrintManagement = ({ orderData }: PrintManagementProps) => {
                   disabled={!isAddressSaved || !selectedTemplate}
                   className="text-xs font-semibold text-[#E8611A] hover:text-[#D44010] flex items-center gap-1 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                  Preview Sample →
+                  Preview Sample &rarr;
                 </button>
               </div>
             </div>
