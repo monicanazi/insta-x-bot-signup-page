@@ -4,7 +4,7 @@
   "description": "A sample app to show how to build a great Instagram experience!",
   "main": "app.js",
   "scripts": {
-    "start": "node app.js",
+    "start": "node server.js",
     "lint": "./node_modules/.bin/eslint ."
   },
   "dependencies": {

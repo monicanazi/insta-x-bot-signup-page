@@ -75,6 +75,14 @@ router.post("/upload", upload.single("file"), async (req, res) => {
       if (uploadedFilePath) {
         await loadRAGFile(uploadedFilePath, tenentId)
     }
+
+    // Also upload to InstaxBot Python RAG service
+    try {
+      const ragService = require('../services/ragService');
+      await ragService.uploadFile(tenentId, Buffer.from(fileContent, 'utf8'), req.file.originalname || 'responses.txt');
+    } catch (ibErr) {
+      console.error('InstaxBot upload error (non-blocking):', ibErr.message);
+    }
     } catch (error) {
       console.error(error);
       res.status(500).json({ message: "Failed to process file." });

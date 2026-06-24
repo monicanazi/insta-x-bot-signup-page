@@ -36,6 +36,8 @@ const StoryCommentAutomationRule = require('../models/StoryCommentAutomationRule
 const StoryCommentNewuser = require('../models/StoryCommentNewuser');
 const StoryComment = require('../models/StoryComment');
 const ChatflowWelcomePage = require('../models/ChatflowWelcomePage');
+const RagConfig = require('../models/RagConfig');
+const ragService = require('../services/ragService');
 
 // Keep all your existing utility imports
 const os = require('os');
@@ -1544,7 +1546,7 @@ async function processUserMessage({ webhookEvent, tenentId, userAccessToken, sen
             console.log(`🔍 DEBUG: New user not in human mode, sending bot response...`);
             // Generate and send GPT response with rate limiting
             console.log(`🔍 DEBUG: Generating bot response for new user...`);
-            const botResponse = await getGptResponse(messageText, tenentId, senderID);
+            const botResponse = await resolveChatResponse(messageText, tenentId, senderID);
             console.log(`🔍 DEBUG: Bot response for new user: "${botResponse}"`);
 
             if (botResponse && typeof botResponse === 'string' && botResponse.trim()) {
@@ -1610,7 +1612,7 @@ async function processUserMessage({ webhookEvent, tenentId, userAccessToken, sen
           if (currentMode !== "human") {
             console.log(`🔍 DEBUG: New user (no welcome) not in human mode, sending bot response...`);
             console.log(`🔍 DEBUG: No welcome message found, sending direct bot response to new user...`);
-            const botResponse = await getGptResponse(messageText, tenentId, senderID);
+            const botResponse = await resolveChatResponse(messageText, tenentId, senderID);
             console.log(`🔍 DEBUG: Direct bot response for new user: "${botResponse}"`);
 
             if (botResponse && typeof botResponse === 'string' && botResponse.trim()) {
@@ -1988,12 +1990,12 @@ async function processUserMessage({ webhookEvent, tenentId, userAccessToken, sen
                   return;
                 }
               } else {
-                const ragResponse = await getGptResponse(messageText, tenentId, senderID);
+                const ragResponse = await resolveChatResponse(messageText, tenentId, senderID);
                 return ragResponse;
               }
             } catch (error) {
               console.error("Error retrieving or processing store credentials:", error);
-              const ragResponse = await getGptResponse(messageText, tenentId, senderID);
+              const ragResponse = await resolveChatResponse(messageText, tenentId, senderID);
               return ragResponse;
             }
           }
@@ -2045,7 +2047,7 @@ async function processUserMessage({ webhookEvent, tenentId, userAccessToken, sen
         if (currentMode !== "human") {
           console.log(`🔍 DEBUG: User is NOT in human mode, checking rate limits...`);
           console.log(`🔍 DEBUG: Current main mode is NOT online, proceeding with bot response...`);
-          const botResponse = await getGptResponse(messageText, tenentId, senderID);
+          const botResponse = await resolveChatResponse(messageText, tenentId, senderID);
           console.log(`🔍 DEBUG: Bot response generated for existing user: "${botResponse}"`);
 
           if (botResponse && typeof botResponse === 'string' && botResponse.trim()) {
@@ -3295,7 +3297,7 @@ async function handleVoiceMessage(audioBuffer, tenentId, senderID, audiomessaget
       if (audiomessagetype === "response") {
         return { transcription: transcribedText };
       } else {
-        const response = await getGptResponse(transcribedText, tenentId, senderID);
+        const response = await resolveChatResponse(transcribedText, tenentId, senderID);
         console.log("response", response);
         return {
           transcription: transcribedText,
@@ -5509,7 +5511,7 @@ async function handlePayload(payload, senderID, tenentId, recipientID, title, us
         }
       }
       if (currentMode !== "human" && currentMainMode !== "online") {
-        response = await getGptResponse(firstQuestion, tenentId, senderID);
+        response = await resolveChatResponse(firstQuestion, tenentId, senderID);
         console.log("response", response);
         response1 = await sendBotResponseAndBranding(recipientID, userAccessToken, senderID, response, tenentId);
       }
@@ -5553,7 +5555,7 @@ async function handlePayload(payload, senderID, tenentId, recipientID, title, us
         }
       }
       if (currentMode !== "human" && currentMainMode !== "online") {
-        response = await getGptResponse(SecondQuestion, tenentId, senderID);
+        response = await resolveChatResponse(SecondQuestion, tenentId, senderID);
         console.log("response", response);
         response1 = await sendBotResponseAndBranding(recipientID, userAccessToken, senderID, response, tenentId);
       }
@@ -5597,7 +5599,7 @@ async function handlePayload(payload, senderID, tenentId, recipientID, title, us
         }
       }
       if (currentMode !== "human" && currentMainMode !== "online") {
-        response = await getGptResponse(ThirdQuestion, tenentId, senderID);
+        response = await resolveChatResponse(ThirdQuestion, tenentId, senderID);
         console.log("response", response);
         response1 = await sendBotResponseAndBranding(recipientID, userAccessToken, senderID, response, tenentId);
       }
@@ -5641,7 +5643,7 @@ async function handlePayload(payload, senderID, tenentId, recipientID, title, us
         }
       }
       if (currentMode !== "human" && currentMainMode !== "online") {
-        response = await getGptResponse(FourthQuestion, tenentId, senderID);
+        response = await resolveChatResponse(FourthQuestion, tenentId, senderID);
         console.log("response", response);
         response1 = await sendBotResponseAndBranding(recipientID, userAccessToken, senderID, response, tenentId);
       }
@@ -6940,6 +6942,36 @@ function formatMongoOrder(order, { queryIdentifier }) {
     `Products in this order:\n${productList}`;
 }
 // Get response from OpenAI based on user input
+async function resolveChatResponse(userInput, tenentId, senderID) {
+  try {
+    const ragConfig = await RagConfig.findOne({ tenentId });
+
+    if (ragConfig && ragConfig.clientKey) {
+      const result = await ragService.chat(tenentId, userInput, senderID, ragConfig.instagramUsername || '');
+      if (result.answer) {
+        return result.answer;
+      }
+      console.log(`[resolveChatResponse] RAG returned no answer for ${tenentId}, falling back`);
+    }
+
+    if (process.env.INSTAXBOT_RAG_URL) {
+      const instaxbotService = require('../services/instaxbotService');
+      const result = await instaxbotService.chat(
+        userInput,
+        senderID,
+        ragConfig?.instagramUsername || '',
+        tenentId
+      );
+      if (result.answer) {
+        return result.answer;
+      }
+    }
+  } catch (e) {
+    console.error(`[resolveChatResponse] error for ${tenentId}:`, e.message);
+  }
+  return getGptResponse(userInput, tenentId, senderID);
+}
+
 async function getGptResponse(userInput, tenentId, senderID) {
   try {
     console.log("userInput for gpt", userInput);
@@ -7178,44 +7210,25 @@ async function getGptResponse(userInput, tenentId, senderID) {
       console.log(`[Product Inquiry] No products found for "${args.productName}", redirecting to general Q&A`);
     }
 
-    // ---------- General Q&A ----------
-    const inputEmbedding = await createEmbedding(userInput.toLowerCase());
-    const { doc: relevantDoc, similarity } = await findMostRelevantDocument(inputEmbedding, tenentId);
-    const conversationHistory = historyMsgs;
+    // ---------- General Q&A via InstaxBot RAG Pipeline ----------
+    const instaxbotService = require('../services/instaxbotService');
+    const ragConfig = await RagConfig.findOne({ tenentId });
 
-    const systemPrompt = {
-      role: "system",
-      content: `You are a professional customer service AI assistant for ${brandUsername}'s business.
-Provide accurate, relevant, and concise responses based ONLY on the provided context below.
-
-Context: ${relevantDoc?.text || ''}
-
-Rules:
-- Keep answers short and context-based.
-- Don’t make assumptions or share programming/code answers.
-- Respond only about ${brandUsername}'s products.
-- Respond in Tamil if user uses Tamil script, else in English.`
-    };
-
-    const messages = [
-      systemPrompt,
-      ...conversationHistory,
-      { role: "user", content: userInput }
-    ];
-
-    const response = await axios.post(
-      `${deepseekApiUrl}/chat/completions`,
-      { model: "deepseek-chat", messages, max_tokens: 200, temperature: 0.7 },
-      { headers: { 'Authorization': `Bearer ${deepseekApiKey}`, 'Content-Type': 'application/json' }, timeout: 30000 }
+    const instaxResult = await instaxbotService.chat(
+      userInput,
+      senderID,
+      ragConfig?.instagramUsername || '',
+      tenentId
     );
 
-    let responseText = response?.data?.choices?.[0]?.message?.content?.trim() || "How can I help you today?";
+    let responseText = instaxResult.answer || "How can I help you today?";
+
     const sorryPhrases = [
       "I'm sorry", "unable to provide", "cannot find any information",
       "I don't have any information", "I couldn't find"
     ];
     if (sorryPhrases.some(phrase => responseText.toLowerCase().includes(phrase.toLowerCase()))) {
-      responseText += " If you’d like to talk to a human agent, open the menu and choose 'Human Agent'.";
+      responseText += " If you'd like to talk to a human agent, open the menu and choose 'Human Agent'.";
     }
 
     if (signupdata == "Vaseegrah Veda" && signupdata == "Vaseegrahveda" && brandUsername !== "Techvaseegrah") {

@@ -13,6 +13,12 @@ export default defineConfig({
         changeOrigin: true,
         secure: false,
         // DO NOT rewrite — backend routes are registered under /api/
+      },
+      '/instaxbot-api': {
+        target: 'http://localhost:8001',
+        changeOrigin: true,
+        secure: false,
+        rewrite: (path) => path.replace(/^\/instaxbot-api/, ''),
       }
     }
   },

@@ -16,6 +16,7 @@ import {
   Truck,
   Zap,
   Lock,
+  Bot,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import instaxbotLogo from "../assets/Instaxbot_Logo2.jpeg";
@@ -204,6 +205,7 @@ export default function Sidebar({ isOpen: isOpenProp, onToggle }: SidebarProps) 
       { name: "Instagram Automation", icon: MessageSquareMore, path: "/allcomments_automation" },
       { name: "Products", icon: Boxes, path: "/product-inventory", locked: isFreePlan },
       { name: "Fullfillment", icon: Truck, path: "/fullfillment", locked: isFreePlan },
+      { name: "RAG Dashboard", icon: Bot, path: "/instaxbot-rag" },
       { name: "Setting", icon: Settings, path: "/setting", locked: isFreePlan },
     ];
     if (type === "size-variation") {
@@ -217,6 +219,7 @@ export default function Sidebar({ isOpen: isOpenProp, onToggle }: SidebarProps) 
     { name: "Home", icon: Home, path: "/dashboard" },
     { name: "Auto", icon: Zap, path: "/allcomments_automation" },
     { name: "Chat", icon: MessageCircle, path: "/live-chat" },
+    { name: "RAG", icon: Bot, path: "/instaxbot-rag" },
     { name: "Fulfil", icon: Truck, path: "/fullfillment", locked: currentPlan === "Free" },
     {
       name: "Store",

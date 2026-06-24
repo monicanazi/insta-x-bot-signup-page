@@ -53,6 +53,7 @@ import { getWithExpiry, clearStorage } from './utils/storage';
 import Moderationcommentslist from './pages/Moderationcommentslist';
 import Analytics from "./pages/Analytics";
 import Billing from './pages/Billing';
+import InstaxbotRagDashboard from './pages/InstaxbotRagDashboard';
 import { ExpiredWall } from './components/ExpiredWall';
 import { FeatureGate } from './components/FeatureGate';
 
@@ -372,6 +373,10 @@ function AppContent() {
               <Route
                 path="/moderationcommentslist"
                 element={<ProtectedRoute element={<FeatureGate feature="commentAutomation"><Moderationcommentslist /></FeatureGate>} />}
+              />
+              <Route
+                path="/instaxbot-rag"
+                element={<ProtectedRoute element={<InstaxbotRagDashboard />} />}
               />
             </Routes>
           </ExpiredWall>

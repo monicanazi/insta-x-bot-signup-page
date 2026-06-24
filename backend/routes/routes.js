@@ -79,7 +79,9 @@ const apikeyRoutes = require("./apikeyRoutes");
 const f3engineapiRoutes = require("./f3engineapiRoutes");
 const dashboardnotificationRoutes = require("./dashboardnotificationRoutes");
 const commentmoderationRoutes = require("./commentmoderationRoutes");
+const businessRoutes = require("./businessRoutes");
 const analyticsRoutes = require("./analyticsRoutes");
+const instaxbotAdminRoutes = require("./instaxbotAdminRoutes");
 //const aiInsightsRoutes = require("./aiInsightsRoutes");
 //const websocketRoutes = require('./websocketRoutes');
 //const franc = require('franc-min');
@@ -219,6 +221,12 @@ router.use("/f3engineapiroute", f3engineapiRoutes); // Internal/external engine 
 router.use("/dashboardnotificationroute", authenticateJWT, tenantIsolation, dashboardnotificationRoutes);
 router.use("/commentmoderationroute", merchantRoute("commentAutomation"), commentmoderationRoutes);
 router.use("/analytics", merchantRoute("analytics"), analyticsRoutes);
+router.use("/businessroute", businessRoutes);
+
+const { instaxbotAuth } = require('../middleware/instaxbotAuth');
+router.use("/instaxbot", instaxbotAdminRoutes);
+router.use("/instaxbot-platform", instaxbotAuth, instaxbotAdminRoutes);
+
 //router.use("/aiInsightsroute", merchantRoute("aiAgent"), aiInsightsRoutes);
 
 const getJwtIdentity = (req, res, next) => {
