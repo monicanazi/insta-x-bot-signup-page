@@ -39,7 +39,6 @@ const TIME_WINDOW_MS = 10 * 60;
 let lastProcessedTime = 0;
 const fs = require("fs");
 global.tenantVectorDBs = {};
-const OpenAI = require("openai");
 const allowedOrigins = [
   "http://localhost:5173",
   "http://localhost:3000",
@@ -49,12 +48,8 @@ const allowedOrigins = [
 ].filter(Boolean);
 
 const session = require("express-session");
-const OPENAI_API_KEY = process.env.OPENAI_API_KEY;
 const appUrl = process.env.APP_URL || `http://localhost:${process.env.PORT || 5000}`;
 console.log("App URL:", appUrl);
-const openai = new OpenAI({
-  apiKey: OPENAI_API_KEY,
-});
 
 const regex = /\w+/g;
 let vectorDB = [];

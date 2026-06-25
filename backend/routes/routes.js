@@ -106,12 +106,7 @@ let lastProcessedTime = 0;
 //const wss = new WebSocket.Server({ port: 8080 });
 const fs = require("fs");
 
-const OpenAI = require("openai");
-const OPENAI_API_KEY = process.env.OPENAI_API_KEY;
 
-const openai = new OpenAI({
-  apiKey: OPENAI_API_KEY, // This is the default and can be omitted
-});
 const appUrl =
   process.env.APP_URL ||
   "https://nonevangelically-frazzled-sylvie.ngrok-free.dev";

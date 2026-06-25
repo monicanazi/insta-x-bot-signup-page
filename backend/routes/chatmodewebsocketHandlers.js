@@ -14,12 +14,7 @@ const cors = require('cors');
 router.use(cors({
   origin: '*' // Replace with your client URL
 }));
-const OpenAI = require('openai');
-const OPENAI_API_KEY = process.env.OPENAI_API_KEY;
 const clients = new Map();
-const openai = new OpenAI({
-  apiKey: OPENAI_API_KEY // This is the default and can be omitted
-});
 // Broadcast message to all clients with matching tenantId
 const broadcast = (tenantId, message) => {
   clients.forEach((ws, clientId) => {

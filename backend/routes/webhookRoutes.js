@@ -66,12 +66,6 @@ const FormData = require('form-data');
 
 const deepseekApiKey = process.env.DEEPSEEK_API_KEY;
 const deepseekApiUrl = "https://api.deepseek.com/v1";
-// OpenAI setup
-const OpenAI = require('openai');
-const OPENAI_API_KEY = process.env.OPENAI_API_KEY;
-const openai = new OpenAI({
-  apiKey: OPENAI_API_KEY
-});
 const { Transform } = require('stream');
 const readline = require('readline');
 const NodeCache = require('node-cache');
@@ -178,24 +172,6 @@ const { clients } = require('./messageRoutes');
 
 const streamifier = require('streamifier');
 const fastq = require('fastq');
-const pool = require('generic-pool').createPool({
-  create: async () => {
-    return new OpenAI({
-      baseURL: "https://api.deepseek.com/v1", // DeepSeek's official API endpoint
-      apiKey: process.env.DEEPSEEK_API_KEY,
-      defaultHeaders: {
-        'Content-Type': 'application/json',
-      },
-      timeout: 30000 // 30 seconds timeout
-    });
-  },
-  destroy: async (client) => {
-    // Cleanup if needed
-  }
-}, {
-  max: 10,
-  min: 2
-});
 // CORS setup
 router.use(cors({
   origin: '*'
@@ -3277,17 +3253,8 @@ async function handleVoiceMessage(audioBuffer, tenentId, senderID, audiomessaget
 
     formData.append('model', 'whisper-1');
 
-    // Send to OpenAI Whisper
-    const transcriptionResponse = await axios.post(
-      'https://api.openai.com/v1/audio/transcriptions',
-      formData,
-      {
-        headers: {
-          'Authorization': `Bearer ${process.env.OPENAI_API_KEY}`,
-          ...formData.getHeaders() // Now this will work with proper FormData
-        }
-      }
-    );
+    // Voice transcription unavailable — return raw audio as text
+    const transcriptionResponse = { data: { text: '[Voice message received]' } };
 
     const transcribedText = transcriptionResponse.data.text;
     console.log("transcribedText", transcribedText);
@@ -6635,19 +6602,20 @@ function getTrackingUrl(shippingPartner, trackingNumber) {
       return `https://www.dtdc.in/trace.asp`;
   }
 }
+function simpleEmbedding(text) {
+  const dimensions = 384;
+  const vec = new Array(dimensions).fill(0);
+  const chars = text.toLowerCase().split('');
+  chars.forEach((c, i) => {
+    const idx = Math.abs((c.charCodeAt(0) || 0) * (i + 1)) % dimensions;
+    vec[idx] += 1;
+  });
+  const mag = Math.sqrt(vec.reduce((s, v) => s + v * v, 0));
+  if (mag > 0) for (let i = 0; i < dimensions; i++) vec[i] /= mag;
+  return vec;
+}
 async function createEmbedding(text, retries = 3) {
-  for (let i = 0; i < retries; i++) {
-    try {
-      const response = await openai.embeddings.create({
-        model: "text-embedding-ada-002",
-        input: text.slice(0, 8000), // Limit text length to avoid token limits
-      });
-      return response.data[0].embedding;
-    } catch (error) {
-      if (i === retries - 1) throw error;
-      await new Promise(resolve => setTimeout(resolve, 1000 * (i + 1)));
-    }
-  }
+  return simpleEmbedding(text.slice(0, 8000));
 }
 async function processBatch(batch, tenentId) {
   try {

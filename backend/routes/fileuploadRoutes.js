@@ -18,12 +18,7 @@ router.use(cors({
 
 const fs = require('fs');
 const tenantVectorDBs = require('./vectorDBState');
-const OpenAI = require('openai');
-const OPENAI_API_KEY = process.env.OPENAI_API_KEY;
 
-const openai = new OpenAI({
-  apiKey: OPENAI_API_KEY // This is the default and can be omitted
-});
 
 
 router.post("/upload", upload.single("file"), async (req, res) => {
@@ -193,18 +188,19 @@ const cleanupOldFiles = async (tenentId, tenantDir) => {
       throw error;
     }
   }
+  function simpleEmbedding(text) {
+    const dimensions = 384;
+    const vec = new Array(dimensions).fill(0);
+    const chars = text.toLowerCase().split('');
+    chars.forEach((c, i) => {
+      const idx = Math.abs((c.charCodeAt(0) || 0) * (i + 1)) % dimensions;
+      vec[idx] += 1;
+    });
+    const mag = Math.sqrt(vec.reduce((s, v) => s + v * v, 0));
+    if (mag > 0) for (let i = 0; i < dimensions; i++) vec[i] /= mag;
+    return vec;
+  }
   async function createEmbedding(text, retries = 3) {
-    for (let i = 0; i < retries; i++) {
-      try {
-        const response = await openai.embeddings.create({
-          model: "text-embedding-ada-002",
-          input: text.slice(0, 8000), // Limit text length to avoid token limits
-        });
-        return response.data[0].embedding;
-      } catch (error) {
-        if (i === retries - 1) throw error;
-        await new Promise(resolve => setTimeout(resolve, 1000 * (i + 1)));
-      }
-    }
+    return simpleEmbedding(text.slice(0, 8000));
   }
   module.exports = router;

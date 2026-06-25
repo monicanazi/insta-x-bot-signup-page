@@ -26,13 +26,6 @@ router.use(cors({
   origin: '*'
 }));
 
-const OpenAI = require('openai');
-const OPENAI_API_KEY = process.env.OPENAI_API_KEY;
-
-const openai = new OpenAI({
-  apiKey: OPENAI_API_KEY
-});
-
 const config = require("../services/config");
 
 function sendErrorPage(res, title, text) {

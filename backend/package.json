@@ -24,7 +24,7 @@
     "franc": "^6.2.0",
     "franc-min": "^6.2.0",
     "fs": "^0.0.1-security",
-    "generic-pool": "^3.9.0",
+
     "https": "^1.0.0",
     "i18n": "^0.8.3",
     "imagekit": "^6.0.0",
@@ -38,7 +38,7 @@
     "node-cron": "^4.2.1",
     "node-fetch": "^2.6.1",
     "nodemailer": "^6.9.16",
-    "openai": "^4.104.0",
+
     "path": "^0.12.7",
     "puppeteer": "^23.11.1",
     "qrcode-terminal": "^0.12.0",
