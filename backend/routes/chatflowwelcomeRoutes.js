@@ -9,7 +9,7 @@ const fs = require('fs');
 const path = require('path');
 
 // Add the app URL configuration
-const appUrl = process.env.APP_URL || 'https://nonevangelically-frazzled-sylvie.ngrok-free.dev';
+const appUrl = process.env.APP_URL || 'https://app.instaxbot.com';
 
 // Configure storage for media files
 const storage = multer.diskStorage({

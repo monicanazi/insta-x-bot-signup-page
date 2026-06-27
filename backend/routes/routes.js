@@ -109,7 +109,7 @@ const fs = require("fs");
 
 const appUrl =
   process.env.APP_URL ||
-  "https://nonevangelically-frazzled-sylvie.ngrok-free.dev";
+  "https://app.instaxbot.com";
 const regex = /\w+/g;
 let vectorDB = [];
 const config = require("../services/config");

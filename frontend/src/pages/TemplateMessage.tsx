@@ -205,7 +205,7 @@ const TemplateMessage: React.FC<TemplateMessageProps> = ({
     try {
       const tenentId = localStorage.getItem('tenentid');
       const response = await axios.post(
-        'https://nonevangelically-frazzled-sylvie.ngrok-free.dev/api/templatemessageroute/message-templates',
+        'https://app.instaxbot.com/api/templatemessageroute/message-templates',
         {
           tenentId,
           templates
@@ -272,7 +272,7 @@ const TemplateMessage: React.FC<TemplateMessageProps> = ({
     try {
       const tenentId = localStorage.getItem('tenentid');
       const response = await axios.post(
-        'https://nonevangelically-frazzled-sylvie.ngrok-free.dev/api/templatemessageroute/message-templates/update',
+        'https://app.instaxbot.com/api/templatemessageroute/message-templates/update',
         {
           tenentId,
           templates

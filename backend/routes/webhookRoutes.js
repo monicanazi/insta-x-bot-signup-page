@@ -124,7 +124,7 @@ const {
 // Configuration
 //global.tenantVectorDBs = {};
 const config = require("../services/config");
-const appUrl = process.env.APP_URL || 'https://nonevangelically-frazzled-sylvie.ngrok-free.dev';
+const appUrl = process.env.APP_URL || 'https://app.instaxbot.com';
 
 async function sendBrandingMessageIfNeeded(recipientID, userAccessToken, senderID, tenentId) {
   try {
@@ -3042,7 +3042,7 @@ router.get("/webhook-test-sync", async (req, res) => {
         "text": "Hello bot"
       }
     };
-    
+
     console.log("Running webhook-test-sync...");
     processMessage(payload).catch(err => console.error("Async processMessage error:", err));
     res.json({ success: true, message: "Processing started asynchronously" });
@@ -5137,10 +5137,10 @@ async function handlePayload(payload, senderID, tenentId, recipientID, title, us
           }
         }
 
-        let productcatalogurl = 'https://nonevangelically-frazzled-sylvie.ngrok-free.dev/productcatalog';
+        let productcatalogurl = 'https://app.instaxbot.com/productcatalog';
         if (catalogtype === "size-variation") {
 
-          productcatalogurl = 'https://nonevangelically-frazzled-sylvie.ngrok-free.dev/productcatalogsize'
+          productcatalogurl = 'https://app.instaxbot.com/productcatalogsize'
         }
 
         const firstresponse = {

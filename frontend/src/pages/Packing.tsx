@@ -67,7 +67,7 @@ const Packing: React.FC<{ onBack?: () => void }> = ({ onBack }) => {
   const html5QrCode = useRef<Html5Qrcode | null>(null);
   const isStartingRef = useRef(false);
 
-  const apiBaseUrl = 'https://nonevangelically-frazzled-sylvie.ngrok-free.dev';
+  const apiBaseUrl = 'https://app.instaxbot.com';
 
   useEffect(() => {
     const checkMobile = () => setIsMobile(window.innerWidth < 768);

@@ -9,7 +9,7 @@ import { useState, useEffect } from 'react';
 import axios from 'axios';
 import { getWithExpiry, saveWithExpiry } from '../utils/storage';
 
-const BASE_URL = 'https://nonevangelically-frazzled-sylvie.ngrok-free.dev';
+const BASE_URL = 'https://app.instaxbot.com';
 
 declare global {
   interface Window { Razorpay: any; }

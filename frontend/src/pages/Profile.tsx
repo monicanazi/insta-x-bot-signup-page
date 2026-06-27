@@ -72,7 +72,7 @@ export default function Profile() {
         navigate('/login')
         return
       }
-      const response = await axios.get('https://nonevangelically-frazzled-sylvie.ngrok-free.dev/api/profileroute/profile', {
+      const response = await axios.get('https://app.instaxbot.com/api/profileroute/profile', {
         headers: {
           'Content-Type': 'application/json',
           'ngrok-skip-browser-warning': 'true',
@@ -120,7 +120,7 @@ export default function Profile() {
         navigate('/login')
         return
       }
-      const response = await axios.get('https://nonevangelically-frazzled-sylvie.ngrok-free.dev/api/profileroute/accountprofile', {
+      const response = await axios.get('https://app.instaxbot.com/api/profileroute/accountprofile', {
         headers: {
           'Content-Type': 'application/json',
           'ngrok-skip-browser-warning': 'true',
@@ -165,7 +165,7 @@ export default function Profile() {
         return
       }
       const response = await axios.put(
-        'https://nonevangelically-frazzled-sylvie.ngrok-free.dev/api/profileroute/accountprofile',
+        'https://app.instaxbot.com/api/profileroute/accountprofile',
         { name: editedName, email: editedEmail, tenentId },
         {
           headers: {

@@ -690,7 +690,7 @@ const Tracking: React.FC<{ onBack: () => void }> = ({ onBack }) => {
     if (!tenentId) return;
     setLoading(true); setSuccessMessage(''); setErrorMessage('');
     try {
-      const response = await fetch('https://nonevangelically-frazzled-sylvie.ngrok-free.dev/api/trackingroute/force-update-tracking', {
+      const response = await fetch('https://app.instaxbot.com/api/trackingroute/force-update-tracking', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ orderNumber, trackingNumber, weight: parseFloat(weight), tenentId, confirmOverride: true })
@@ -715,7 +715,7 @@ const Tracking: React.FC<{ onBack: () => void }> = ({ onBack }) => {
 
     setLoading(true); setSuccessMessage(''); setErrorMessage('');
     try {
-      const response = await fetch('https://nonevangelically-frazzled-sylvie.ngrok-free.dev/api/trackingroute/update-tracking', {
+      const response = await fetch('https://app.instaxbot.com/api/trackingroute/update-tracking', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ orderNumber, trackingNumber, weight: parseFloat(weight), tenentId })

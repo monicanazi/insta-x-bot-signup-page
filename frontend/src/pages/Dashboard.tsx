@@ -11,8 +11,8 @@ import EmojiPicker, { EmojiClickData, Theme } from 'emoji-picker-react';
 import { useNavigate } from 'react-router-dom';
 
 // ----------------- CONFIG -----------------
-const API_BASE_URL_CHATBOT = "https://nonevangelically-frazzled-sylvie.ngrok-free.dev/api/dashboardroute/chatbot";
-const API_BASE_URL_DASHBOARD = "https://nonevangelically-frazzled-sylvie.ngrok-free.dev/api/dashboardroute";
+const API_BASE_URL_CHATBOT = "https://app.instaxbot.com/api/dashboardroute/chatbot";
+const API_BASE_URL_DASHBOARD = "https://app.instaxbot.com/api/dashboardroute";
 
 // ----------------- TYPES -----------------
 interface Message {

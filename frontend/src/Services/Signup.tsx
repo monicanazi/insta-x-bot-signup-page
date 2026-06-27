@@ -24,7 +24,7 @@ export default function SignupPage(): JSX.Element {
   const handleSignUp = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
-      const response = await axios.post('https://nonevangelically-frazzled-sylvie.ngrok-free.dev/api/auth/signup', {
+      const response = await axios.post('https://app.instaxbot.com/api/auth/signup', {
         name,
         email,
         password,

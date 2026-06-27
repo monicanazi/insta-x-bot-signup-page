@@ -194,7 +194,7 @@ const CartPage: React.FC = () => {
     }
   }, [tenentId, securityAccessToken]);
 
-  const appUrl = process.env.REACT_APP_API_URL || 'https://nonevangelically-frazzled-sylvie.ngrok-free.dev';
+  const appUrl = process.env.REACT_APP_API_URL || 'https://app.instaxbot.com';
 
   useEffect(() => {
     const verifySecurity = async () => {
