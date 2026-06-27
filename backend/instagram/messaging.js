@@ -2,7 +2,7 @@ const axios     = require('axios');
 const LongToken = require('../models/LongToken');
 const rateLimiter = require('../services/rateLimitService');
 
-async function sendInstagramMessage(igId, userAccessToken, recipientId, messageText1, noEmoji = false) {
+async function sendInstagramMessage(igId, userAccessToken, recipientId, messageText1, bypassPrefix = false) {
   console.log("messageText1",messageText1);
     const accountData = await LongToken.findOne({ Instagramid: igId }).sort({ createdAt: -1 }).limit(1);
     const tenentId = accountData?.tenentId;
@@ -26,7 +26,7 @@ async function sendInstagramMessage(igId, userAccessToken, recipientId, messageT
       }
     }
   const url = `https://graph.instagram.com/v23.0/${igId}/messages`;
-  const messageTextWithEmoji = noEmoji ? messageText1 : " 🤖:" + messageText1;
+  const messageTextWithEmoji = bypassPrefix ? messageText1 : " 🤖:" + messageText1;
   const data = {
     recipient: { id: recipientId },
     message: { text: messageTextWithEmoji }

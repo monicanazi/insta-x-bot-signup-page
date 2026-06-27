@@ -118,9 +118,15 @@ const messageSchema = new mongoose.Schema({
   timestamps: true 
 });
 
-// Helper methods - unchanged
 messageSchema.statics.createTextMessage = async function(data) {
-  return this.create({
+  if (data.messageid) {
+    const existing = await this.findOne({ messageid: data.messageid });
+    if (existing) {
+      console.log("Message already exists, skipping createTextMessage:", data.messageid);
+      return existing;
+    }
+  }
+  const savedMsg = await this.create({
     senderId: data.senderId,
     recipientId: data.recipientId,
     tenentId: data.tenentId,
@@ -130,6 +136,9 @@ messageSchema.statics.createTextMessage = async function(data) {
     messageid: data.messageid,
     Timestamp: data.Timestamp
   });
+  console.log("Message saved:", savedMsg);
+  console.log("MESSAGE SAVED TO DATABASE");
+  return savedMsg;
 };
 messageSchema.statics.createImageMessage = async function(data) {
   return this.create({

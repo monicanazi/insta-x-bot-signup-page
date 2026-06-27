@@ -390,6 +390,7 @@ export default function LiveChat() {
         break;
 
       case 'new_message': {
+        console.log("NEW MESSAGE RECEIVED", data);
         const message = data.message;
         const messageKey = `${message.senderId}_${message.Timestamp}`;
         if (processedMessageIds.current.has(messageKey)) return;
@@ -589,9 +590,9 @@ export default function LiveChat() {
     wsService.onConnect(handleConnect);
 
     if (!wsService.isConnected()) {
-      const appUrl = window.location.hostname === 'localhost'
+      const appUrl = (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
         ? 'http://localhost:5000'
-        : (process.env.REACT_APP_API_URL || 'https://nonevangelically-frazzled-sylvie.ngrok-free.dev');
+        : window.location.origin;
       wsService.connect(appUrl);
     }
 

@@ -159,6 +159,8 @@ async function sendNewMessage(message, tenentId,type) {
             console.error(`Error sending message to client ${clientId}:`, err);
           } else {
             console.log(`Message successfully sent to client ${clientId}`);
+            console.log("SOCKET EVENT EMITTED");
+            console.log("Socket event emitted details:", { type: 'new_message', tenentId: message.tenentId, message: messageData });
             sent = true;
           }
         });

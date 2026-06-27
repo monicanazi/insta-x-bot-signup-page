@@ -2,7 +2,7 @@
 import axios from 'axios';
 
 export const publicApi = axios.create({
-  baseURL: process.env.REACT_APP_API_URL || 'https://nonevangelically-frazzled-sylvie.ngrok-free.dev/api',
+  baseURL: import.meta.env.VITE_API_URL || `${window.location.origin}/api`,
   headers: {
     'Content-Type': 'application/json',
   },

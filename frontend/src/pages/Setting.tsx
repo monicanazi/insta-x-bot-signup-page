@@ -1,6 +1,6 @@
 import { useState } from "react";
 import {
-  FileUp,
+  Bot,
   MessageSquareText,
   FileText,
   Link2,
@@ -27,7 +27,7 @@ import Templates from "./Templates";
 import TemplateMessage from "./TemplateMessage";
 import IcebreakersTemplate from "./IcebreakersTemplate";
 import Systemmenus from "./Systemmenus";
-import FileUpload from "./FileUpload";
+import InstaxbotRagDashboard from "./InstaxbotRagDashboard";
 import ApiKeyDashboard from "./ApiKeyDashboard";
 import AccountProfile from "./AccountProfile";
 import EcommerceProductTemplate from "./EcommerceProductTemplate";
@@ -137,11 +137,11 @@ const sections: SettingSection[] = [
     label: "System",
     items: [
       {
-        icon: FileUp,
-        title: "File Upload",
-        description: "Upload files for bot responses",
-        key: "upload",
-        component: FileUpload,
+        icon: Bot,
+        title: "RAG Dashboard",
+        description: "Test & manage your RAG pipeline",
+        key: "instaxbot-rag",
+        component: InstaxbotRagDashboard,
       },
       {
         icon: Key,
@@ -326,7 +326,7 @@ export default function Setting() {
       </div>
 
       {/* ── Mobile Content (shown below header on mobile) ── */}
-      <div className="md:hidden flex-1 overflow-y-auto">
+      <div className="md:hidden flex-1 overflow-y-auto pb-24">
         <ActiveComponent />
       </div>
     </div>

@@ -1,7 +1,7 @@
 import logging
 from typing import Optional
 
-from fastapi import APIRouter, HTTPException, Header
+from fastapi import APIRouter, HTTPException, Header, Depends
 
 from instaxbot.memory.ingestor import ingest_file, delete_namespace, list_namespaces
 from instaxbot.config import ADMIN_API_KEY

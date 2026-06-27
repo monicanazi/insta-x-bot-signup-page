@@ -171,7 +171,7 @@ const OrderManagement = () => {
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  const API_BASE_URL = 'https://nonevangelically-frazzled-sylvie.ngrok-free.dev/api';
+  const API_BASE_URL = `${window.location.origin}/api`;
 
   const statusOptions = [
     'CREATED', 'PENDING', 'PROCESSING', 'PAID',

@@ -5,22 +5,16 @@ import { Textarea } from '@/components/ui/textarea'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { ScrollArea } from '@/components/ui/scroll-area'
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+
 import {
   Upload, MessageSquare, Database, Trash2, Send,
   FileText, CheckCircle, XCircle, RefreshCw, Bot,
-  User, Info, Loader2, Cloud, Wifi, WifiOff
+  User, Info, Loader2, Wifi, WifiOff
 } from 'lucide-react'
 
 const API_BASE = '/instaxbot-api'
 const ADMIN_KEY = localStorage.getItem('admin_api_key') || ''
 
-function getHeaders() {
-  const h: Record<string, string> = {}
-  const key = ADMIN_KEY || localStorage.getItem('admin_api_key') || ''
-  if (key) h['X-API-Key'] = key
-  return h
-}
 
 interface ChatMessage {
   role: 'user' | 'assistant'
@@ -31,12 +25,6 @@ interface ChatMessage {
   web_search_used?: boolean
 }
 
-interface Namespace {
-  key_id: string
-  tenant_id?: string
-  instagram_username?: string
-  display_name?: string
-}
 
 export default function InstaxbotRagDashboard() {
   const [activeTab, setActiveTab] = useState('chat')
@@ -55,7 +43,7 @@ export default function InstaxbotRagDashboard() {
   }
 
   return (
-    <div className="h-full flex flex-col">
+    <div className="h-auto md:h-full flex flex-col pb-24 md:pb-0">
       <div className="flex items-center justify-between px-6 py-4 border-b bg-white/50 backdrop-blur-sm">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#C90000] via-[#D74100] to-[#DF7701] flex items-center justify-center shadow-lg shadow-orange-500/20">
@@ -83,8 +71,8 @@ export default function InstaxbotRagDashboard() {
         </div>
       </div>
 
-      <div className="flex-1 flex overflow-hidden">
-        <div className="w-80 border-r bg-white/30 flex flex-col overflow-hidden shrink-0">
+      <div className="flex-1 flex flex-col md:flex-row overflow-y-auto md:overflow-hidden">
+        <div className="w-full md:w-80 border-b md:border-b-0 md:border-r bg-white/30 flex flex-col shrink-0">
           <div className="p-4 border-b">
             <label className="text-xs font-medium text-muted-foreground mb-1.5 block">Admin API Key</label>
             <div className="flex gap-2">
@@ -98,35 +86,38 @@ export default function InstaxbotRagDashboard() {
             </div>
           </div>
 
-          <div className="flex-1 overflow-y-auto p-4 space-y-4">
-            <div className="space-y-2">
-              <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Quick Actions</h3>
-              <Button
-                variant={activeTab === 'chat' ? 'default' : 'ghost'}
-                className={`w-full justify-start ${activeTab === 'chat' ? 'bg-gradient-to-r from-[#C90000] via-[#D74100] to-[#DF7701] text-white' : ''}`}
-                onClick={() => setActiveTab('chat')}
-              >
-                <MessageSquare className="w-4 h-4 mr-2" /> Chat Interface
-              </Button>
-              <Button
-                variant={activeTab === 'upload' ? 'default' : 'ghost'}
-                className={`w-full justify-start ${activeTab === 'upload' ? 'bg-gradient-to-r from-[#C90000] via-[#D74100] to-[#DF7701] text-white' : ''}`}
-                onClick={() => setActiveTab('upload')}
-              >
-                <Upload className="w-4 h-4 mr-2" /> File Upload
-              </Button>
-              <Button
-                variant={activeTab === 'customers' ? 'default' : 'ghost'}
-                className={`w-full justify-start ${activeTab === 'customers' ? 'bg-gradient-to-r from-[#C90000] via-[#D74100] to-[#DF7701] text-white' : ''}`}
-                onClick={() => setActiveTab('customers')}
-              >
-                <Database className="w-4 h-4 mr-2" /> Namespaces
-              </Button>
-            </div>
+          <div className="p-4 flex flex-row md:flex-col gap-2 overflow-x-auto">
+            <Button
+              variant={activeTab === 'chat' ? 'default' : 'ghost'}
+              className={`flex-1 md:w-full justify-center md:justify-start ${activeTab === 'chat' ? 'bg-gradient-to-r from-[#C90000] via-[#D74100] to-[#DF7701] text-white' : ''}`}
+              onClick={() => setActiveTab('chat')}
+            >
+              <MessageSquare className="w-4 h-4 mr-2" />
+              <span className="hidden sm:inline md:inline">Chat Interface</span>
+              <span className="sm:hidden md:hidden">Chat</span>
+            </Button>
+            <Button
+              variant={activeTab === 'upload' ? 'default' : 'ghost'}
+              className={`flex-1 md:w-full justify-center md:justify-start ${activeTab === 'upload' ? 'bg-gradient-to-r from-[#C90000] via-[#D74100] to-[#DF7701] text-white' : ''}`}
+              onClick={() => setActiveTab('upload')}
+            >
+              <Upload className="w-4 h-4 mr-2" />
+              <span className="hidden sm:inline md:inline">File Upload</span>
+              <span className="sm:hidden md:hidden">Upload</span>
+            </Button>
+            <Button
+              variant={activeTab === 'customers' ? 'default' : 'ghost'}
+              className={`flex-1 md:w-full justify-center md:justify-start ${activeTab === 'customers' ? 'bg-gradient-to-r from-[#C90000] via-[#D74100] to-[#DF7701] text-white' : ''}`}
+              onClick={() => setActiveTab('customers')}
+            >
+              <Database className="w-4 h-4 mr-2" />
+              <span className="hidden sm:inline md:inline">Namespaces</span>
+              <span className="sm:hidden md:hidden">Namespaces</span>
+            </Button>
           </div>
         </div>
 
-        <div className="flex-1 overflow-y-auto p-6">
+        <div className="flex-1 md:overflow-y-auto p-3 md:p-6">
           {activeTab === 'chat' && <ChatPanel apiKey={adminKey} />}
           {activeTab === 'upload' && <UploadPanel apiKey={adminKey} />}
           {activeTab === 'customers' && <CustomersPanel apiKey={adminKey} />}
@@ -183,8 +174,8 @@ function ChatPanel({ apiKey }: { apiKey: string }) {
   }
 
   return (
-    <div className="h-full flex gap-6">
-      <div className="flex-1 flex flex-col">
+    <div className="h-full flex flex-col lg:flex-row gap-6">
+      <div className="flex-1 flex flex-col min-w-0">
         <Card className="flex-1 flex flex-col">
           <CardHeader className="pb-3 border-b">
             <CardTitle className="text-base flex items-center gap-2">
@@ -287,7 +278,7 @@ function ChatPanel({ apiKey }: { apiKey: string }) {
       </div>
 
       {lastResponse && (
-        <div className="w-72 shrink-0">
+        <div className="w-full lg:w-72 shrink-0">
           <Card>
             <CardHeader className="pb-2"><CardTitle className="text-sm"><Info className="w-3.5 h-3.5 inline mr-1.5" /> Last Response</CardTitle></CardHeader>
             <CardContent className="space-y-2 text-xs">
@@ -522,13 +513,13 @@ function CustomersPanel({ apiKey }: { apiKey: string }) {
                           : <Database className="w-4 h-4 text-gray-400" />
                         }
                       </div>
-                      <div>
-                        <p className="text-sm font-medium">{keyId}</p>
-                        <p className="text-xs text-muted-foreground">
-                          {meta?.instagram_username ? `@${meta.instagram_username}` : ''}
-                          {meta?.tenant_id ? ` · ${meta.tenant_id}` : ''}
-                          {!hasIndex ? ' · No FAISS index' : ' · Indexed'}
-                        </p>
+                      <div className="min-w-0">
+                        <p className="text-sm font-medium break-all">{keyId}</p>
+                        <div className="text-xs text-muted-foreground mt-0.5 space-y-0.5 flex flex-col">
+                          {meta?.instagram_username && <span>@{meta.instagram_username}</span>}
+                          {meta?.tenant_id && <span>Tenant: {meta.tenant_id}</span>}
+                          <span>Status: {!hasIndex ? 'No FAISS index' : 'Indexed'}</span>
+                        </div>
                       </div>
                     </div>
                     <Button

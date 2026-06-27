@@ -113,6 +113,39 @@ app.use((req, res, next) => {
   next();
 });
 
+// Proxy /instaxbot-api requests to the Python FastAPI RAG server running on port 8001
+app.use("/instaxbot-api", async (req, res) => {
+  try {
+    const targetUrl = `http://localhost:8001${req.url}`;
+    const headers = { ...req.headers };
+    delete headers.host;
+    delete headers.connection;
+
+    const isMultipart = req.headers['content-type'] && req.headers['content-type'].includes('multipart/form-data');
+
+    const response = await axios({
+      method: req.method,
+      url: targetUrl,
+      data: isMultipart ? req : req.body,
+      headers: headers,
+      params: req.query,
+      responseType: 'stream',
+      maxContentLength: Infinity,
+      maxBodyLength: Infinity,
+      validateStatus: () => true,
+    });
+
+    res.status(response.status);
+    Object.entries(response.headers).forEach(([key, value]) => {
+      res.setHeader(key, value);
+    });
+    response.data.pipe(res);
+  } catch (error) {
+    console.error("[instaxbot-api proxy error]:", error.message);
+    res.status(500).json({ error: "Proxy connection error", message: error.message });
+  }
+});
+
 connectDB();
 
 app.use("/api", routes);
@@ -154,6 +187,35 @@ app.use("/uploads", express.static("uploads"));
 app.use("/images", express.static(path.join(__dirname, "images")));
 const distPath = path.join(__dirname, "..", "frontend", "dist");
 app.use(express.static(distPath));
+
+app.get("/trigger-mock-webhook", async (req, res) => {
+  try {
+    const axios = require('axios');
+    const response = await axios.post("http://localhost:5000/api/webhookroute/webhook", {
+      "object": "instagram",
+      "entry": [
+        {
+          "id": "17841423773065871",
+          "time": Date.now(),
+          "messaging": [
+            {
+              "sender": { "id": "customer_id_123" },
+              "recipient": { "id": "17841423773065871" },
+              "timestamp": Date.now(),
+              "message": {
+                "mid": "m_" + Date.now(),
+                "text": "Hello bot"
+              }
+            }
+          ]
+        }
+      ]
+    });
+    res.json({ success: true, status: response.status, data: response.data });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
 
 app.get("*", (req, res) => {
   if (req.method === "GET" && !req.path.startsWith("/api")) {

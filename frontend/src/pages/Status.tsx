@@ -39,7 +39,7 @@ const Packing: React.FC<{ onBack: () => void }> = ({ onBack }) => {
   const skuInputRef = useRef<HTMLInputElement>(null);
   const orderInputRef = useRef<HTMLInputElement>(null);
 
-  const apiBaseUrl = 'https://nonevangelically-frazzled-sylvie.ngrok-free.dev';
+  const apiBaseUrl = window.location.origin;
 
   useEffect(() => {
     if (orderInputRef.current) {
@@ -326,7 +326,7 @@ interface Hold {
 }
 
 const HoldingPage: React.FC<{ onBack: () => void }> = ({ onBack }) => {
-  const API_BASE_URL = 'https://nonevangelically-frazzled-sylvie.ngrok-free.dev/api';
+  const API_BASE_URL = `${window.location.origin}/api`;
   const ENDPOINTS = {
     ORDER_DETAILS: `${API_BASE_URL}/holdingroute/details`,
     UPDATE_HOLDING: `${API_BASE_URL}/holdingroute/update-holding`,

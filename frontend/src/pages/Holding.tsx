@@ -31,7 +31,7 @@ interface StatusBadgeProps {
 }
 
 // Configuration
-const API_BASE_URL = 'https://nonevangelically-frazzled-sylvie.ngrok-free.dev/api';
+const API_BASE_URL = `${window.location.origin}/api`;
 const ENDPOINTS = {
   ORDER_DETAILS: `${API_BASE_URL}/holdingroute/details`,
   UPDATE_HOLDING: `${API_BASE_URL}/holdingroute/update-holding`,

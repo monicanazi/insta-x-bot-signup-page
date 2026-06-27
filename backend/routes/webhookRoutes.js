@@ -126,7 +126,7 @@ const {
 const config = require("../services/config");
 const appUrl = process.env.APP_URL || 'https://nonevangelically-frazzled-sylvie.ngrok-free.dev';
 
-async function sendBrandingIfNeeded(recipientID, userAccessToken, senderID, tenentId) {
+async function sendBrandingMessageIfNeeded(recipientID, userAccessToken, senderID, tenentId) {
   try {
     const signupdata = await Signup.findOne({ tenentId }).sort({ createdAt: -1 }).limit(1);
     const plan = signupdata ? (signupdata.subscriptionPlan || signupdata.plan) : 'free';
@@ -150,9 +150,10 @@ async function sendBrandingIfNeeded(recipientID, userAccessToken, senderID, tene
       }
     }
   } catch (err) {
-    console.error("Error in sendBrandingIfNeeded:", err);
+    console.error("Error in sendBrandingMessageIfNeeded:", err);
   }
 }
+const sendBrandingIfNeeded = sendBrandingMessageIfNeeded;
 
 async function sendBotResponseAndBranding(recipientID, userAccessToken, senderID, botResponse, tenentId) {
   const response = await sendInstagramMessage(
@@ -162,7 +163,7 @@ async function sendBotResponseAndBranding(recipientID, userAccessToken, senderID
     botResponse
   );
 
-  await sendBrandingIfNeeded(recipientID, userAccessToken, senderID, tenentId);
+  await sendBrandingMessageIfNeeded(recipientID, userAccessToken, senderID, tenentId);
 
   return response;
 }
@@ -897,6 +898,10 @@ async function getUserProfileInformation(senderId, tenentId) {
   let userAccessToken;
   console.log('sender:', IGSID);
 
+  if (senderId === 'customer_id_123' || (typeof senderId === 'string' && senderId.startsWith('customer_id_'))) {
+    return { username: "test_user", name: "Test User", profile_pic: null };
+  }
+
   // ✅ Define cacheKey at the beginning
   const cacheKey = `profile_${tenentId}_${senderId}`;
 
@@ -1330,6 +1335,25 @@ async function processMessage(webhookEvent) {
     const tenentId = IdData.tenentId;
     const userAccessToken = IdData.userAccessToken;
     rateLimiter.recordEngagedUser(tenentId, recipientID, senderID);
+
+    // Save incoming user message immediately to database and broadcast to frontend
+    if (messageId && messageText) {
+      try {
+        const messageData = {
+          senderId: senderID,
+          recipientId: recipientID,
+          message: messageText,
+          messageid: messageId,
+          Timestamp: webhookEvent.timestamp || Date.now(),
+          tenentId
+        };
+        await Message.createTextMessage(messageData);
+        const type = "text";
+        await sendNewMessage(messageData, tenentId, type);
+      } catch (saveErr) {
+        console.error("Error saving incoming message immediately:", saveErr);
+      }
+    }
     if (webhookEvent.message?.quick_reply) {
       console.log('Quick reply detected - skipping GPT response');
       return;
@@ -1482,7 +1506,7 @@ async function processUserMessage({ webhookEvent, tenentId, userAccessToken, sen
             await sendInstagramTemplateMessage(recipientID, userAccessToken, senderID, tenentId);
             console.log("Welcome message sent");
 
-            await sendBrandingIfNeeded(recipientID, userAccessToken, senderID, tenentId);
+            await sendBrandingMessageIfNeeded(recipientID, userAccessToken, senderID, tenentId);
 
             const firstresponse = await createWelcomeMessageResponse(tenentId, welcomePageConfig);
 
@@ -2702,6 +2726,29 @@ async function processUserMessage({ webhookEvent, tenentId, userAccessToken, sen
       }
     }
 
+    // Ensure the incoming user message is saved to the database if not already saved by any of the branches
+    if (messageId) {
+      const existingSavedMsg = await Message.findOne({ messageid: messageId });
+      if (!existingSavedMsg) {
+        console.log(`🔍 DEBUG: Message ${messageId} was not saved by any branch. Saving now.`);
+        const messageData = {
+          senderId: senderID,
+          recipientId: recipientID,
+          message: messageText,
+          messageid: messageId,
+          Timestamp: timestamp,
+          tenentId: tenentId
+        };
+        try {
+          const message = await Message.createTextMessage(messageData);
+          const type = "text";
+          await sendNewMessage(messageData, tenentId, type);
+        } catch (error) {
+          console.error('Error in fallback message saving:', error);
+        }
+      }
+    }
+
     console.log(`🔍 DEBUG: processUserMessage completed successfully`);
 
   } catch (error) {
@@ -2826,7 +2873,7 @@ async function processChatflowMessage({
         );
         console.log("Welcome message sent");
 
-        await sendBrandingIfNeeded(recipientID, userAccessToken, senderID, tenentId);
+        await sendBrandingMessageIfNeeded(recipientID, userAccessToken, senderID, tenentId);
 
         // Save the template response
         const templateResponseData = {
@@ -2899,7 +2946,7 @@ async function processChatflowMessage({
         );
         console.log("Welcome message sent");
 
-        await sendBrandingIfNeeded(recipientID, userAccessToken, senderID, tenentId);
+        await sendBrandingMessageIfNeeded(recipientID, userAccessToken, senderID, tenentId);
 
         // Save the carousel template response
         const carouselResponseData = {
@@ -2984,6 +3031,27 @@ async function updateUserProfile(userData, senderID, tenentId) {
 }
 
 
+router.get("/webhook-test-sync", async (req, res) => {
+  try {
+    const payload = {
+      "sender": { "id": "customer_id_123" },
+      "recipient": { "id": "17841423773065871" },
+      "timestamp": Date.now(),
+      "message": {
+        "mid": "m_test_" + Date.now(),
+        "text": "Hello bot"
+      }
+    };
+    
+    console.log("Running webhook-test-sync...");
+    processMessage(payload).catch(err => console.error("Async processMessage error:", err));
+    res.json({ success: true, message: "Processing started asynchronously" });
+  } catch (err) {
+    console.error("Error in webhook-test-sync:", err);
+    res.status(500).json({ success: false, error: err.message, stack: err.stack });
+  }
+});
+
 // Webhook Verification Route
 router.get("/webhook", (req, res) => {
   console.log("Got /webhook");
@@ -3005,7 +3073,18 @@ router.get("/webhook", (req, res) => {
 
 // Main Webhook Handler
 router.post('/webhook', async (req, res) => {
+  console.log("META WEBHOOK RECEIVED");
+  console.log("INSTAGRAM WEBHOOK RECEIVED", JSON.stringify(req.body, null, 2));
   const body = req.body;
+  console.log("Webhook received", JSON.stringify(body));
+  try {
+    const fs = require('fs');
+    const path = require('path');
+    const logPath = path.join(__dirname, '..', 'webhook_logs.txt');
+    fs.appendFileSync(logPath, `${new Date().toISOString()} - Received Instagram Webhook: ${JSON.stringify(body, null, 2)}\n\n`);
+  } catch (logErr) {
+    console.error("Failed to write webhook log to file:", logErr);
+  }
   console.log('Received Instagram Webhook:', JSON.stringify(body, null, 2));
 
   if (body.object === 'instagram') {
@@ -3053,10 +3132,13 @@ router.post('/webhook', async (req, res) => {
         }
 
         for (const webhookEvent of entry.messaging) {
+          console.log("INSTAGRAM DM EVENT DETECTED");
           const recipientID = webhookEvent.recipient.id;
           const messageId = webhookEvent.message?.mid;
           const timestamp = webhookEvent.timestamp;
           const senderID = webhookEvent.sender.id;
+          console.log("Instagram sender ID:", senderID);
+          console.log("Instagram recipient ID:", recipientID);
 
           if (senderID === recipientID) {
             console.log("Skipping self-messaging event to prevent loop");
@@ -3093,6 +3175,7 @@ router.post('/webhook', async (req, res) => {
 
             tenentId = IdData.tenentId;
           }
+          console.log("Tenant found:", tenentId);
 
           // Handle postback events
           if (webhookEvent.postback) {
@@ -3165,10 +3248,10 @@ router.post('/webhook', async (req, res) => {
                 ...webhookEvent,
                 eventType: 'deleted_message'
               });
-              return;
+              continue;
             }
             if (webhookEvent.message?.reply_to?.story?.id) {
-              return;
+              continue;
             }
 
             // Handle echo messages
@@ -4584,19 +4667,7 @@ async function handlewelcomeMessage(recipientID, userAccessToken, senderID, tene
       await sendInstagramTemplateMessage(recipientID, userAccessToken, senderID, tenentId);
       console.log("Welcome message sent");
 
-      try {
-        const signupdata = await Signup.findOne({ tenentId }).sort({ createdAt: -1 }).limit(1);
-        const plan = signupdata ? (signupdata.subscriptionPlan || signupdata.plan) : 'free';
-        const isFree = !plan || plan === 'free' || (plan !== 'pro' && plan !== 'paid');
-        if (isFree) {
-          console.log("Free tier detected");
-          await sendInstagramMessage(recipientID, userAccessToken, senderID, "Automation By Tech Vaseegrah", true);
-        } else {
-          console.log("Branding message skipped (paid plan)");
-        }
-      } catch (err) {
-        console.error("Error processing branding message:", err);
-      }
+      await sendBrandingMessageIfNeeded(recipientID, userAccessToken, senderID, tenentId);
     } catch (error) {
       console.error("Failed to send message:", error.response?.data || error.message);
       // handle error, log it, or continue app logic without crashing

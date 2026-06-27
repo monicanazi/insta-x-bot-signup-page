@@ -44,6 +44,7 @@ export class WebSocketService {
 
       this.socket.onopen = () => {
         console.log('WebSocket connected');
+        console.log("SOCKET CONNECTED");
         this.reconnectAttempts = 0;
         if (!this.isAuthenticated) {
           this.sendAuthMessage();
