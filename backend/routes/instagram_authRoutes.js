@@ -910,4 +910,9 @@ router.get('/status', authenticateJWT, async (req, res) => {
   }
 });
 
+// Get Client ID Route
+router.get('/client-id', (req, res) => {
+  return res.json({ success: true, clientId: process.env.CLIENT_ID });
+});
+
 module.exports = router;

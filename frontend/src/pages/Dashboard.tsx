@@ -433,7 +433,7 @@ export default function Dashboard() {
     const dynamicRedirectUri = `${window.location.origin}/api/instagram_authroute/auth/instagram/callback`;
     console.log('Initiating Instagram Connection with Redirect URI:', dynamicRedirectUri);
 
-    let clientId = '1628360401362198';
+    let clientId = '1577839799518386';
     try {
       const response = await fetch(`${window.location.origin}/api/instagram_authroute/client-id`, {
         headers: { 'ngrok-skip-browser-warning': 'true' }

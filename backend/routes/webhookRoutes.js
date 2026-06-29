@@ -129,9 +129,8 @@ const appUrl = process.env.APP_URL || 'https://app.instaxbot.com';
 async function sendBrandingMessageIfNeeded(recipientID, userAccessToken, senderID, tenentId) {
   try {
     const signupdata = await Signup.findOne({ tenentId }).sort({ createdAt: -1 }).limit(1);
-    const plan = signupdata ? (signupdata.subscriptionPlan || signupdata.plan) : 'free';
-    const isPaid = signupdata ? (signupdata.isPaid === true) : false;
-    const isFree = !signupdata || isPaid === false || plan === 'free';
+    const plan = signupdata ? (signupdata.subscriptionPlan || signupdata.plan || 'free').toLowerCase() : 'free';
+    const isFree = plan === 'free';
 
     if (isFree) {
       const user = await Newuser.findOne({ senderId: senderID, tenentId });

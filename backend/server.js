@@ -1,4 +1,4 @@
-require("dotenv").config();
+require("dotenv").config({ override: true });
 const connectDB = require("./config/dbcon");
 const routes = require("./routes/routes.js");
 const WebSocket = require("ws");

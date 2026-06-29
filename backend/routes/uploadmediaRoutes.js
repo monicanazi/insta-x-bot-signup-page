@@ -34,63 +34,63 @@ const imagekit = new ImageKit({
 });
 
 async function sendNewMessage(message, tenentId, type) {
-  try {
-    const messageData = {
-      senderId: message.senderId,
-      recipientId: message.recipientId,
-      carouselData: message.carouselData || null,
-      message: message.message || "",
-      audioUrl: message.audioUrl || null,
-      transcription: message.transcription || null,
-      response: message.response || "",
-      messageid: message.messageid || null,
-      Timestamp: message.Timestamp,
-      tenentId: message.tenentId,
-      messageType: type || "text"
-    };
-    console.log("Formatted message data for WebSocket:", messageData);
+    try {
+        const messageData = {
+            senderId: message.senderId,
+            recipientId: message.recipientId,
+            carouselData: message.carouselData || null,
+            message: message.message || "",
+            audioUrl: message.audioUrl || null,
+            transcription: message.transcription || null,
+            response: message.response || "",
+            messageid: message.messageid || null,
+            Timestamp: message.Timestamp,
+            tenentId: message.tenentId,
+            messageType: type || "text"
+        };
+        console.log("Formatted message data for WebSocket:", messageData);
 
-    if (type === "carousel" && (!messageData.carouselData || !messageData.carouselData.products)) {
-      console.error("Missing carousel data in message:", messageData);
-    }
-    console.log(`Connected WebSocket Clients: ${clients.size}`);
+        if (type === "carousel" && (!messageData.carouselData || !messageData.carouselData.products)) {
+            console.error("Missing carousel data in message:", messageData);
+        }
+        console.log(`Connected WebSocket Clients: ${clients.size}`);
 
-    let sent = false;
-    clients.forEach((ws, clientId) => {
-      console.log(`Checking client ${clientId}...`);
-      if (clientId.startsWith(tenentId) && ws.readyState === WebSocket.OPEN) {
-        console.log(`Sending 'new_message' WebSocket message to client ${clientId}`);
-        ws.send(JSON.stringify({
-          type: 'new_message',
-          tenentId: message.tenentId,
-          message: messageData
-        }), (err) => {
-          if (err) {
-            console.error(`Error sending message to client ${clientId}:`, err);
-          } else {
-            console.log(`Message successfully sent to client ${clientId}`);
-            sent = true;
-          }
+        let sent = false;
+        clients.forEach((ws, clientId) => {
+            console.log(`Checking client ${clientId}...`);
+            if (clientId.startsWith(tenentId) && ws.readyState === WebSocket.OPEN) {
+                console.log(`Sending 'new_message' WebSocket message to client ${clientId}`);
+                ws.send(JSON.stringify({
+                    type: 'new_message',
+                    tenentId: message.tenentId,
+                    message: messageData
+                }), (err) => {
+                    if (err) {
+                        console.error(`Error sending message to client ${clientId}:`, err);
+                    } else {
+                        console.log(`Message successfully sent to client ${clientId}`);
+                        sent = true;
+                    }
+                });
+            } else {
+                console.log(`Skipping client ${clientId}: WebSocket not open or doesn't match tenant.`);
+            }
         });
-      } else {
-        console.log(`Skipping client ${clientId}: WebSocket not open or doesn't match tenant.`);
-      }
-    });
 
-    if (!sent) {
-      console.warn(`No clients received 'new_message' WebSocket message. Clients may not be connected.`);
+        if (!sent) {
+            console.warn(`No clients received 'new_message' WebSocket message. Clients may not be connected.`);
+        }
+
+        if (!processedMessagesapp.has(message._id)) {
+            processedMessagesapp.add(message._id);
+            setTimeout(() => {
+                processedMessagesapp.delete(message._id);
+            }, 60000);
+        }
+
+    } catch (error) {
+        console.error('Error sending new message notification:', error);
     }
-
-    if (!processedMessagesapp.has(message._id)) {
-      processedMessagesapp.add(message._id);
-      setTimeout(() => {
-        processedMessagesapp.delete(message._id);
-      }, 60000);
-    }
-
-  } catch (error) {
-    console.error('Error sending new message notification:', error);
-  }
 }
 
 // ✅ POST /api/uploadmedia/product-image
