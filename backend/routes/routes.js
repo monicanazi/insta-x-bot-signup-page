@@ -80,6 +80,7 @@ const f3engineapiRoutes = require("./f3engineapiRoutes");
 const dashboardnotificationRoutes = require("./dashboardnotificationRoutes");
 const commentmoderationRoutes = require("./commentmoderationRoutes");
 const businessRoutes = require("./businessRoutes");
+const businessRagRoutes = require("./businessRagRoutes");
 const analyticsRoutes = require("./analyticsRoutes");
 const instaxbotAdminRoutes = require("./instaxbotAdminRoutes");
 //const aiInsightsRoutes = require("./aiInsightsRoutes");
@@ -217,6 +218,7 @@ router.use("/dashboardnotificationroute", authenticateJWT, tenantIsolation, dash
 router.use("/commentmoderationroute", merchantRoute("commentAutomation"), commentmoderationRoutes);
 router.use("/analytics", merchantRoute("analytics"), analyticsRoutes);
 router.use("/businessroute", businessRoutes);
+router.use("/business/rag", authenticateJWT, tenantIsolation, businessRagRoutes);
 
 const { instaxbotAuth } = require('../middleware/instaxbotAuth');
 router.use("/instaxbot", instaxbotAdminRoutes);

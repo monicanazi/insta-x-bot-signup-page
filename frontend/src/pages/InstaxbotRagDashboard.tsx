@@ -9,35 +9,38 @@ import { ScrollArea } from '@/components/ui/scroll-area'
 import {
   Upload, MessageSquare, Database, Trash2, Send,
   FileText, CheckCircle, XCircle, RefreshCw, Bot,
-  User, Info, Loader2, Wifi, WifiOff
+  User, Info, Loader2, Wifi, WifiOff, BarChart3, Clock,
 } from 'lucide-react'
 
-const API_BASE = '/instaxbot-api'
-const ADMIN_KEY = localStorage.getItem('admin_api_key') || ''
+const API_BASE = '/api/business/rag'
 
+function authHeaders() {
+  const token = localStorage.getItem('token')
+  return token ? { Authorization: `Bearer ${token}` } : {}
+}
 
 interface ChatMessage {
   role: 'user' | 'assistant'
   content: string
   intent?: string
-  confidence?: number
-  rag_used?: boolean
-  web_search_used?: boolean
+  rag_band?: string
+  session_id?: string
 }
-
 
 export default function InstaxbotRagDashboard() {
   const [activeTab, setActiveTab] = useState('chat')
-  const [adminKey, setAdminKey] = useState(ADMIN_KEY)
   const [healthStatus, setHealthStatus] = useState<'checking' | 'online' | 'offline'>('checking')
+  const tenentId = localStorage.getItem('tenentid') || ''
 
   useEffect(() => { checkHealth() }, [])
-  useEffect(() => { localStorage.setItem('admin_api_key', adminKey) }, [adminKey])
 
   async function checkHealth() {
     setHealthStatus('checking')
     try {
-      const res = await fetch(`${API_BASE}/health`, { signal: AbortSignal.timeout(5000) })
+      const res = await fetch(`${API_BASE}/health`, {
+        headers: authHeaders(),
+        signal: AbortSignal.timeout(5000),
+      })
       setHealthStatus(res.ok ? 'online' : 'offline')
     } catch { setHealthStatus('offline') }
   }
@@ -51,9 +54,9 @@ export default function InstaxbotRagDashboard() {
           </div>
           <div>
             <h1 className="text-xl font-bold bg-gradient-to-r from-[#C90000] via-[#D74100] to-[#DF7701] bg-clip-text text-transparent">
-              InstaxBot RAG Dashboard
+              My RAG Knowledge Base
             </h1>
-            <p className="text-xs text-muted-foreground">Test & manage your RAG pipeline</p>
+            <p className="text-xs text-muted-foreground">Tenant: {tenentId ? `${tenentId.slice(0, 12)}...` : '—'}</p>
           </div>
         </div>
         <div className="flex items-center gap-4">
@@ -73,19 +76,6 @@ export default function InstaxbotRagDashboard() {
 
       <div className="flex-1 flex flex-col md:flex-row overflow-y-auto md:overflow-hidden">
         <div className="w-full md:w-80 border-b md:border-b-0 md:border-r bg-white/30 flex flex-col shrink-0">
-          <div className="p-4 border-b">
-            <label className="text-xs font-medium text-muted-foreground mb-1.5 block">Admin API Key</label>
-            <div className="flex gap-2">
-              <Input
-                value={adminKey}
-                onChange={e => setAdminKey(e.target.value)}
-                placeholder="ywk_live_..."
-                className="text-xs font-mono h-8"
-                type="password"
-              />
-            </div>
-          </div>
-
           <div className="p-4 flex flex-row md:flex-col gap-2 overflow-x-auto">
             <Button
               variant={activeTab === 'chat' ? 'default' : 'ghost'}
@@ -93,7 +83,7 @@ export default function InstaxbotRagDashboard() {
               onClick={() => setActiveTab('chat')}
             >
               <MessageSquare className="w-4 h-4 mr-2" />
-              <span className="hidden sm:inline md:inline">Chat Interface</span>
+              <span className="hidden sm:inline md:inline">Test Chat</span>
               <span className="sm:hidden md:hidden">Chat</span>
             </Button>
             <Button
@@ -102,35 +92,45 @@ export default function InstaxbotRagDashboard() {
               onClick={() => setActiveTab('upload')}
             >
               <Upload className="w-4 h-4 mr-2" />
-              <span className="hidden sm:inline md:inline">File Upload</span>
+              <span className="hidden sm:inline md:inline">Upload KB</span>
               <span className="sm:hidden md:hidden">Upload</span>
             </Button>
             <Button
-              variant={activeTab === 'customers' ? 'default' : 'ghost'}
-              className={`flex-1 md:w-full justify-center md:justify-start ${activeTab === 'customers' ? 'bg-gradient-to-r from-[#C90000] via-[#D74100] to-[#DF7701] text-white' : ''}`}
-              onClick={() => setActiveTab('customers')}
+              variant={activeTab === 'files' ? 'default' : 'ghost'}
+              className={`flex-1 md:w-full justify-center md:justify-start ${activeTab === 'files' ? 'bg-gradient-to-r from-[#C90000] via-[#D74100] to-[#DF7701] text-white' : ''}`}
+              onClick={() => setActiveTab('files')}
             >
               <Database className="w-4 h-4 mr-2" />
-              <span className="hidden sm:inline md:inline">Namespaces</span>
-              <span className="sm:hidden md:hidden">Namespaces</span>
+              <span className="hidden sm:inline md:inline">My Files</span>
+              <span className="sm:hidden md:hidden">Files</span>
+            </Button>
+            <Button
+              variant={activeTab === 'usage' ? 'default' : 'ghost'}
+              className={`flex-1 md:w-full justify-center md:justify-start ${activeTab === 'usage' ? 'bg-gradient-to-r from-[#C90000] via-[#D74100] to-[#DF7701] text-white' : ''}`}
+              onClick={() => setActiveTab('usage')}
+            >
+              <BarChart3 className="w-4 h-4 mr-2" />
+              <span className="hidden sm:inline md:inline">Usage</span>
+              <span className="sm:hidden md:hidden">Usage</span>
             </Button>
           </div>
         </div>
 
         <div className="flex-1 md:overflow-y-auto p-3 md:p-6">
-          {activeTab === 'chat' && <ChatPanel apiKey={adminKey} />}
-          {activeTab === 'upload' && <UploadPanel apiKey={adminKey} />}
-          {activeTab === 'customers' && <CustomersPanel apiKey={adminKey} />}
+          {activeTab === 'chat' && <ChatPanel />}
+          {activeTab === 'upload' && <UploadPanel />}
+          {activeTab === 'files' && <FilesPanel />}
+          {activeTab === 'usage' && <UsagePanel />}
         </div>
       </div>
     </div>
   )
 }
 
-function ChatPanel({ apiKey }: { apiKey: string }) {
+// ── Chat Panel ─────────────────────────────────
+
+function ChatPanel() {
   const [message, setMessage] = useState('')
-  const [senderId, setSenderId] = useState('test_user_1')
-  const [keyId, setKeyId] = useState('')
   const [loading, setLoading] = useState(false)
   const [chatHistory, setChatHistory] = useState<ChatMessage[]>([])
   const [lastResponse, setLastResponse] = useState<any>(null)
@@ -143,27 +143,22 @@ function ChatPanel({ apiKey }: { apiKey: string }) {
     setLoading(true)
     const userMsg: ChatMessage = { role: 'user', content: message }
     setChatHistory(prev => [...prev, userMsg])
+    const sentMsg = message
     setMessage('')
 
     try {
-      const form = new FormData()
-      form.append('message', message)
-      form.append('sender_id', senderId)
-      if (keyId) form.append('key_id', keyId)
-
-      const res = await fetch(`${API_BASE}/api/webhookroute/webhook`, {
+      const res = await fetch(`${API_BASE}/chat`, {
         method: 'POST',
-        headers: apiKey ? { 'X-API-Key': apiKey } : {},
-        body: form,
+        headers: { ...authHeaders(), 'Content-Type': 'application/json' },
+        body: JSON.stringify({ user_id: 'dashboard_user', message: sentMsg }),
       })
       const data = await res.json()
       const botMsg: ChatMessage = {
         role: 'assistant',
         content: data.answer || '(no response)',
         intent: data.intent,
-        confidence: data.confidence,
-        rag_used: data.rag_used,
-        web_search_used: data.web_search_used,
+        rag_band: data.rag_band,
+        session_id: data.session_id,
       }
       setChatHistory(prev => [...prev, botMsg])
       setLastResponse(data)
@@ -179,8 +174,9 @@ function ChatPanel({ apiKey }: { apiKey: string }) {
         <Card className="flex-1 flex flex-col">
           <CardHeader className="pb-3 border-b">
             <CardTitle className="text-base flex items-center gap-2">
-              <MessageSquare className="w-4 h-4 text-[#D74100]" /> Chat
+              <MessageSquare className="w-4 h-4 text-[#D74100]" /> Test Your Knowledge Base
             </CardTitle>
+            <CardDescription>Ask questions to see if your uploaded RAG files are answering correctly</CardDescription>
           </CardHeader>
           <CardContent className="flex-1 p-0 flex flex-col">
             <ScrollArea className="flex-1 p-4">
@@ -188,7 +184,8 @@ function ChatPanel({ apiKey }: { apiKey: string }) {
                 <div className="h-full flex items-center justify-center text-muted-foreground">
                   <div className="text-center">
                     <Bot className="w-12 h-12 mx-auto mb-3 opacity-20" />
-                    <p className="text-sm">Send a message to test the RAG pipeline</p>
+                    <p className="text-sm">Ask a question to test your knowledge base</p>
+                    <p className="text-xs mt-1">e.g. "What products do you sell?"</p>
                   </div>
                 </div>
               )}
@@ -211,13 +208,15 @@ function ChatPanel({ apiKey }: { apiKey: string }) {
                       {msg.role === 'assistant' && msg.intent && (
                         <div className="flex flex-wrap gap-1.5 mt-1.5 px-1">
                           <Badge variant="secondary" className="text-[10px] px-1.5 py-0">{msg.intent}</Badge>
-                          {msg.confidence !== undefined && (
-                            <Badge variant="outline" className="text-[10px] px-1.5 py-0">
-                              {(msg.confidence * 100).toFixed(0)}%
+                          {msg.rag_band && (
+                            <Badge className={`text-[10px] px-1.5 py-0 ${
+                              msg.rag_band === 'high' ? 'bg-green-100 text-green-700' :
+                              msg.rag_band === 'medium' ? 'bg-yellow-100 text-yellow-700' :
+                              'bg-red-100 text-red-700'
+                            }`}>
+                              {msg.rag_band}
                             </Badge>
                           )}
-                          {msg.rag_used && <Badge className="text-[10px] px-1.5 py-0 bg-green-100 text-green-700 hover:bg-green-100">RAG</Badge>}
-                          {msg.web_search_used && <Badge className="text-[10px] px-1.5 py-0 bg-blue-100 text-blue-700 hover:bg-blue-100">Web</Badge>}
                         </div>
                       )}
                     </div>
@@ -242,23 +241,9 @@ function ChatPanel({ apiKey }: { apiKey: string }) {
               </div>
             </ScrollArea>
             <div className="p-4 border-t bg-white">
-              <div className="flex gap-2 mb-2">
-                <Input
-                  placeholder="Sender ID"
-                  value={senderId}
-                  onChange={e => setSenderId(e.target.value)}
-                  className="text-xs h-8"
-                />
-                <Input
-                  placeholder="Key ID (optional)"
-                  value={keyId}
-                  onChange={e => setKeyId(e.target.value)}
-                  className="text-xs h-8"
-                />
-              </div>
               <form onSubmit={e => { e.preventDefault(); sendMessage() }} className="flex gap-2">
                 <Input
-                  placeholder="Type your message..."
+                  placeholder="Ask a question about your products..."
                   value={message}
                   onChange={e => setMessage(e.target.value)}
                   className="flex-1"
@@ -283,19 +268,12 @@ function ChatPanel({ apiKey }: { apiKey: string }) {
             <CardHeader className="pb-2"><CardTitle className="text-sm"><Info className="w-3.5 h-3.5 inline mr-1.5" /> Last Response</CardTitle></CardHeader>
             <CardContent className="space-y-2 text-xs">
               <div><span className="text-muted-foreground">Intent:</span> <Badge variant="secondary" className="text-[10px]">{lastResponse.intent || '-'}</Badge></div>
-              <div><span className="text-muted-foreground">Confidence:</span> {lastResponse.confidence !== undefined ? (lastResponse.confidence * 100).toFixed(1) + '%' : '-'}</div>
-              <div><span className="text-muted-foreground">RAG used:</span> {lastResponse.rag_used ? <CheckCircle className="w-3 h-3 inline text-green-600" /> : <XCircle className="w-3 h-3 inline text-gray-400" />}</div>
-              <div><span className="text-muted-foreground">Web search:</span> {lastResponse.web_search_used ? <CheckCircle className="w-3 h-3 inline text-green-600" /> : <XCircle className="w-3 h-3 inline text-gray-400" />}</div>
-              {lastResponse.sources?.length > 0 && (
-                <div>
-                  <span className="text-muted-foreground">Sources:</span>
-                  <div className="mt-1 space-y-1">
-                    {lastResponse.sources.slice(0, 2).map((s: string, i: number) => (
-                      <div key={i} className="text-[10px] text-muted-foreground line-clamp-2 bg-gray-50 rounded p-1.5">{s}</div>
-                    ))}
-                  </div>
-                </div>
-              )}
+              <div><span className="text-muted-foreground">RAG Band:</span> <Badge className={`text-[10px] ${
+                lastResponse.rag_band === 'high' ? 'bg-green-100 text-green-700' :
+                lastResponse.rag_band === 'medium' ? 'bg-yellow-100 text-yellow-700' :
+                'bg-gray-100'
+              }`}>{lastResponse.rag_band || '-'}</Badge></div>
+              <div><span className="text-muted-foreground">Session:</span> <code className="text-[10px]">{(lastResponse.session_id || '').slice(0, 8)}</code></div>
             </CardContent>
           </Card>
         </div>
@@ -304,9 +282,9 @@ function ChatPanel({ apiKey }: { apiKey: string }) {
   )
 }
 
-function UploadPanel({ apiKey }: { apiKey: string }) {
-  const [tenentId, setTenentId] = useState('')
-  const [keyId, setKeyId] = useState('')
+// ── Upload Panel ───────────────────────────────
+
+function UploadPanel() {
   const [fileContent, setFileContent] = useState('')
   const [filename, setFilename] = useState('')
   const [uploading, setUploading] = useState(false)
@@ -317,26 +295,18 @@ function UploadPanel({ apiKey }: { apiKey: string }) {
   async function handleUpload() {
     if (!fileContent.trim()) { setError('Please provide file content or select a file'); return }
     setUploading(true); setError(''); setResult(null)
-    const actualKeyId = keyId || tenentId || 'default'
     try {
-      const form = new FormData()
-      form.append('message', '')
-      form.append('sender_id', `uploader_${actualKeyId}`)
-      form.append('key_id', actualKeyId)
-      if (tenentId) form.append('tenant_id', tenentId)
-      const fileBlob = new Blob([fileContent], { type: 'text/plain' })
-      form.append('file', fileBlob, filename || 'knowledge_base.txt')
-
-      const res = await fetch(`${API_BASE}/api/webhookroute/webhook`, {
+      const res = await fetch(`${API_BASE}/upload-content`, {
         method: 'POST',
-        headers: apiKey ? { 'X-API-Key': apiKey } : {},
-        body: form,
+        headers: { ...authHeaders(), 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          filename: filename || 'knowledge_base.txt',
+          content: fileContent,
+        }),
       })
       const data = await res.json()
+      if (!res.ok) throw new Error(data.error || data.detail || 'Upload failed')
       setResult(data)
-      if (!data.answer && !data.rag_used) {
-        setError('Upload appears to have failed. Check the Python service logs.')
-      }
     } catch (err: any) { setError(err.message) }
     setUploading(false)
   }
@@ -355,20 +325,9 @@ function UploadPanel({ apiKey }: { apiKey: string }) {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-base"><Upload className="w-4 h-4 text-[#D74100]" /> Upload Knowledge Base</CardTitle>
-          <CardDescription>Upload text content to be chunked, embedded, and indexed into FAISS</CardDescription>
+          <CardDescription>Upload your product catalog, FAQs, or business info to train your AI assistant</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div className="grid grid-cols-2 gap-3">
-            <div className="space-y-1.5">
-              <label className="text-xs font-medium text-muted-foreground">Tenant ID</label>
-              <Input value={tenentId} onChange={e => setTenentId(e.target.value)} placeholder="e.g. tenant_123" className="h-9 text-sm" />
-            </div>
-            <div className="space-y-1.5">
-              <label className="text-xs font-medium text-muted-foreground">Key ID (namespace)</label>
-              <Input value={keyId} onChange={e => setKeyId(e.target.value)} placeholder="e.g. my_shop_1" className="h-9 text-sm" />
-            </div>
-          </div>
-
           <div>
             <div className="flex items-center justify-between mb-1.5">
               <label className="text-xs font-medium text-muted-foreground">File content (paste or upload)</label>
@@ -388,7 +347,7 @@ function UploadPanel({ apiKey }: { apiKey: string }) {
             <Textarea
               value={fileContent}
               onChange={e => setFileContent(e.target.value)}
-              placeholder="Paste your knowledge base content here...&#10;Or click Browse to select a .txt / .md / .csv file"
+              placeholder={"Paste your knowledge base content here...\ne.g. product descriptions, pricing, FAQs, shipping policy\n\nOr click Browse to select a .txt / .md / .csv file"}
               className="min-h-[200px] font-mono text-xs"
             />
             {filename && <p className="text-xs text-muted-foreground mt-1">Selected: {filename}</p>}
@@ -396,100 +355,89 @@ function UploadPanel({ apiKey }: { apiKey: string }) {
 
           {error && <div className="bg-red-50 text-red-700 text-xs rounded-lg p-3 border border-red-200">{error}</div>}
 
+          {result && (
+            <div className="bg-green-50 border border-green-200 rounded-lg p-3">
+              <p className="text-sm font-medium text-green-800 flex items-center gap-1.5">
+                <CheckCircle className="w-4 h-4" /> Uploaded successfully
+              </p>
+              <p className="text-xs text-green-600 mt-1">
+                {result.chunks ? `${result.chunks} chunks indexed` : 'File processed by RAG pipeline'}
+              </p>
+              <p className="text-xs text-green-500 mt-1">Now go to <strong>Test Chat</strong> and ask a question to verify it works!</p>
+            </div>
+          )}
+
           <Button
             onClick={handleUpload}
             disabled={uploading || !fileContent.trim()}
             className="w-full bg-gradient-to-r from-[#C90000] via-[#D74100] to-[#DF7701] text-white shadow-lg shadow-orange-500/20"
           >
-            {uploading ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> Processing...</> : <><Upload className="w-4 h-4 mr-2" /> Upload & Ingest</>}
+            {uploading ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> Processing...</> : <><Upload className="w-4 h-4 mr-2" /> Upload & Index</>}
           </Button>
-
-          {result && (
-            <div className="bg-green-50 border border-green-200 rounded-lg p-3">
-              <p className="text-sm font-medium text-green-800 flex items-center gap-1.5">
-                <CheckCircle className="w-4 h-4" /> File processed
-              </p>
-              <p className="text-xs text-green-600 mt-1">
-                The service has received the file. Check the Python service logs for chunk count.
-              </p>
-            </div>
-          )}
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader className="pb-3"><CardTitle className="text-sm flex items-center gap-2"><Info className="w-3.5 h-3.5" /> Ingest via API</CardTitle></CardHeader>
-        <CardContent>
-          <div className="bg-gray-50 rounded-lg p-3 text-xs font-mono text-gray-600">
-            <p className="mb-1"><span className="text-gray-900">POST</span> {API_BASE}/api/webhookroute/webhook</p>
-            <p className="text-gray-500">multipart: file + message + sender_id + key_id</p>
-          </div>
         </CardContent>
       </Card>
     </div>
   )
 }
 
-function CustomersPanel({ apiKey }: { apiKey: string }) {
-  const [namespaces, setNamespaces] = useState<string[]>([])
-  const [customers, setCustomers] = useState<any[]>([])
+// ── Files Panel ────────────────────────────────
+
+function FilesPanel() {
+  const [files, setFiles] = useState<any[]>([])
   const [loading, setLoading] = useState(false)
   const [deleting, setDeleting] = useState<string | null>(null)
   const [error, setError] = useState('')
+  const [message, setMessage] = useState('')
 
-  async function loadCustomers() {
+  async function loadFiles() {
     setLoading(true); setError('')
     try {
-      const res = await fetch(`${API_BASE}/admin/instaxbot/customers`, {
-        headers: apiKey ? { 'X-API-Key': apiKey } : {},
-      })
+      const res = await fetch(`${API_BASE}/files`, { headers: authHeaders() })
       const data = await res.json()
-      setCustomers(data.customers || [])
-      setNamespaces(data.faiss_namespaces || [])
+      setFiles(data.files || [])
     } catch (err: any) { setError(err.message) }
     setLoading(false)
   }
 
-  async function deleteNamespace(keyId: string) {
-    setDeleting(keyId)
+  async function deleteFile(filename: string) {
+    setDeleting(filename)
     try {
-      await fetch(`${API_BASE}/admin/instaxbot/customers/${keyId}`, {
+      const res = await fetch(`${API_BASE}/files/${encodeURIComponent(filename)}`, {
         method: 'DELETE',
-        headers: apiKey ? { 'X-API-Key': apiKey } : {},
+        headers: authHeaders(),
       })
-      await loadCustomers()
+      const data = await res.json()
+      setMessage(`Deleted: ${data.status || 'ok'}`)
+      await loadFiles()
     } catch (err: any) { setError(err.message) }
     setDeleting(null)
   }
 
-  useEffect(() => { loadCustomers() }, [])
-
-  const allNamespaces = [...new Set([...customers.map((c: any) => c.key_id), ...namespaces])]
+  useEffect(() => { loadFiles() }, [])
 
   return (
-    <div className="max-w-3xl mx-auto space-y-6">
+    <div className="max-w-2xl mx-auto space-y-6">
       <Card>
         <CardHeader>
           <div className="flex items-center justify-between">
             <div>
-              <CardTitle className="flex items-center gap-2 text-base"><Database className="w-4 h-4 text-[#D74100]" /> Namespaces</CardTitle>
-              <CardDescription>FAISS indexes and customer namespaces</CardDescription>
+              <CardTitle className="flex items-center gap-2 text-base"><Database className="w-4 h-4 text-[#D74100]" /> My Uploaded Files</CardTitle>
+              <CardDescription>Files you have uploaded to your knowledge base</CardDescription>
             </div>
-            <div className="flex gap-2">
-              <Button variant="outline" size="sm" onClick={loadCustomers} disabled={loading}>
-                <RefreshCw className={`w-3.5 h-3.5 mr-1 ${loading ? 'animate-spin' : ''}`} /> Refresh
-              </Button>
-            </div>
+            <Button variant="outline" size="sm" onClick={loadFiles} disabled={loading}>
+              <RefreshCw className={`w-3.5 h-3.5 mr-1 ${loading ? 'animate-spin' : ''}`} /> Refresh
+            </Button>
           </div>
         </CardHeader>
         <CardContent>
           {error && <div className="bg-red-50 text-red-700 text-xs rounded-lg p-3 mb-4 border border-red-200">{error}</div>}
+          {message && <div className="bg-green-50 text-green-700 text-xs rounded-lg p-3 mb-4 border border-green-200">{message}</div>}
 
-          {allNamespaces.length === 0 && !loading && (
+          {files.length === 0 && !loading && (
             <div className="text-center py-12 text-muted-foreground">
               <Database className="w-10 h-10 mx-auto mb-3 opacity-20" />
-              <p className="text-sm">No namespaces found</p>
-              <p className="text-xs mt-1">Upload a file to create your first namespace</p>
+              <p className="text-sm">No files uploaded yet</p>
+              <p className="text-xs mt-1">Go to the Upload tab to add your knowledge base</p>
             </div>
           )}
 
@@ -499,61 +447,104 @@ function CustomersPanel({ apiKey }: { apiKey: string }) {
             </div>
           )}
 
-          {allNamespaces.length > 0 && (
+          {files.length > 0 && (
             <div className="space-y-2">
-              {allNamespaces.map(keyId => {
-                const meta = customers.find((c: any) => c.key_id === keyId)
-                const hasIndex = namespaces.includes(keyId)
-                return (
-                  <div key={keyId} className="flex items-center justify-between p-3 rounded-lg border bg-white hover:bg-gray-50 transition-colors">
-                    <div className="flex items-center gap-3">
-                      <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${hasIndex ? 'bg-green-100' : 'bg-gray-100'}`}>
-                        {hasIndex
-                          ? <CheckCircle className="w-4 h-4 text-green-600" />
-                          : <Database className="w-4 h-4 text-gray-400" />
-                        }
-                      </div>
-                      <div className="min-w-0">
-                        <p className="text-sm font-medium break-all">{keyId}</p>
-                        <div className="text-xs text-muted-foreground mt-0.5 space-y-0.5 flex flex-col">
-                          {meta?.instagram_username && <span>@{meta.instagram_username}</span>}
-                          {meta?.tenant_id && <span>Tenant: {meta.tenant_id}</span>}
-                          <span>Status: {!hasIndex ? 'No FAISS index' : 'Indexed'}</span>
-                        </div>
-                      </div>
+              {files.map((f: any, i: number) => (
+                <div key={i} className="flex items-center justify-between p-3 rounded-lg border bg-white hover:bg-gray-50 transition-colors">
+                  <div className="flex items-center gap-3">
+                    <div className="w-8 h-8 rounded-lg bg-green-100 flex items-center justify-center">
+                      <CheckCircle className="w-4 h-4 text-green-600" />
                     </div>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => deleteNamespace(keyId)}
-                      disabled={deleting === keyId}
-                      className="text-red-500 hover:text-red-700 hover:bg-red-50"
-                    >
-                      {deleting === keyId ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Trash2 className="w-3.5 h-3.5" />}
-                    </Button>
+                    <div>
+                      <p className="text-sm font-medium">{f.filename}</p>
+                      <p className="text-xs text-muted-foreground">namespace: {f.namespace || '-'}</p>
+                    </div>
                   </div>
-                )
-              })}
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => deleteFile(f.filename)}
+                    disabled={deleting === f.filename}
+                    className="text-red-500 hover:text-red-700 hover:bg-red-50"
+                  >
+                    {deleting === f.filename ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Trash2 className="w-3.5 h-3.5" />}
+                  </Button>
+                </div>
+              ))}
             </div>
           )}
         </CardContent>
       </Card>
+    </div>
+  )
+}
 
+// ── Usage Panel ────────────────────────────────
+
+function UsagePanel() {
+  const [usage, setUsage] = useState<any>(null)
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState('')
+
+  async function loadUsage() {
+    setLoading(true); setError('')
+    try {
+      const res = await fetch(`${API_BASE}/usage`, { headers: authHeaders() })
+      const data = await res.json()
+      setUsage(data)
+    } catch (err: any) { setError(err.message) }
+    setLoading(false)
+  }
+
+  useEffect(() => { loadUsage() }, [])
+
+  return (
+    <div className="max-w-2xl mx-auto space-y-6">
       <Card>
-        <CardHeader className="pb-2"><CardTitle className="text-sm flex items-center gap-2"><Info className="w-3.5 h-3.5" /> Endpoints</CardTitle></CardHeader>
-        <CardContent className="text-xs space-y-2">
-          <div className="flex items-center gap-3">
-            <Badge variant="secondary" className="font-mono text-[10px]">GET</Badge>
-            <code className="text-muted-foreground">{API_BASE}/admin/instaxbot/customers</code>
+        <CardHeader>
+          <div className="flex items-center justify-between">
+            <div>
+              <CardTitle className="flex items-center gap-2 text-base"><BarChart3 className="w-4 h-4 text-[#D74100]" /> Usage Statistics</CardTitle>
+              <CardDescription>Your RAG API usage and performance</CardDescription>
+            </div>
+            <Button variant="outline" size="sm" onClick={loadUsage} disabled={loading}>
+              <RefreshCw className={`w-3.5 h-3.5 mr-1 ${loading ? 'animate-spin' : ''}`} /> Refresh
+            </Button>
           </div>
-          <div className="flex items-center gap-3">
-            <Badge variant="secondary" className="font-mono text-[10px]">DELETE</Badge>
-            <code className="text-muted-foreground">{API_BASE}/admin/instaxbot/customers/{'{keyId}'}</code>
-          </div>
-          <div className="flex items-center gap-3">
-            <Badge variant="secondary" className="font-mono text-[10px]">GET</Badge>
-            <code className="text-muted-foreground">{API_BASE}/health</code>
-          </div>
+        </CardHeader>
+        <CardContent>
+          {error && <div className="bg-red-50 text-red-700 text-xs rounded-lg p-3 mb-4 border border-red-200">{error}</div>}
+
+          {loading && (
+            <div className="flex items-center justify-center py-12">
+              <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
+            </div>
+          )}
+
+          {usage && !loading && (
+            <div className="grid grid-cols-2 gap-4">
+              <div className="bg-gray-50 rounded-xl p-6 text-center border">
+                <div className="text-3xl font-bold text-[#D74100]">{usage.total_queries ?? 0}</div>
+                <div className="text-xs text-muted-foreground mt-1 flex items-center justify-center gap-1">
+                  <MessageSquare className="w-3 h-3" /> Total Queries
+                </div>
+              </div>
+              <div className="bg-gray-50 rounded-xl p-6 text-center border">
+                <div className="text-3xl font-bold text-[#D74100]">{usage.avg_response_ms ?? 0}</div>
+                <div className="text-xs text-muted-foreground mt-1 flex items-center justify-center gap-1">
+                  <Clock className="w-3 h-3" /> Avg Response (ms)
+                </div>
+              </div>
+            </div>
+          )}
+
+          {!usage && !loading && !error && (
+            <div className="text-center py-12 text-muted-foreground">
+              <BarChart3 className="w-10 h-10 mx-auto mb-3 opacity-20" />
+              <p className="text-sm">No usage data yet</p>
+              <p className="text-xs mt-1">Send a test query to start collecting stats</p>
+            </div>
+          )}
         </CardContent>
       </Card>
     </div>

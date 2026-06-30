@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>InstaxBot Business Dashboard</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #f5f7fa; color: #1a1a2e; }
+  .app { max-width: 900px; margin: 0 auto; padding: 24px 16px; }
+  h1 { font-size: 22px; display: flex; align-items: center; gap: 10px; margin-bottom: 24px; }
+  h1 span { background: #6c5ce7; color: #fff; font-size: 11px; padding: 2px 8px; border-radius: 4px; }
+  .key-bar { background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; padding: 12px 16px; margin-bottom: 20px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .key-bar label { font-weight: 600; font-size: 13px; }
+  .key-bar input { flex: 1; min-width: 200px; padding: 8px 12px; border: 1px solid #d0d0d0; border-radius: 6px; font-size: 13px; font-family: monospace; }
+  .key-bar input:focus { outline: none; border-color: #6c5ce7; box-shadow: 0 0 0 2px rgba(108,92,231,.15); }
+  .tabs { display: flex; gap: 4px; margin-bottom: 20px; flex-wrap: wrap; }
+  .tab { padding: 10px 20px; border: none; background: #e8e8ee; border-radius: 8px 8px 0 0; cursor: pointer; font-size: 13px; font-weight: 600; color: #555; transition: all .15s; }
+  .tab:hover { background: #ddd; }
+  .tab.active { background: #fff; color: #6c5ce7; box-shadow: 0 -1px 3px rgba(0,0,0,.05); }
+  .panel { background: #fff; border-radius: 0 8px 8px 8px; padding: 24px; box-shadow: 0 1px 4px rgba(0,0,0,.06); display: none; }
+  .panel.active { display: block; }
+  .panel h2 { font-size: 16px; margin-bottom: 16px; }
+  label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 4px; color: #444; }
+  input[type=text], input[type=file], textarea, select { width: 100%; padding: 10px 12px; border: 1px solid #d0d0d0; border-radius: 6px; font-size: 14px; margin-bottom: 12px; }
+  textarea { resize: vertical; min-height: 80px; font-family: inherit; }
+  input:focus, textarea:focus { outline: none; border-color: #6c5ce7; box-shadow: 0 0 0 2px rgba(108,92,231,.1); }
+  .btn { padding: 10px 24px; border: none; border-radius: 6px; font-size: 14px; font-weight: 600; cursor: pointer; transition: all .15s; }
+  .btn-primary { background: #6c5ce7; color: #fff; }
+  .btn-primary:hover { background: #5a4bd1; }
+  .btn-danger { background: #e74c3c; color: #fff; }
+  .btn-danger:hover { background: #c0392b; }
+  .btn-outline { background: transparent; border: 1px solid #d0d0d0; color: #555; }
+  .btn-outline:hover { background: #f0f0f0; }
+  .btn-sm { padding: 6px 14px; font-size: 12px; }
+  .msg { padding: 12px 16px; border-radius: 6px; margin: 12px 0; font-size: 13px; display: none; }
+  .msg.success { display: block; background: #e8f8e8; color: #1a6b1a; border: 1px solid #b8e6b8; }
+  .msg.error { display: block; background: #fde8e8; color: #a11; border: 1px solid #f5c6c6; }
+  .msg.info { display: block; background: #e8f0fe; color: #1a4b8a; border: 1px solid #b8d4f5; }
+  .chat-box { border: 1px solid #e0e0e0; border-radius: 8px; max-height: 400px; overflow-y: auto; padding: 12px; margin-bottom: 12px; background: #fafafa; }
+  .chat-msg { margin-bottom: 8px; padding: 8px 12px; border-radius: 8px; font-size: 14px; line-height: 1.4; }
+  .chat-msg.user { background: #e8e0ff; margin-right: 40px; }
+  .chat-msg.bot { background: #fff; border: 1px solid #e0e0e0; margin-left: 40px; }
+  .chat-msg .meta { font-size: 11px; color: #888; margin-top: 4px; }
+  .chat-msg .meta span { display: inline-block; margin-right: 8px; }
+  .badge { display: inline-block; padding: 1px 6px; border-radius: 3px; font-size: 10px; font-weight: 700; text-transform: uppercase; }
+  .badge-high { background: #27ae60; color: #fff; }
+  .badge-medium { background: #f39c12; color: #fff; }
+  .badge-low { background: #e74c3c; color: #fff; }
+  .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+  .stat-card { background: #f8f9fb; border: 1px solid #e8e8ee; border-radius: 8px; padding: 20px; text-align: center; }
+  .stat-card .num { font-size: 32px; font-weight: 700; color: #6c5ce7; }
+  .stat-card .lbl { font-size: 12px; color: #888; margin-top: 4px; }
+  .file-item { display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; border: 1px solid #e8e8ee; border-radius: 6px; margin-bottom: 8px; }
+  .file-item .name { font-size: 14px; font-weight: 500; }
+  .file-item .info { font-size: 12px; color: #888; }
+  .history-msg { padding: 8px 12px; border-left: 3px solid #6c5ce7; margin-bottom: 8px; font-size: 13px; }
+  .history-msg .role { font-weight: 600; font-size: 11px; color: #6c5ce7; text-transform: uppercase; }
+  .history-msg .time { float: right; font-weight: 400; color: #aaa; font-size: 11px; }
+  .row { display: flex; gap: 12px; align-items: end; flex-wrap: wrap; }
+  .row > * { flex: 1; min-width: 120px; }
+  .empty { color: #888; font-size: 13px; padding: 20px 0; text-align: center; }
+  @media (max-width:600px) { .stat-grid { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+
+<div class="app" id="app">
+  <h1>InstaxBot <span>Business Dashboard</span></h1>
+
+  <div class="key-bar">
+    <label for="apiKey">X-API-Key</label>
+    <input type="text" id="apiKey" placeholder="ywk_live_c1b2c3d4..." autocomplete="off" spellcheck="false">
+    <button class="btn btn-primary btn-sm" onclick="saveKey()">Set</button>
+  </div>
+
+  <div class="tabs" id="tabs">
+    <button class="tab active" data-tab="chat">Chat</button>
+    <button class="tab" data-tab="upload">Upload</button>
+    <button class="tab" data-tab="files">Files</button>
+    <button class="tab" data-tab="usage">Usage</button>
+    <button class="tab" data-tab="history">History</button>
+  </div>
+
+  <!-- Chat -->
+  <div class="panel active" id="panel-chat">
+    <h2>Test a Query</h2>
+    <div class="row">
+      <div><label>User ID</label><input type="text" id="chatUserId" value="test_user_1" placeholder="ig_user_12345"></div>
+      <div><label>Message</label><input type="text" id="chatMessage" placeholder="What products do you have?" onkeydown="if(event.key==='Enter')sendChat()"></div>
+      <div style="flex:0"><button class="btn btn-primary" onclick="sendChat()">Send</button></div>
+    </div>
+    <div id="chatMsg" class="msg"></div>
+    <div class="chat-box" id="chatBox"></div>
+  </div>
+
+  <!-- Upload -->
+  <div class="panel" id="panel-upload">
+    <h2>Upload Knowledge Base</h2>
+    <label>Select file (PDF, TXT, DOCX, MD, CSV)</label>
+    <input type="file" id="uploadFile" accept=".pdf,.txt,.docx,.md,.csv">
+    <div class="row">
+      <div>
+        <label>Or paste text content</label>
+        <textarea id="uploadText" placeholder="Paste product info, FAQs, etc..."></textarea>
+      </div>
+    </div>
+    <button class="btn btn-primary" onclick="uploadFile()">Upload &amp; Index</button>
+    <div id="uploadMsg" class="msg"></div>
+  </div>
+
+  <!-- Files -->
+  <div class="panel" id="panel-files">
+    <h2>Uploaded Files</h2>
+    <div id="filesList"></div>
+    <button class="btn btn-outline btn-sm" onclick="listFiles()" style="margin-top:8px">Refresh</button>
+    <div id="filesMsg" class="msg"></div>
+  </div>
+
+  <!-- Usage -->
+  <div class="panel" id="panel-usage">
+    <h2>Usage Statistics</h2>
+    <div class="stat-grid" id="usageStats">
+      <div class="stat-card"><div class="num" id="totalQueries">-</div><div class="lbl">Total Queries</div></div>
+      <div class="stat-card"><div class="num" id="avgResponseMs">-</div><div class="lbl">Avg Response (ms)</div></div>
+    </div>
+    <button class="btn btn-outline btn-sm" onclick="loadUsage()">Refresh</button>
+    <div id="usageMsg" class="msg"></div>
+  </div>
+
+  <!-- History -->
+  <div class="panel" id="panel-history">
+    <h2>Conversation History</h2>
+    <div class="row">
+      <div><label>User ID</label><input type="text" id="historyUserId" value="test_user_1" placeholder="ig_user_12345"></div>
+      <div><label>Limit</label><input type="number" id="historyLimit" value="10" min="1" max="100" style="max-width:100px"></div>
+      <div style="flex:0"><button class="btn btn-primary btn-sm" onclick="loadHistory()">Load</button></div>
+    </div>
+    <div id="historyBox"></div>
+    <div id="historyMsg" class="msg"></div>
+  </div>
+</div>
+
+<script>
+const BASE = window.location.origin;
+
+function getKey() { return document.getElementById('apiKey').value.trim(); }
+
+function saveKey() {
+  const key = getKey();
+  if (key) showMsg('keySaved', 'API key saved', 'info');
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  // Tab switching
+  document.querySelectorAll('.tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+      tab.classList.add('active');
+      document.getElementById('panel-' + tab.dataset.tab).classList.add('active');
+    });
+  });
+});
+
+function showMsg(id, text, type) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.textContent = text;
+  el.className = 'msg ' + (type || 'info');
+  el.style.display = 'block';
+  if (type !== 'error') setTimeout(() => { el.style.display = 'none'; }, 5000);
+}
+
+async function apiCall(method, path, body, isForm) {
+  const key = getKey();
+  if (!key) throw new Error('Set your X-API-Key first');
+  const opts = { method, headers: { 'X-API-Key': key } };
+  if (body && isForm) {
+    opts.body = body;
+  } else if (body) {
+    opts.headers['Content-Type'] = 'application/json';
+    opts.body = JSON.stringify(body);
+  }
+  const res = await fetch(BASE + path, opts);
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}: ${JSON.stringify(data)}`);
+  return data;
+}
+
+// ── Chat ──
+async function sendChat() {
+  const userId = document.getElementById('chatUserId').value.trim();
+  const message = document.getElementById('chatMessage').value.trim();
+  if (!userId || !message) return showMsg('chatMsg', 'Enter both User ID and Message', 'error');
+  try {
+    const data = await apiCall('POST', '/chat', { user_id: userId, message });
+    showMsg('chatMsg', '', '');
+    const box = document.getElementById('chatBox');
+    box.innerHTML += `<div class="chat-msg user"><strong>${escHtml(userId)}</strong>: ${escHtml(message)}</div>`;
+    box.innerHTML += `<div class="chat-msg bot">${escHtml(data.answer)}<div class="meta"><span class="badge badge-${data.rag_band || 'low'}">${data.rag_band || 'low'}</span> <span>intent: ${data.intent || '-'}</span> <span>session: ${(data.session_id || '').slice(0,8)}</span></div></div>`;
+    box.scrollTop = box.scrollHeight;
+    document.getElementById('chatMessage').value = '';
+  } catch (e) {
+    showMsg('chatMsg', 'Error: ' + e.message, 'error');
+  }
+}
+
+// ── Upload ──
+async function uploadFile() {
+  const fileInput = document.getElementById('uploadFile');
+  const textArea = document.getElementById('uploadText');
+  const file = fileInput.files[0];
+  const text = textArea.value.trim();
+
+  if (!file && !text) return showMsg('uploadMsg', 'Select a file or paste text content', 'error');
+
+  try {
+    let data;
+    if (text) {
+      const blob = new Blob([text], { type: 'text/plain' });
+      const fd = new FormData();
+      fd.append('file', blob, 'pasted_content.txt');
+      data = await apiCall('POST', '/client/ingest', fd, true);
+    } else {
+      const fd = new FormData();
+      fd.append('file', file);
+      data = await apiCall('POST', '/client/ingest', fd, true);
+    }
+    showMsg('uploadMsg', `Uploaded successfully — ${data.chunks || 0} chunks indexed`, 'success');
+    fileInput.value = '';
+    textArea.value = '';
+  } catch (e) {
+    showMsg('uploadMsg', 'Error: ' + e.message, 'error');
+  }
+}
+
+// ── Files ──
+async function listFiles() {
+  try {
+    const data = await apiCall('GET', '/client/ingest/files');
+    const container = document.getElementById('filesList');
+    const files = data.files || [];
+    if (files.length === 0) {
+      container.innerHTML = '<div class="empty">No files uploaded yet</div>';
+    } else {
+      container.innerHTML = files.map(f =>
+        `<div class="file-item">
+          <div><div class="name">${escHtml(f.filename)}</div><div class="info">namespace: ${escHtml(f.namespace || '-')}</div></div>
+          <button class="btn btn-danger btn-sm" onclick="deleteFile('${escHtml(f.filename)}')">Delete</button>
+        </div>`
+      ).join('');
+    }
+    showMsg('filesMsg', '', '');
+  } catch (e) {
+    showMsg('filesMsg', 'Error: ' + e.message, 'error');
+  }
+}
+
+async function deleteFile(filename) {
+  if (!confirm(`Delete "${filename}"? This will remove the entire knowledge base.`)) return;
+  try {
+    await apiCall('DELETE', '/client/ingest/files/' + encodeURIComponent(filename));
+    showMsg('filesMsg', 'Deleted successfully', 'success');
+    listFiles();
+  } catch (e) {
+    showMsg('filesMsg', 'Error: ' + e.message, 'error');
+  }
+}
+
+// ── Usage ──
+async function loadUsage() {
+  try {
+    const data = await apiCall('GET', '/client/usage');
+    document.getElementById('totalQueries').textContent = data.total_queries ?? '-';
+    document.getElementById('avgResponseMs').textContent = (data.avg_response_ms ?? '-') + '';
+    showMsg('usageMsg', '', '');
+  } catch (e) {
+    showMsg('usageMsg', 'Error: ' + e.message, 'error');
+  }
+}
+
+// ── History ──
+async function loadHistory() {
+  const userId = document.getElementById('historyUserId').value.trim();
+  const limit = document.getElementById('historyLimit').value || 10;
+  if (!userId) return showMsg('historyMsg', 'Enter a User ID', 'error');
+  try {
+    const data = await apiCall('GET', `/history/${encodeURIComponent(userId)}?limit=${limit}`);
+    const container = document.getElementById('historyBox');
+    const msgs = data.messages || [];
+    if (msgs.length === 0) {
+      container.innerHTML = '<div class="empty">No conversation history for this user</div>';
+    } else {
+      container.innerHTML = msgs.map(m =>
+        `<div class="history-msg">
+          <span class="role">${escHtml(m.role)}</span>
+          <span class="time">${m.timestamp ? new Date(m.timestamp).toLocaleString() : ''}</span>
+          <br>${escHtml(m.content)}
+        </div>`
+      ).join('');
+    }
+    showMsg('historyMsg', '', '');
+  } catch (e) {
+    showMsg('historyMsg', 'Error: ' + e.message, 'error');
+  }
+}
+
+function escHtml(s) {
+  const div = document.createElement('div');
+  div.textContent = s || '';
+  return div.innerHTML;
+}
+</script>
+</body>
+</html>
