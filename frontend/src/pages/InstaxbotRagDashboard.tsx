@@ -7,9 +7,9 @@ import { Badge } from '@/components/ui/badge'
 import { ScrollArea } from '@/components/ui/scroll-area'
 
 import {
-  Upload, MessageSquare, Database, Trash2, Send,
-  FileText, CheckCircle, XCircle, RefreshCw, Bot,
-  User, Info, Loader2, Wifi, WifiOff, BarChart3, Clock,
+  Upload, MessageSquare, Send,
+  FileText, CheckCircle, RefreshCw, Bot,
+  User, Info, Loader2, Wifi, WifiOff,
 } from 'lucide-react'
 
 const API_BASE = '/api/business/rag'
@@ -28,7 +28,7 @@ interface ChatMessage {
 }
 
 export default function InstaxbotRagDashboard() {
-  const [activeTab, setActiveTab] = useState('chat')
+  const [activeSection, setActiveSection] = useState<'upload' | 'chat'>('upload')
   const [healthStatus, setHealthStatus] = useState<'checking' | 'online' | 'offline'>('checking')
   const tenentId = localStorage.getItem('tenentid') || ''
 
@@ -54,9 +54,9 @@ export default function InstaxbotRagDashboard() {
           </div>
           <div>
             <h1 className="text-xl font-bold bg-gradient-to-r from-[#C90000] via-[#D74100] to-[#DF7701] bg-clip-text text-transparent">
-              My RAG Knowledge Base
+              RAG Knowledge Base
             </h1>
-            <p className="text-xs text-muted-foreground">Tenant: {tenentId ? `${tenentId.slice(0, 12)}...` : '—'}</p>
+            <p className="text-xs text-muted-foreground">Client ID: {tenentId || '—'}</p>
           </div>
         </div>
         <div className="flex items-center gap-4">
@@ -74,56 +74,127 @@ export default function InstaxbotRagDashboard() {
         </div>
       </div>
 
-      <div className="flex-1 flex flex-col md:flex-row overflow-y-auto md:overflow-hidden">
-        <div className="w-full md:w-80 border-b md:border-b-0 md:border-r bg-white/30 flex flex-col shrink-0">
-          <div className="p-4 flex flex-row md:flex-col gap-2 overflow-x-auto">
+      <div className="flex-1 overflow-y-auto p-3 md:p-6">
+        <div className="max-w-4xl mx-auto space-y-6">
+          {/* Section Switcher */}
+          <div className="flex gap-2">
             <Button
-              variant={activeTab === 'chat' ? 'default' : 'ghost'}
-              className={`flex-1 md:w-full justify-center md:justify-start ${activeTab === 'chat' ? 'bg-gradient-to-r from-[#C90000] via-[#D74100] to-[#DF7701] text-white' : ''}`}
-              onClick={() => setActiveTab('chat')}
+              variant={activeSection === 'upload' ? 'default' : 'outline'}
+              className={activeSection === 'upload' ? 'bg-gradient-to-r from-[#C90000] via-[#D74100] to-[#DF7701] text-white' : ''}
+              onClick={() => setActiveSection('upload')}
             >
-              <MessageSquare className="w-4 h-4 mr-2" />
-              <span className="hidden sm:inline md:inline">Test Chat</span>
-              <span className="sm:hidden md:hidden">Chat</span>
+              <Upload className="w-4 h-4 mr-2" /> Upload KB
             </Button>
             <Button
-              variant={activeTab === 'upload' ? 'default' : 'ghost'}
-              className={`flex-1 md:w-full justify-center md:justify-start ${activeTab === 'upload' ? 'bg-gradient-to-r from-[#C90000] via-[#D74100] to-[#DF7701] text-white' : ''}`}
-              onClick={() => setActiveTab('upload')}
+              variant={activeSection === 'chat' ? 'default' : 'outline'}
+              className={activeSection === 'chat' ? 'bg-gradient-to-r from-[#C90000] via-[#D74100] to-[#DF7701] text-white' : ''}
+              onClick={() => setActiveSection('chat')}
             >
-              <Upload className="w-4 h-4 mr-2" />
-              <span className="hidden sm:inline md:inline">Upload KB</span>
-              <span className="sm:hidden md:hidden">Upload</span>
-            </Button>
-            <Button
-              variant={activeTab === 'files' ? 'default' : 'ghost'}
-              className={`flex-1 md:w-full justify-center md:justify-start ${activeTab === 'files' ? 'bg-gradient-to-r from-[#C90000] via-[#D74100] to-[#DF7701] text-white' : ''}`}
-              onClick={() => setActiveTab('files')}
-            >
-              <Database className="w-4 h-4 mr-2" />
-              <span className="hidden sm:inline md:inline">My Files</span>
-              <span className="sm:hidden md:hidden">Files</span>
-            </Button>
-            <Button
-              variant={activeTab === 'usage' ? 'default' : 'ghost'}
-              className={`flex-1 md:w-full justify-center md:justify-start ${activeTab === 'usage' ? 'bg-gradient-to-r from-[#C90000] via-[#D74100] to-[#DF7701] text-white' : ''}`}
-              onClick={() => setActiveTab('usage')}
-            >
-              <BarChart3 className="w-4 h-4 mr-2" />
-              <span className="hidden sm:inline md:inline">Usage</span>
-              <span className="sm:hidden md:hidden">Usage</span>
+              <MessageSquare className="w-4 h-4 mr-2" /> Test Chat
             </Button>
           </div>
-        </div>
 
-        <div className="flex-1 md:overflow-y-auto p-3 md:p-6">
-          {activeTab === 'chat' && <ChatPanel />}
-          {activeTab === 'upload' && <UploadPanel />}
-          {activeTab === 'files' && <FilesPanel />}
-          {activeTab === 'usage' && <UsagePanel />}
+          {activeSection === 'upload' && <UploadPanel />}
+          {activeSection === 'chat' && <ChatPanel />}
         </div>
       </div>
     </div>
+  )
+}
+
+// ── Upload Panel ───────────────────────────────
+
+function UploadPanel() {
+  const [fileContent, setFileContent] = useState('')
+  const [filename, setFilename] = useState('')
+  const [uploading, setUploading] = useState(false)
+  const [result, setResult] = useState<any>(null)
+  const [error, setError] = useState('')
+  const fileInputRef = useRef<HTMLInputElement>(null)
+
+  async function handleUpload() {
+    if (!fileContent.trim()) { setError('Please provide file content or select a file'); return }
+    setUploading(true); setError(''); setResult(null)
+    try {
+      const res = await fetch(`${API_BASE}/upload-content`, {
+        method: 'POST',
+        headers: { ...authHeaders(), 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          filename: filename || 'knowledge_base.txt',
+          content: fileContent,
+        }),
+      })
+      const data = await res.json()
+      if (!res.ok) throw new Error(data.error || data.detail || 'Upload failed')
+      setResult(data)
+    } catch (err: any) { setError(err.message) }
+    setUploading(false)
+  }
+
+  function handleFileSelect(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0]
+    if (!file) return
+    setFilename(file.name)
+    const reader = new FileReader()
+    reader.onload = (ev) => setFileContent(ev.target?.result as string || '')
+    reader.readAsText(file)
+  }
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2 text-base"><Upload className="w-4 h-4 text-[#D74100]" /> Upload Knowledge Base</CardTitle>
+        <CardDescription>Upload your product catalog, FAQs, or business info to train your AI assistant</CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        <div>
+          <div className="flex items-center justify-between mb-1.5">
+            <label className="text-xs font-medium text-muted-foreground">File content (paste or upload)</label>
+            <div className="flex gap-2">
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept=".txt,.md,.csv,.json,.pdf,.docx"
+                onChange={handleFileSelect}
+                className="hidden"
+              />
+              <Button variant="outline" size="sm" className="text-xs h-7" onClick={() => fileInputRef.current?.click()}>
+                <FileText className="w-3 h-3 mr-1" /> Browse
+              </Button>
+            </div>
+          </div>
+          <Textarea
+            value={fileContent}
+            onChange={e => setFileContent(e.target.value)}
+            placeholder={"Paste your knowledge base content here...\ne.g. product descriptions, pricing, FAQs, shipping policy\n\nOr click Browse to select a .txt / .md / .csv file"}
+            className="min-h-[200px] font-mono text-xs"
+          />
+          {filename && <p className="text-xs text-muted-foreground mt-1">Selected: {filename}</p>}
+        </div>
+
+        {error && <div className="bg-red-50 text-red-700 text-xs rounded-lg p-3 border border-red-200">{error}</div>}
+
+        {result && (
+          <div className="bg-green-50 border border-green-200 rounded-lg p-3">
+            <p className="text-sm font-medium text-green-800 flex items-center gap-1.5">
+              <CheckCircle className="w-4 h-4" /> Uploaded successfully
+            </p>
+            <p className="text-xs text-green-600 mt-1">
+              {result.chunks ? `${result.chunks} chunks indexed` : 'File processed by RAG pipeline'}
+            </p>
+            <p className="text-xs text-green-500 mt-1">Now go to <strong>Test Chat</strong> and ask a question to verify it works!</p>
+          </div>
+        )}
+
+        <Button
+          onClick={handleUpload}
+          disabled={uploading || !fileContent.trim()}
+          className="w-full bg-gradient-to-r from-[#C90000] via-[#D74100] to-[#DF7701] text-white shadow-lg shadow-orange-500/20"
+        >
+          {uploading ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> Processing...</> : <><Upload className="w-4 h-4 mr-2" /> Upload & Index</>}
+        </Button>
+      </CardContent>
+    </Card>
   )
 }
 
@@ -169,7 +240,7 @@ function ChatPanel() {
   }
 
   return (
-    <div className="h-full flex flex-col lg:flex-row gap-6">
+    <div className="flex flex-col lg:flex-row gap-6">
       <div className="flex-1 flex flex-col min-w-0">
         <Card className="flex-1 flex flex-col">
           <CardHeader className="pb-3 border-b">
@@ -278,275 +349,6 @@ function ChatPanel() {
           </Card>
         </div>
       )}
-    </div>
-  )
-}
-
-// ── Upload Panel ───────────────────────────────
-
-function UploadPanel() {
-  const [fileContent, setFileContent] = useState('')
-  const [filename, setFilename] = useState('')
-  const [uploading, setUploading] = useState(false)
-  const [result, setResult] = useState<any>(null)
-  const [error, setError] = useState('')
-  const fileInputRef = useRef<HTMLInputElement>(null)
-
-  async function handleUpload() {
-    if (!fileContent.trim()) { setError('Please provide file content or select a file'); return }
-    setUploading(true); setError(''); setResult(null)
-    try {
-      const res = await fetch(`${API_BASE}/upload-content`, {
-        method: 'POST',
-        headers: { ...authHeaders(), 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          filename: filename || 'knowledge_base.txt',
-          content: fileContent,
-        }),
-      })
-      const data = await res.json()
-      if (!res.ok) throw new Error(data.error || data.detail || 'Upload failed')
-      setResult(data)
-    } catch (err: any) { setError(err.message) }
-    setUploading(false)
-  }
-
-  function handleFileSelect(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0]
-    if (!file) return
-    setFilename(file.name)
-    const reader = new FileReader()
-    reader.onload = (ev) => setFileContent(ev.target?.result as string || '')
-    reader.readAsText(file)
-  }
-
-  return (
-    <div className="max-w-2xl mx-auto space-y-6">
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-base"><Upload className="w-4 h-4 text-[#D74100]" /> Upload Knowledge Base</CardTitle>
-          <CardDescription>Upload your product catalog, FAQs, or business info to train your AI assistant</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div>
-            <div className="flex items-center justify-between mb-1.5">
-              <label className="text-xs font-medium text-muted-foreground">File content (paste or upload)</label>
-              <div className="flex gap-2">
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  accept=".txt,.md,.csv,.json,.pdf,.docx"
-                  onChange={handleFileSelect}
-                  className="hidden"
-                />
-                <Button variant="outline" size="sm" className="text-xs h-7" onClick={() => fileInputRef.current?.click()}>
-                  <FileText className="w-3 h-3 mr-1" /> Browse
-                </Button>
-              </div>
-            </div>
-            <Textarea
-              value={fileContent}
-              onChange={e => setFileContent(e.target.value)}
-              placeholder={"Paste your knowledge base content here...\ne.g. product descriptions, pricing, FAQs, shipping policy\n\nOr click Browse to select a .txt / .md / .csv file"}
-              className="min-h-[200px] font-mono text-xs"
-            />
-            {filename && <p className="text-xs text-muted-foreground mt-1">Selected: {filename}</p>}
-          </div>
-
-          {error && <div className="bg-red-50 text-red-700 text-xs rounded-lg p-3 border border-red-200">{error}</div>}
-
-          {result && (
-            <div className="bg-green-50 border border-green-200 rounded-lg p-3">
-              <p className="text-sm font-medium text-green-800 flex items-center gap-1.5">
-                <CheckCircle className="w-4 h-4" /> Uploaded successfully
-              </p>
-              <p className="text-xs text-green-600 mt-1">
-                {result.chunks ? `${result.chunks} chunks indexed` : 'File processed by RAG pipeline'}
-              </p>
-              <p className="text-xs text-green-500 mt-1">Now go to <strong>Test Chat</strong> and ask a question to verify it works!</p>
-            </div>
-          )}
-
-          <Button
-            onClick={handleUpload}
-            disabled={uploading || !fileContent.trim()}
-            className="w-full bg-gradient-to-r from-[#C90000] via-[#D74100] to-[#DF7701] text-white shadow-lg shadow-orange-500/20"
-          >
-            {uploading ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> Processing...</> : <><Upload className="w-4 h-4 mr-2" /> Upload & Index</>}
-          </Button>
-        </CardContent>
-      </Card>
-    </div>
-  )
-}
-
-// ── Files Panel ────────────────────────────────
-
-function FilesPanel() {
-  const [files, setFiles] = useState<any[]>([])
-  const [loading, setLoading] = useState(false)
-  const [deleting, setDeleting] = useState<string | null>(null)
-  const [error, setError] = useState('')
-  const [message, setMessage] = useState('')
-
-  async function loadFiles() {
-    setLoading(true); setError('')
-    try {
-      const res = await fetch(`${API_BASE}/files`, { headers: authHeaders() })
-      const data = await res.json()
-      setFiles(data.files || [])
-    } catch (err: any) { setError(err.message) }
-    setLoading(false)
-  }
-
-  async function deleteFile(filename: string) {
-    setDeleting(filename)
-    try {
-      const res = await fetch(`${API_BASE}/files/${encodeURIComponent(filename)}`, {
-        method: 'DELETE',
-        headers: authHeaders(),
-      })
-      const data = await res.json()
-      setMessage(`Deleted: ${data.status || 'ok'}`)
-      await loadFiles()
-    } catch (err: any) { setError(err.message) }
-    setDeleting(null)
-  }
-
-  useEffect(() => { loadFiles() }, [])
-
-  return (
-    <div className="max-w-2xl mx-auto space-y-6">
-      <Card>
-        <CardHeader>
-          <div className="flex items-center justify-between">
-            <div>
-              <CardTitle className="flex items-center gap-2 text-base"><Database className="w-4 h-4 text-[#D74100]" /> My Uploaded Files</CardTitle>
-              <CardDescription>Files you have uploaded to your knowledge base</CardDescription>
-            </div>
-            <Button variant="outline" size="sm" onClick={loadFiles} disabled={loading}>
-              <RefreshCw className={`w-3.5 h-3.5 mr-1 ${loading ? 'animate-spin' : ''}`} /> Refresh
-            </Button>
-          </div>
-        </CardHeader>
-        <CardContent>
-          {error && <div className="bg-red-50 text-red-700 text-xs rounded-lg p-3 mb-4 border border-red-200">{error}</div>}
-          {message && <div className="bg-green-50 text-green-700 text-xs rounded-lg p-3 mb-4 border border-green-200">{message}</div>}
-
-          {files.length === 0 && !loading && (
-            <div className="text-center py-12 text-muted-foreground">
-              <Database className="w-10 h-10 mx-auto mb-3 opacity-20" />
-              <p className="text-sm">No files uploaded yet</p>
-              <p className="text-xs mt-1">Go to the Upload tab to add your knowledge base</p>
-            </div>
-          )}
-
-          {loading && (
-            <div className="flex items-center justify-center py-12">
-              <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
-            </div>
-          )}
-
-          {files.length > 0 && (
-            <div className="space-y-2">
-              {files.map((f: any, i: number) => (
-                <div key={i} className="flex items-center justify-between p-3 rounded-lg border bg-white hover:bg-gray-50 transition-colors">
-                  <div className="flex items-center gap-3">
-                    <div className="w-8 h-8 rounded-lg bg-green-100 flex items-center justify-center">
-                      <CheckCircle className="w-4 h-4 text-green-600" />
-                    </div>
-                    <div>
-                      <p className="text-sm font-medium">{f.filename}</p>
-                      <p className="text-xs text-muted-foreground">namespace: {f.namespace || '-'}</p>
-                    </div>
-                  </div>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => deleteFile(f.filename)}
-                    disabled={deleting === f.filename}
-                    className="text-red-500 hover:text-red-700 hover:bg-red-50"
-                  >
-                    {deleting === f.filename ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Trash2 className="w-3.5 h-3.5" />}
-                  </Button>
-                </div>
-              ))}
-            </div>
-          )}
-        </CardContent>
-      </Card>
-    </div>
-  )
-}
-
-// ── Usage Panel ────────────────────────────────
-
-function UsagePanel() {
-  const [usage, setUsage] = useState<any>(null)
-  const [loading, setLoading] = useState(false)
-  const [error, setError] = useState('')
-
-  async function loadUsage() {
-    setLoading(true); setError('')
-    try {
-      const res = await fetch(`${API_BASE}/usage`, { headers: authHeaders() })
-      const data = await res.json()
-      setUsage(data)
-    } catch (err: any) { setError(err.message) }
-    setLoading(false)
-  }
-
-  useEffect(() => { loadUsage() }, [])
-
-  return (
-    <div className="max-w-2xl mx-auto space-y-6">
-      <Card>
-        <CardHeader>
-          <div className="flex items-center justify-between">
-            <div>
-              <CardTitle className="flex items-center gap-2 text-base"><BarChart3 className="w-4 h-4 text-[#D74100]" /> Usage Statistics</CardTitle>
-              <CardDescription>Your RAG API usage and performance</CardDescription>
-            </div>
-            <Button variant="outline" size="sm" onClick={loadUsage} disabled={loading}>
-              <RefreshCw className={`w-3.5 h-3.5 mr-1 ${loading ? 'animate-spin' : ''}`} /> Refresh
-            </Button>
-          </div>
-        </CardHeader>
-        <CardContent>
-          {error && <div className="bg-red-50 text-red-700 text-xs rounded-lg p-3 mb-4 border border-red-200">{error}</div>}
-
-          {loading && (
-            <div className="flex items-center justify-center py-12">
-              <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
-            </div>
-          )}
-
-          {usage && !loading && (
-            <div className="grid grid-cols-2 gap-4">
-              <div className="bg-gray-50 rounded-xl p-6 text-center border">
-                <div className="text-3xl font-bold text-[#D74100]">{usage.total_queries ?? 0}</div>
-                <div className="text-xs text-muted-foreground mt-1 flex items-center justify-center gap-1">
-                  <MessageSquare className="w-3 h-3" /> Total Queries
-                </div>
-              </div>
-              <div className="bg-gray-50 rounded-xl p-6 text-center border">
-                <div className="text-3xl font-bold text-[#D74100]">{usage.avg_response_ms ?? 0}</div>
-                <div className="text-xs text-muted-foreground mt-1 flex items-center justify-center gap-1">
-                  <Clock className="w-3 h-3" /> Avg Response (ms)
-                </div>
-              </div>
-            </div>
-          )}
-
-          {!usage && !loading && !error && (
-            <div className="text-center py-12 text-muted-foreground">
-              <BarChart3 className="w-10 h-10 mx-auto mb-3 opacity-20" />
-              <p className="text-sm">No usage data yet</p>
-              <p className="text-xs mt-1">Send a test query to start collecting stats</p>
-            </div>
-          )}
-        </CardContent>
-      </Card>
     </div>
   )
 }
