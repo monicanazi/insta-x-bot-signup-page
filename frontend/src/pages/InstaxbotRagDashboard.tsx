@@ -15,17 +15,17 @@ import {
 const API_BASE = '/api/business/rag'
 const RAG_KEY_STORAGE = 'ragClientKey'
 
-function authHeaders() {
+function authHeaders(): Record<string, string> {
   const token = localStorage.getItem('token')
   return token ? { Authorization: `Bearer ${token}` } : {}
 }
 
-function ragHeaders() {
+function ragHeaders(): Record<string, string> {
   const key = localStorage.getItem(RAG_KEY_STORAGE)
   return key ? { 'X-RAG-Client-Key': key } : {}
 }
 
-function allHeaders() {
+function allHeaders(): Record<string, string> {
   return { ...authHeaders(), ...ragHeaders() }
 }
 
