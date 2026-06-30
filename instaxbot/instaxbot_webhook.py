@@ -2,6 +2,17 @@ import logging
 import os
 import sys
 
+# Safely load environment variables from backend .env
+try:
+    from dotenv import load_dotenv
+    _here = os.path.dirname(os.path.abspath(__file__))
+    backend_env = os.path.join(os.path.dirname(_here), "backend", ".env")
+    if os.path.exists(backend_env):
+        load_dotenv(backend_env)
+        print(f"Loaded environment variables from {backend_env}")
+except ImportError:
+    pass
+
 _here = os.path.dirname(os.path.abspath(__file__))
 _parent = os.path.dirname(_here)
 if _parent not in sys.path:
