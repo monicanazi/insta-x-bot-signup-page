@@ -7,16 +7,26 @@ import { Badge } from '@/components/ui/badge'
 import { ScrollArea } from '@/components/ui/scroll-area'
 
 import {
-  Upload, MessageSquare, Send,
+  Upload, MessageSquare, Send, Key,
   FileText, CheckCircle, RefreshCw, Bot,
   User, Info, Loader2, Wifi, WifiOff,
 } from 'lucide-react'
 
 const API_BASE = '/api/business/rag'
+const RAG_KEY_STORAGE = 'ragClientKey'
 
 function authHeaders() {
   const token = localStorage.getItem('token')
   return token ? { Authorization: `Bearer ${token}` } : {}
+}
+
+function ragHeaders() {
+  const key = localStorage.getItem(RAG_KEY_STORAGE)
+  return key ? { 'X-RAG-Client-Key': key } : {}
+}
+
+function allHeaders() {
+  return { ...authHeaders(), ...ragHeaders() }
 }
 
 interface ChatMessage {
@@ -30,7 +40,8 @@ interface ChatMessage {
 export default function InstaxbotRagDashboard() {
   const [activeSection, setActiveSection] = useState<'upload' | 'chat'>('upload')
   const [healthStatus, setHealthStatus] = useState<'checking' | 'online' | 'offline'>('checking')
-  const tenentId = localStorage.getItem('tenentid') || ''
+  const [clientKey, setClientKey] = useState(localStorage.getItem(RAG_KEY_STORAGE) || '')
+  const [keyMsg, setKeyMsg] = useState('')
 
   useEffect(() => { checkHealth() }, [])
 
@@ -45,6 +56,21 @@ export default function InstaxbotRagDashboard() {
     } catch { setHealthStatus('offline') }
   }
 
+  async function saveClientKey() {
+    const trimmed = clientKey.trim()
+    if (!trimmed) return
+    localStorage.setItem(RAG_KEY_STORAGE, trimmed)
+    try {
+      await fetch(`${API_BASE}/client-key`, {
+        method: 'POST',
+        headers: { ...authHeaders(), 'Content-Type': 'application/json' },
+        body: JSON.stringify({ clientKey: trimmed }),
+      })
+    } catch {}
+    setKeyMsg('Client API key updated successfully')
+    setTimeout(() => setKeyMsg(''), 3000)
+  }
+
   return (
     <div className="h-auto md:h-full flex flex-col pb-24 md:pb-0">
       <div className="flex items-center justify-between px-6 py-4 border-b bg-white/50 backdrop-blur-sm">
@@ -56,7 +82,6 @@ export default function InstaxbotRagDashboard() {
             <h1 className="text-xl font-bold bg-gradient-to-r from-[#C90000] via-[#D74100] to-[#DF7701] bg-clip-text text-transparent">
               RAG Knowledge Base
             </h1>
-            <p className="text-xs text-muted-foreground">Client ID: {tenentId || '—'}</p>
           </div>
         </div>
         <div className="flex items-center gap-4">
@@ -76,6 +101,35 @@ export default function InstaxbotRagDashboard() {
 
       <div className="flex-1 overflow-y-auto p-3 md:p-6">
         <div className="max-w-4xl mx-auto space-y-6">
+          {/* Client API Key */}
+          <Card>
+            <CardContent className="pt-6">
+              <div className="flex items-end gap-3">
+                <div className="flex-1">
+                  <label className="text-xs font-medium text-muted-foreground mb-1.5 block">Client API Key</label>
+                  <Input
+                    value={clientKey}
+                    onChange={e => setClientKey(e.target.value)}
+                    placeholder="ywk_live_..."
+                    className="font-mono text-sm"
+                  />
+                </div>
+                <Button
+                  onClick={saveClientKey}
+                  disabled={!clientKey.trim()}
+                  className="bg-gradient-to-r from-[#C90000] via-[#D74100] to-[#DF7701] text-white shrink-0"
+                >
+                  <Key className="w-4 h-4 mr-1.5" /> Update
+                </Button>
+              </div>
+              {keyMsg && (
+                <p className="text-xs text-green-600 mt-2 flex items-center gap-1">
+                  <CheckCircle className="w-3 h-3" /> {keyMsg}
+                </p>
+              )}
+            </CardContent>
+          </Card>
+
           {/* Section Switcher */}
           <div className="flex gap-2">
             <Button
@@ -118,7 +172,7 @@ function UploadPanel() {
     try {
       const res = await fetch(`${API_BASE}/upload-content`, {
         method: 'POST',
-        headers: { ...authHeaders(), 'Content-Type': 'application/json' },
+        headers: { ...allHeaders(), 'Content-Type': 'application/json' },
         body: JSON.stringify({
           filename: filename || 'knowledge_base.txt',
           content: fileContent,
@@ -220,7 +274,7 @@ function ChatPanel() {
     try {
       const res = await fetch(`${API_BASE}/chat`, {
         method: 'POST',
-        headers: { ...authHeaders(), 'Content-Type': 'application/json' },
+        headers: { ...allHeaders(), 'Content-Type': 'application/json' },
         body: JSON.stringify({ user_id: 'dashboard_user', message: sentMsg }),
       })
       const data = await res.json()

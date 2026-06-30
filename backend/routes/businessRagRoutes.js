@@ -60,10 +60,37 @@ async function ensureClientKey(tenentId) {
 }
 
 /**
+ * Save or update a client-provided RAG API key in the tenants collection.
+ */
+async function saveClientKey(tenentId, clientKey) {
+  const db = mongoose.connection.db;
+  const coll = db.collection('tenants');
+  await coll.updateOne(
+    { tenentId },
+    {
+      $set: {
+        tenentId,
+        clientKey,
+        clientKeyId: 'user_provided',
+        provisionedAt: new Date(),
+      },
+    },
+    { upsert: true },
+  );
+}
+
+/**
  * Middleware: ensures req.ragClientKey is set before proxying to the RAG service.
+ * If the client sends X-RAG-Client-Key, it saves/updates it in the DB and uses it.
  */
 async function ragAuth(req, res, next) {
   try {
+    const userClientKey = req.headers['x-rag-client-key'];
+    if (userClientKey) {
+      await saveClientKey(req.user.tenentId, userClientKey);
+      req.ragClientKey = userClientKey;
+      return next();
+    }
     const tenant = await ensureClientKey(req.user.tenentId);
     req.ragClientKey = tenant.clientKey;
     next();
@@ -104,6 +131,21 @@ async function proxyToRag(req, res, method, path, options = {}) {
     res.status(500).json({ error: 'RAG service error', message: error.message });
   }
 }
+
+// POST /api/business/rag/client-key — Save or update a user-provided client API key
+router.post('/client-key', async (req, res) => {
+  try {
+    const { clientKey } = req.body;
+    if (!clientKey) {
+      return res.status(400).json({ error: 'clientKey is required' });
+    }
+    await saveClientKey(req.user.tenentId, clientKey.trim());
+    res.json({ success: true, message: 'Client API key saved successfully' });
+  } catch (error) {
+    console.error('[businessRagRoutes] save client key error:', error.message);
+    res.status(500).json({ error: 'Failed to save client key', message: error.message });
+  }
+});
 
 // ── All routes require ragAuth (auto-provisions client key) ─────────────────
 
