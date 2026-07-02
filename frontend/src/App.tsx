@@ -56,6 +56,7 @@ import Billing from './pages/Billing';
 import InstaxbotRagDashboard from './pages/InstaxbotRagDashboard';
 import { ExpiredWall } from './components/ExpiredWall';
 import { FeatureGate } from './components/FeatureGate';
+import { FlowStudio } from './pages/FlowStudio';
 
 
 import axios from 'axios';
@@ -259,6 +260,10 @@ function AppContent() {
               <Route
                 path="/billing"
                 element={<ProtectedRoute element={<Billing />} />}
+              />
+              <Route
+                path="/flow-studio"
+                element={<ProtectedRoute element={<FlowStudio />} />}
               />
 
               <Route

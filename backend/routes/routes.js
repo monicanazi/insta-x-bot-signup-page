@@ -83,6 +83,7 @@ const businessRoutes = require("./businessRoutes");
 const businessRagRoutes = require("./businessRagRoutes");
 const analyticsRoutes = require("./analyticsRoutes");
 const instaxbotAdminRoutes = require("./instaxbotAdminRoutes");
+const workflowRoutes = require("./workflowRoutes");
 //const aiInsightsRoutes = require("./aiInsightsRoutes");
 //const websocketRoutes = require('./websocketRoutes');
 //const franc = require('franc-min');
@@ -219,6 +220,7 @@ router.use("/commentmoderationroute", merchantRoute("commentAutomation"), commen
 router.use("/analytics", merchantRoute("analytics"), analyticsRoutes);
 router.use("/businessroute", businessRoutes);
 router.use("/business/rag", authenticateJWT, tenantIsolation, businessRagRoutes);
+router.use("/workflowroute", authenticateJWT, workflowRoutes);
 
 const { instaxbotAuth } = require('../middleware/instaxbotAuth');
 router.use("/instaxbot", instaxbotAdminRoutes);

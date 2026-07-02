@@ -16,6 +16,7 @@ import {
   X,
   ShieldCheck,
   ReceiptText,
+  Network,
 } from "lucide-react";
 
 
@@ -33,6 +34,8 @@ import AccountProfile from "./AccountProfile";
 import EcommerceProductTemplate from "./EcommerceProductTemplate";
 import TermsAndConditions from "./Terms&condition";
 import PrivacyPolicy from "./Policy";
+
+import { FlowStudio } from "./FlowStudio";
 
 interface SettingItem {
   icon: React.ElementType;
@@ -103,6 +106,13 @@ const sections: SettingSection[] = [
   {
     label: "Messaging",
     items: [
+      {
+        icon: Network,
+        title: "Flow Studio",
+        description: "Configure visual chatbot workflows",
+        key: "flow-studio",
+        component: FlowStudio,
+      },
       {
         icon: Layers,
         title: "Templates",
@@ -262,6 +272,7 @@ function SidebarNav({
 export default function Setting() {
   const [activeKey, setActiveKey] = useState<string>(allItems[0].key);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [hideSettingsSidebar, setHideSettingsSidebar] = useState(false);
 
   const activeItem = allItems.find((i) => i.key === activeKey) ?? allItems[0];
   const ActiveComponent = activeItem.component;
@@ -269,6 +280,7 @@ export default function Setting() {
   const handleSelect = (key: string) => {
     setActiveKey(key);
     setDrawerOpen(false);
+    setHideSettingsSidebar(false); // Reset sidebar visibility on tab change
   };
 
   return (
@@ -315,13 +327,20 @@ export default function Setting() {
       {/* ── Desktop Layout (hidden on mobile) ── */}
       <div className="hidden md:flex flex-1 min-h-0">
         {/* Desktop Sidebar — mobileView=false → hides Terms & Privacy */}
-        <aside className="w-[260px] flex-shrink-0 bg-white border-r border-gray-100 overflow-y-auto">
+        <aside className={`flex-shrink-0 bg-white border-r border-gray-100 overflow-y-auto transition-all duration-300 ${
+          hideSettingsSidebar ? "w-0 opacity-0 pointer-events-none" : "w-[260px]"
+        }`}>
           <SidebarNav activeKey={activeKey} onSelect={handleSelect} mobileView={false} />
         </aside>
 
         {/* Desktop Content Panel */}
         <main className="flex-1 overflow-y-auto overflow-x-hidden">
-          <ActiveComponent />
+          {activeKey === "flow-studio" ? (
+            // @ts-ignore
+            <ActiveComponent onToggleSidebar={setHideSettingsSidebar} />
+          ) : (
+            <ActiveComponent />
+          )}
         </main>
       </div>
 
